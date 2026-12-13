@@ -1,5 +1,5 @@
 require('dotenv').config();
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const express = require('express'), session = require('express-session'), PgStore = require('connect-pg-simple')(session);
 const { Pool } = require('pg'), bcrypt = require('bcryptjs'), multer = require('multer');
 
@@ -28,6 +28,14 @@ function cleanDbUrl(raw) {
   if ((u.startsWith("'") && u.endsWith("'")) || (u.startsWith('"') && u.endsWith('"'))) {
     u = u.slice(1, -1).trim();
   }
+  try {
+    if (/^postgres(ql)?:\/\//i.test(u)) {
+      const parsed = new URL(u);
+      parsed.searchParams.delete('channel_binding');
+      parsed.searchParams.delete('sslmode');
+      u = parsed.toString();
+    }
+  } catch (e) {}
   return u;
 }
 const CLEAN_DB_URL = cleanDbUrl(process.env.DATABASE_URL);
@@ -89,7 +97,7 @@ function isConnErr(err) {
 
 function markOffline(err) {
   dbOffline = true;
-  dbRetryAt = Date.now() + 20000;
+  dbRetryAt = Date.now() + 5000;
   dbLastError = (err && err.message) ? String(err.message).slice(0, 180) : 'Database unreachable';
 }
 
@@ -436,20 +444,27 @@ if (pool) {
 const q = async (s, p) => {
   if (!pool) return memQuery(s, p);
   if (dbOffline && Date.now() < dbRetryAt) return memQuery(s, p);
-  try {
-    const res = await pool.query(s, p || []);
-    if (dbOffline) {
-      dbOffline = false;
-      dbLastError = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await pool.query(s, p || []);
+      if (dbOffline) {
+        dbOffline = false;
+        dbLastError = '';
+      }
+      return res.rows;
+    } catch (err) {
+      if (isConnErr(err) && attempt === 0) {
+        await new Promise(r => setTimeout(r, 700));
+        continue;
+      }
+      if (isConnErr(err)) {
+        markOffline(err);
+        return memQuery(s, p);
+      }
+      throw err;
     }
-    return res.rows;
-  } catch (err) {
-    if (isConnErr(err)) {
-      markOffline(err);
-      return memQuery(s, p);
-    }
-    throw err;
   }
+  return memQuery(s, p);
 };
 
 // ---------- HYBRID RESILIENT SESSION STORE (NEVER CRASHES ON DB ENOTFOUND!) ----------
@@ -2000,9 +2015,9 @@ footer a { color: #fef08a; font-weight: 750; }
   padding: 3px 10px; border-radius: 4px; letter-spacing: 0.7px;
 }
 
-/* Responsive mobile scaler for 540px ID card (Zero Cropping!) */
+/* Responsive mobile scaler for 540px ID card (100% Centered, Zero Cropping!) */
 .vip-responsive-outer { width: 100%; position: relative; overflow: hidden; }
-.vip-responsive-scale { position: relative; left: 50%; transform-origin: top left; }
+.vip-responsive-scale { position: absolute; top: 0; left: 0; width: 540px; transform-origin: top left; }
 
 /* ===== IMAGE-A STYLE 5-OPTION EDITABLE CERTIFICATE STUDIO ===== */
 .studio-panel {
@@ -2530,7 +2545,7 @@ function renderVipIdFaceHtml(info, side, domPrefix) {
           <div class="vip-right-col">
             <div class="vip-medal"><span>${meta.badge}</span><span style="font-size:6px;">VERIFIED</span></div>
             <div class="vip-qr-box">
-              <div id="${domPrefix}_qr_front" style="width:64px;height:64px;"></div>
+              <div id="${domPrefix}_qr_front" style="width:64px;height:64px;line-height:0;">${qrToSvg("https://sikkoo-mandoo.onrender.com/verify/" + encodeURIComponent(info.idNo || "SM-2026"), 64)}</div>
               <span>VERIFY SCAN</span>
             </div>
           </div>
@@ -2559,7 +2574,7 @@ function renderVipIdFaceHtml(info, side, domPrefix) {
       <div class="vip-back-body">
         <div class="vip-barcode-card">
           <div style="font-size:8.5px;font-weight:800;color:#64748b;letter-spacing:1px;margin-bottom:4px;">ID NUMBER</div>
-          <div style="width:100%;max-width:192px;overflow:hidden;display:flex;justify-content:center;"><svg id="${domPrefix}_barcode"></svg></div>
+          <div id="${domPrefix}_barcode_wrap" style="width:100%;max-width:192px;overflow:hidden;display:flex;justify-content:center;">${code128ToSvg(info.idNo || "SM-2026", 190, 50)}</div>
           <div style="font-size:13px;font-weight:900;color:#0f172a;letter-spacing:0.8px;margin-top:3px;" data-f-id>${h(info.idNo || 'SM-ROB-2026-0001')}</div>
           <div style="font-size:9.5px;font-weight:800;color:#475569;text-transform:uppercase;margin-top:1px;" data-f-name>${h(info.name || 'STUDENT NAME')}</div>
         </div>
@@ -2579,7 +2594,7 @@ function renderVipIdFaceHtml(info, side, domPrefix) {
         <div style="display:flex;align-items:center;gap:6px;">
           <div style="font-size:7.5px;font-weight:800;color:#fde68a;text-align:right;line-height:1.25;">SCAN TO<br>VERIFY</div>
           <div class="vip-qr-box" style="padding:3px;">
-            <div id="${domPrefix}_qr_back" style="width:52px;height:52px;"></div>
+            <div id="${domPrefix}_qr_back" style="width:52px;height:52px;line-height:0;">${qrToSvg("https://sikkoo-mandoo.onrender.com/verify/" + encodeURIComponent(info.idNo || "SM-2026"), 52)}</div>
           </div>
         </div>
       </div>
@@ -3901,23 +3916,22 @@ app.get('/student-dashboard', needMember, async (req, res) => {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <script>
-      new QRCode(document.getElementById('stu_id_qr_front'),{text:${JSON.stringify(base)},width:64,height:64,colorDark:"#0f172a",colorLight:"#ffffff"});
-      new QRCode(document.getElementById('stu_id_qr_back'),{text:${JSON.stringify(base)},width:52,height:52,colorDark:"#0f172a",colorLight:"#ffffff"});
-      try {
-        JsBarcode('#stu_id_barcode', ${JSON.stringify(m.member_no)}, { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
-        const bcEl = document.getElementById('stu_id_barcode');
-        if (bcEl) { const w = parseFloat(bcEl.getAttribute('width')) || 190; const ht = parseFloat(bcEl.getAttribute('height')) || 48; bcEl.setAttribute('viewBox', '0 0 ' + w + ' ' + ht); bcEl.setAttribute('width', '190'); bcEl.setAttribute('height', '50'); bcEl.setAttribute('preserveAspectRatio', 'none'); }
-      } catch(e){}
       function fitStuCard(){
         const outer = document.getElementById('stuIdOuter');
         const scaler = document.getElementById('stuIdScaler');
         if (!outer || !scaler) return;
-        const avail = Math.min(outer.clientWidth - 4, 540);
+        const ow = outer.clientWidth || (window.innerWidth - 48);
+        const avail = Math.max(220, ow - 4);
         const sc = Math.min(1, avail / 540);
-        scaler.style.transform = 'scale(' + sc + ')';
-        outer.style.height = Math.ceil(358 * sc) + 'px';
+        const leftPx = Math.max(0, (ow - 540 * sc) / 2);
+        scaler.style.width = '540px';
+        scaler.style.left = leftPx.toFixed(1) + 'px';
+        scaler.style.transform = 'scale(' + sc.toFixed(4) + ')';
+        outer.style.height = Math.ceil(352 * sc) + 'px';
       }
-      fitStuCard(); window.addEventListener('resize', fitStuCard);
+      fitStuCard();
+      window.addEventListener('resize', fitStuCard);
+      window.addEventListener('load', fitStuCard);
       document.querySelectorAll('[data-countdown]').forEach(el=>{
         const d=new Date(el.getAttribute('data-countdown'));
         if(isNaN(d.getTime()))return;
@@ -4829,6 +4843,7 @@ app.get('/admin', needStaff, async (req, res) => {
   const m = mRows[0] || { n: 0, p: 0, o: 0, r: 0, robe: 0, goba: 0, sha: 0 };
   const electionActive = await isElectionOn();
   res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_overview'), `
+    ${dbOffline ? `<div class="err" style="margin-top:0;">⚠️ <b>Neon PostgreSQL Offline:</b> ${h(dbLastError || 'DATABASE_URL not connected')} — Data saved while offline is temporary! <a href="/admin/backup" style="text-decoration:underline;font-weight:800;">Check Backup Status →</a></div>` : ''}
     <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-left:5px solid ${electionActive ? '#10b981' : '#ef4444'}; margin-top:0;">
       <div>
         <b style="font-size:14.5px;">🗳️ ${h(tr(req, 'elec_status'))}: ${electionActive ? `<span style="color:#10b981">${h(tr(req, 'elec_on_lbl'))}</span>` : `<span style="color:#ef4444">${h(tr(req, 'elec_off_lbl'))}</span>`}</b><br>
@@ -5461,6 +5476,9 @@ app.post('/admin/id-cards/export', guard('members'), async (req, res) => {
     return res.send(outBuf);
   } catch (err) {
     console.error('ID Export Error:', err && err.stack || err);
+    if (req.query.ajax === '1' || req.headers['x-requested-with'] === 'fetch') {
+      return res.status(500).json({ ok: false, error: (err && err.message) || 'ID export failed' });
+    }
     res.status(500).send('ID Export error: ' + (err && err.message));
   }
 });
@@ -5722,15 +5740,24 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
       }
 
       function populateCardCodes(prefix, idNo){
-        const u = ID_VERIFY_HOST + encodeURIComponent(idNo);
-        const f = document.getElementById(prefix + '_qr_front');
-        const b = document.getElementById(prefix + '_qr_back');
-        if (f) { f.innerHTML = ''; new QRCode(f, { text: u, width: 64, height: 64, colorDark: '#0f172a', colorLight: '#ffffff' }); }
-        if (b) { b.innerHTML = ''; new QRCode(b, { text: u, width: 52, height: 52, colorDark: '#0f172a', colorLight: '#ffffff' }); }
         try {
-          JsBarcode('#' + prefix + '_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
-          const bcEl = document.getElementById(prefix + '_barcode');
-          if (bcEl) { const w = parseFloat(bcEl.getAttribute('width')) || 190; const ht = parseFloat(bcEl.getAttribute('height')) || 48; bcEl.setAttribute('viewBox', '0 0 ' + w + ' ' + ht); bcEl.setAttribute('width', '190'); bcEl.setAttribute('height', '50'); bcEl.setAttribute('preserveAspectRatio', 'none'); }
+          if (typeof QRCode === 'function') {
+            const u = ID_VERIFY_HOST + encodeURIComponent(idNo);
+            const f = document.getElementById(prefix + '_qr_front');
+            const b = document.getElementById(prefix + '_qr_back');
+            if (f && !f.querySelector('svg')) { f.innerHTML = ''; new QRCode(f, { text: u, width: 64, height: 64, colorDark: '#0f172a', colorLight: '#ffffff' }); }
+            if (b && !b.querySelector('svg')) { b.innerHTML = ''; new QRCode(b, { text: u, width: 52, height: 52, colorDark: '#0f172a', colorLight: '#ffffff' }); }
+          }
+        } catch(e){}
+        try {
+          if (typeof JsBarcode === 'function') {
+            const bcEl = document.getElementById(prefix + '_barcode');
+            if (bcEl) {
+              JsBarcode('#' + prefix + '_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
+              const w = parseFloat(bcEl.getAttribute('width')) || 190; const ht = parseFloat(bcEl.getAttribute('height')) || 48;
+              bcEl.setAttribute('viewBox', '0 0 ' + w + ' ' + ht); bcEl.setAttribute('width', '190'); bcEl.setAttribute('height', '50'); bcEl.setAttribute('preserveAspectRatio', 'none');
+            }
+          }
         } catch(e){}
       }
 
@@ -5833,14 +5860,20 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         try {
           const r = await fetch('/admin/id-cards/export?ajax=1', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch' },
             body: fd.toString()
           });
           const j = await r.json();
           if (j && j.ok && j.url) {
-            window.location.href = j.url;
+            const a = document.createElement('a');
+            a.href = j.url;
+            a.download = '';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
             return;
           }
+          if (j && j.error) { alert('Export error: ' + j.error); return; }
         } catch (e) {}
         formEl.submit();
       }
@@ -5885,13 +5918,14 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         [['admFrontOuter','admFrontScaler'],['admBackOuter','admBackScaler']].forEach(([oid, sid]) => {
           const outer = document.getElementById(oid), scaler = document.getElementById(sid);
           if (!outer || !scaler) return;
-          const avail = Math.max(220, outer.clientWidth - 6);
+          const ow = outer.clientWidth || (window.innerWidth - 48);
+          const avail = Math.max(220, ow - 4);
           const sc = Math.min(1, avail / 540);
-          const wPx = 540 * sc;
+          const leftPx = Math.max(0, (ow - 540 * sc) / 2);
           scaler.style.width = '540px';
-          scaler.style.left = '50%';
-          scaler.style.transform = 'translateX(-' + (wPx / 2).toFixed(2) + 'px) scale(' + sc.toFixed(4) + ')';
-          outer.style.height = Math.ceil(346 * sc) + 'px';
+          scaler.style.left = leftPx.toFixed(1) + 'px';
+          scaler.style.transform = 'scale(' + sc.toFixed(4) + ')';
+          outer.style.height = Math.ceil(344 * sc) + 'px';
         });
       }
 
@@ -5899,9 +5933,10 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         updateBatchUI();
         window.addEventListener('resize', () => renderA4Preview(getSelectedPeople()));
       } else {
-        populateCardCodes('adm_id', ${JSON.stringify(activeCard.idNo)});
         fitAdminIdPreview();
         window.addEventListener('resize', fitAdminIdPreview);
+        window.addEventListener('load', fitAdminIdPreview);
+        populateCardCodes('adm_id', ${JSON.stringify(activeCard.idNo)});
       }
     </script>
   `));
@@ -6648,9 +6683,20 @@ const upBackup = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3
 
 app.get('/admin/backup', guard('backup'), async (req, res) => {
   if (!req.query.go) {
-    const cloudConnected = !!pool && !dbOffline;
-    const cloudMembers = (memDB.members && memDB.members.length) || 0;
-    const cloudFiles = (memDB.files && memDB.files.length) || 0;
+    let cloudConnected = false;
+    let cloudMembers = 0, cloudFiles = 0;
+    if (pool) {
+      try {
+        const cr = await pool.query(`SELECT (SELECT COUNT(*)::int FROM members) m, (SELECT COUNT(*)::int FROM files) f`);
+        cloudConnected = true;
+        dbOffline = false;
+        dbLastError = '';
+        cloudMembers = (cr.rows[0] && cr.rows[0].m) || 0;
+        cloudFiles = (cr.rows[0] && cr.rows[0].f) || 0;
+      } catch (e) {
+        markOffline(e);
+      }
+    }
     return res.send(A(req, tr(req, 'a_backup'), `
       <div class="glass-card" style="border-left:5px solid ${cloudConnected ? '#10b981' : '#f59e0b'};">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -6686,7 +6732,7 @@ app.get('/admin/backup', guard('backup'), async (req, res) => {
       </div>
     `));
   }
-  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.8' };
+  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.9' };
   const fileRows = await q(`SELECT id, mime, name, data FROM files ORDER BY id ASC`);
   out.files = fileRows.map(f => ({
     id: f.id,
@@ -6777,7 +6823,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.8 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.9 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
