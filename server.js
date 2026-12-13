@@ -193,7 +193,7 @@ const T = {
 
 const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const csvEsc = v => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-const L = req => (['en', 'am', 'om'].includes(req.session.lang) ? req.session.lang : 'om');
+const L = req => (req && req.session && ['en', 'am', 'om'].includes(req.session.lang) ? req.session.lang : 'om');
 const tr = (req, k) => (T[L(req)] && T[L(req)][k]) || (T.en[k] || k);
 const campusName = (req, cKey) => { const c = CAMPUS[cKey]; if (!c) return cKey; return c[L(req)] || c.n; };
 
@@ -983,20 +983,20 @@ app.post('/login', async (req, res) => {
     if ((u.toLowerCase() === 'admin' && pw === 'sikomando123') || (process.env.ADMIN_USER && u === process.env.ADMIN_USER && pw === process.env.ADMIN_PASS)) {
       req.session.mid = null; req.session.sr = 'central_admin'; req.session.sname = 'Central Admin'; req.session.campus = null;
       await logAudit(req, 'STAFF_LOGIN', 'admin', 'Central Admin signed in');
-      return res.redirect('/admin');
+      return req.session.save(() => res.redirect('/admin'));
     }
     const [st] = await q(`SELECT * FROM staff WHERE LOWER(username)=LOWER($1) AND active=1`, [u]);
     if (st && bcrypt.compareSync(pw, st.password)) {
       req.session.mid = null; req.session.sr = st.role; req.session.sname = st.name; req.session.campus = CENTRAL.includes(st.role) ? null : st.campus;
       await logAudit(req, 'STAFF_LOGIN', st.username, `Role: ${st.role}`);
-      return res.redirect('/admin');
+      return req.session.save(() => res.redirect('/admin'));
     }
   } else {
     const [m] = await q(`SELECT * FROM members WHERE UPPER(member_no)=UPPER($1) OR UPPER(student_id)=UPPER($1)`, [u]);
     if (m && bcrypt.compareSync(pw, m.password)) {
       req.session.sr = null; req.session.mid = m.member_no; req.session.campus = m.campus;
       await logAudit(req, 'MEMBER_LOGIN', m.member_no, 'Member login');
-      return res.redirect('/student-dashboard');
+      return req.session.save(() => res.redirect('/student-dashboard'));
     }
   }
   f.n++; fails.set(req.ip, f); res.redirect('/login?e=1');
@@ -2722,13 +2722,22 @@ app.get('/admin/backup', guard('backup'), async (req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error('Route Error:', req.path, err && err.message);
+  console.error('Route Error:', req.path, err && err.stack || err && err.message);
   if (res.headersSent) return;
-  res.status(500).send(page(req, 'Temporary Notice', `<div class="glass-card" style="max-width:460px;margin:28px auto;text-align:center;">
-    <h3>⚠️ Please Refresh Page</h3>
-    <p style="font-size:13.5px;color:var(--text-muted);margin:10px 0;">${h((err && err.message) || 'Temporary connection hiccup.')}</p>
-    <a href="${h(req.path || '/')}" class="btn">🔄 Retry Now</a>
-  </div>`));
+  try {
+    const safePath = (req && req.path && req.path.startsWith('/')) ? req.path : '/';
+    const safeMsg = (err && err.message) ? String(err.message).slice(0, 220) : 'Temporary connection hiccup.';
+    res.status(500).send(page(req, 'Temporary Notice', `<div class="glass-card" style="max-width:460px;margin:28px auto;text-align:center;">
+      <h3>⚠️ Please Refresh Page</h3>
+      <p style="font-size:13.5px;color:var(--text-muted);margin:10px 0;">${h(safeMsg)}</p>
+      <a href="${h(safePath)}" class="btn">🔄 Retry Now</a>
+    </div>`));
+  } catch (e) {
+    res.status(500).send(`<!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;">
+      <h3>⚠️ Please Refresh Page</h3>
+      <p><a href="/">Go to Login / Home</a></p>
+    </body></html>`);
+  }
 });
 
 process.on('unhandledRejection', err => console.error('Unhandled Rejection:', err && err.message));
@@ -2736,7 +2745,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.0 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v8.1 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
