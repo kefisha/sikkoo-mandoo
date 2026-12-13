@@ -876,7 +876,19 @@ const T = {
       "campus_coordinator": "Campus Coordinator",
       "committee_member": "Committee Member",
       "member": "Member"
-    }
+    },
+    "a_idcards": "Digital ID Studio",
+    "as_idcards": "Leaders & Members ID",
+    "id_admin_only_note": "Official ID card download & printing is issued exclusively by Association Admins. You can view and flip your Digital ID here.",
+    "cert_studio_title": "5-Style Editable Certificate Studio",
+    "id_studio_title": "VIP Leaders & Official Members ID Studio",
+    "tab_leader_id": "Leaders VIP ID (Distinct Styles)",
+    "tab_member_id": "Members Official ID (Uniform Style)",
+    "dl_pdf_1page": "Direct Download 1-Page Landscape PDF (No Cutoff!)",
+    "dl_id_pdf": "Download Front & Back ID PDF (Print Ready)",
+    "dl_png_hq": "Download High-Res PNG",
+    "issue_save_cert": "Save & Issue to Member Portal",
+    "id_view_only": "View Only · Admin Issued"
   },
   "am": {
     "site": "የሲቆ-ማንዶ ተማሪዎች ማህበር",
@@ -1104,7 +1116,19 @@ const T = {
       "campus_coordinator": "የካምፓስ አስተባባሪ",
       "committee_member": "የኮሚቴ አባል",
       "member": "አባል"
-    }
+    },
+    "a_idcards": "ዲጂታል መታወቂያ ስቱዲዮ",
+    "as_idcards": "የአመራር እና አባላት ID",
+    "id_admin_only_note": "ይፋዊ የዲጂታል መታወቂያ ካርድ አውርዶ መስጠት የሚችሉት አድሚኖች ብቻ ናቸው። ተማሪዎች መታወቂያቸውን እዚህ ማየት እና መገልበጥ ይችላሉ።",
+    "cert_studio_title": "ባለ 5 ዓይነት የሚስተካከል የሰርተፍኬት ስቱዲዮ",
+    "id_studio_title": "የአመራሮች እና የአባላት ዲጂታል መታወቂያ ስቱዲዮ",
+    "tab_leader_id": "የአመራሮች ID (የተለያዩ ቀለሞች እና ስታይል)",
+    "tab_member_id": "የአባላት ID (ተመሳሳይ ቀለም እና ስታይል)",
+    "dl_pdf_1page": "1 ገጽ Landscape PDF በቀጥታ አውርድ",
+    "dl_id_pdf": "ፊት እና ጀርባ መታወቂያ PDF አውርድ",
+    "dl_png_hq": "ጥራት ያለው PNG አውርድ",
+    "issue_save_cert": "አስቀምጥ እና ለአባሉ ፖርታል ላክ",
+    "id_view_only": "ለእይታ ብቻ · በአድሚን የሚሰጥ"
   },
   "om": {
     "site": "Gamtaa Barattoota Siikkoo-Mandoo",
@@ -1332,7 +1356,19 @@ const T = {
       "campus_coordinator": "Qindeessaa Kaampasii",
       "committee_member": "Miseensa Koree",
       "member": "Miseensa"
-    }
+    },
+    "a_idcards": "Istuudiyoo ID Dijitaalaa",
+    "as_idcards": "ID Hoggansaa fi Miseensaa",
+    "id_admin_only_note": "Kaardii ID dijitaalaa buusuufi maxxansuun Bulchiinsa (Admin) qofaan kennama. Barattoonni ID isaanii asitti ilaaluufi garagalchuu danda'u.",
+    "cert_studio_title": "Istuudiyoo Waraqaa Ragaa Filannoo 5 Qabu",
+    "id_studio_title": "Istuudiyoo ID Hoggantootaa fi Miseensotaa",
+    "tab_leader_id": "ID Hoggantootaa (Halluu fi Bifa Addaa)",
+    "tab_member_id": "ID Miseensotaa (Halluu fi Bifa Walfakkaataa)",
+    "dl_pdf_1page": "PDF Fuula 1 Landscape Kallattiin Buufadhu",
+    "dl_id_pdf": "PDF ID Fuulduraa fi Duubaa Buufadhu",
+    "dl_png_hq": "PNG Qulqullina Olaanaa Buufadhu",
+    "issue_save_cert": "Olkaa'i & Poortaalii Miseensaatti Ergi",
+    "id_view_only": "Ilaalcha Qofa · Adminiin Kennama"
   }
 };
 
@@ -1787,6 +1823,282 @@ footer a { color: #fef08a; font-weight: 750; }
 [data-theme="dark"] .excel-row-dirty td { background: rgba(234, 179, 8, 0.22) !important; }
 .excel-readonly { padding: 7px 9px; font-weight: 800; color: var(--primary); white-space: nowrap; font-size: 12px; }
 
+
+/* ===== IMAGE-B STYLE LUXURY HORIZONTAL DIGITAL ID CARD ===== */
+.id-stage-wrap {
+  width: 100%; overflow-x: auto; padding: 8px 0;
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+}
+.vip-flip-wrap {
+  perspective: 1400px; width: 100%; max-width: 540px; margin: 10px auto; cursor: pointer;
+}
+.vip-flip-inner {
+  position: relative; width: 100%; aspect-ratio: 540 / 340;
+  transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.vip-flip-wrap.flipped .vip-flip-inner { transform: rotateY(180deg); }
+.vip-flip-face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.vip-flip-back { transform: rotateY(180deg); }
+
+.vip-card {
+  width: 540px; height: 340px; border-radius: 16px; position: relative; overflow: hidden;
+  color: #ffffff; font-family: 'Plus Jakarta Sans', 'Outfit', 'Noto Sans Ethiopic', sans-serif;
+  box-shadow: 0 22px 46px -14px rgba(15, 23, 42, 0.55);
+  border: 2.5px solid #d4af37;
+  user-select: none; -webkit-user-select: none;
+}
+.vip-card-inner-frame {
+  position: absolute; inset: 7px; border: 1.5px solid rgba(251, 191, 36, 0.58);
+  border-radius: 11px; pointer-events: none; z-index: 2;
+}
+.vip-card-watermark {
+  position: absolute; right: 90px; bottom: -25px; width: 210px; height: 210px;
+  border-radius: 50%; border: 14px solid rgba(255, 255, 255, 0.045);
+  pointer-events: none; z-index: 1;
+}
+/* Leader Distinct Themes (5 Prestigious Styles) */
+.vip-card.style-crimson_gold { background: linear-gradient(135deg, #691916 0%, #8b261d 42%, #4a0e0e 100%); border-color: #f59e0b; }
+.vip-card.style-imperial_purple { background: linear-gradient(135deg, #2e1065 0%, #5b21b6 48%, #1e1b4b 100%); border-color: #fbbf24; }
+.vip-card.style-emerald_gold { background: linear-gradient(135deg, #064e3b 0%, #047857 48%, #022c22 100%); border-color: #fcd34d; }
+.vip-card.style-sapphire_silver { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 48%, #0c4a6e 100%); border-color: #93c5fd; }
+.vip-card.style-bronze_amber { background: linear-gradient(135deg, #451a03 0%, #92400e 48%, #290e02 100%); border-color: #fbbf24; }
+/* Uniform Regular Member Theme (Identical for ALL regular members!) */
+.vip-card.style-member_uniform { background: linear-gradient(135deg, #0b2545 0%, #134074 48%, #0d6e6e 100%); border-color: #38bdf8; }
+
+.vip-hd {
+  position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 18px 8px; border-bottom: 1px solid rgba(251, 191, 36, 0.32);
+}
+.vip-hd-left { display: flex; align-items: center; gap: 11px; }
+.vip-crest {
+  width: 46px; height: 46px; border-radius: 50%; background: #fff;
+  border: 2.5px solid #fbbf24; display: grid; place-items: center;
+  font-size: 24px; overflow: hidden; flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+.vip-crest img { width: 100%; height: 100%; object-fit: cover; }
+.vip-org-main { font-family: 'Georgia', 'Outfit', serif; font-size: 16.5px; font-weight: 900; letter-spacing: 0.7px; color: #fef3c7; line-height: 1.1; }
+.vip-org-sub { font-size: 9.5px; font-weight: 800; letter-spacing: 1px; color: #fde68a; margin-top: 2px; text-transform: uppercase; }
+.vip-org-tiny { font-size: 7.5px; font-weight: 700; letter-spacing: 1.2px; opacity: 0.85; text-transform: uppercase; }
+.vip-corner-logo {
+  width: 42px; height: 42px; border-radius: 8px; background: #ffffff;
+  color: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 9px; border: 1.5px solid #fbbf24; flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+}
+
+.vip-body {
+  position: relative; z-index: 3; display: flex; gap: 14px; padding: 11px 18px 10px; align-items: stretch;
+}
+.vip-photo-col { width: 114px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+.vip-crown { font-size: 17px; line-height: 1; margin-bottom: -5px; z-index: 4; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
+.vip-photo-frame {
+  width: 106px; height: 124px; border-radius: 10px; overflow: hidden;
+  border: 2.5px solid #fbbf24; background: #e2e8f0;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+}
+.vip-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vip-verified-pill {
+  margin-top: -9px; z-index: 4; background: linear-gradient(90deg, #d97706, #fbbf24, #d97706);
+  color: #290e02; font-size: 7.5px; font-weight: 900; padding: 3px 9px;
+  border-radius: 999px; letter-spacing: 0.5px; text-transform: uppercase;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.35); white-space: nowrap;
+}
+.vip-valid-box {
+  margin-top: 7px; width: 100%; background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 7px;
+  padding: 5px 6px; font-size: 7.8px; line-height: 1.45; color: #fef3c7; text-align: left;
+}
+
+.vip-info-col { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.vip-role-ribbon {
+  background: linear-gradient(90deg, #b45309 0%, #f59e0b 45%, #fde68a 75%, #d97706 100%);
+  color: #1f0a05; font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 11px;
+  letter-spacing: 0.9px; text-align: center; padding: 5px 12px; text-transform: uppercase;
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% 50%);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+}
+.vip-card.style-member_uniform .vip-role-ribbon {
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 50%, #7dd3fc 78%, #0ea5e9 100%);
+  color: #082f49;
+}
+.vip-lbl { font-size: 7.5px; font-weight: 800; letter-spacing: 0.9px; color: #fcd34d; text-transform: uppercase; margin-top: 6px; }
+.vip-name { font-family: 'Georgia', 'Outfit', serif; font-size: 20px; font-weight: 900; color: #ffffff; letter-spacing: 0.5px; line-height: 1.12; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0,0,0,0.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vip-row2 { display: flex; gap: 16px; border-top: 1px solid rgba(251, 191, 36, 0.25); padding-top: 5px; margin-top: 4px; }
+.vip-val { font-size: 11px; font-weight: 800; color: #ffffff; }
+.vip-box {
+  background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 7px; padding: 5px 9px; margin-top: 6px;
+}
+.vip-box-lbl { font-size: 7px; font-weight: 800; letter-spacing: 0.8px; color: #fcd34d; text-transform: uppercase; }
+.vip-box-val { font-size: 11px; font-weight: 850; color: #ffffff; letter-spacing: 0.4px; }
+
+.vip-right-col { width: 82px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; }
+.vip-medal {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #d97706 65%, #78350f);
+  border: 2px solid #fef3c7; color: #290e02; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-weight: 900; font-size: 9px; line-height: 1;
+  box-shadow: 0 5px 14px rgba(0,0,0,0.4);
+}
+.vip-qr-box {
+  background: #ffffff; padding: 5px 5px 3px; border-radius: 8px; border: 1.5px solid #fbbf24;
+  text-align: center; box-shadow: 0 5px 12px rgba(0,0,0,0.3);
+}
+.vip-qr-box span { display: block; font-size: 6.5px; font-weight: 900; color: #0f172a; margin-top: 2px; letter-spacing: 0.4px; }
+
+/* Back Side Specifics */
+.vip-back-body { position: relative; z-index: 3; display: flex; gap: 16px; padding: 14px 18px 8px; align-items: stretch; }
+.vip-barcode-card {
+  width: 222px; flex-shrink: 0; background: #ffffff; color: #0f172a;
+  border-radius: 10px; padding: 10px 10px 8px; text-align: center;
+  border: 1.5px solid #fbbf24; display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+.vip-terms-col { flex: 1; font-size: 8.8px; line-height: 1.48; color: #fef3c7; }
+.vip-terms-col h5 { font-size: 10px; font-weight: 900; color: #fde68a; letter-spacing: 0.8px; margin-bottom: 5px; }
+.vip-terms-col ul { padding-left: 13px; margin: 0; }
+.vip-terms-col li { margin-bottom: 3px; }
+.vip-back-footer {
+  position: absolute; left: 18px; right: 18px; bottom: 28px; z-index: 3;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
+}
+.vip-sig { width: 155px; border-top: 1px solid rgba(251, 191, 36, 0.7); padding-top: 3px; font-size: 8px; color: #fde68a; font-weight: 700; }
+.vip-gold-bar {
+  position: absolute; left: 14px; right: 14px; bottom: 8px; z-index: 3;
+  background: linear-gradient(90deg, #b45309, #fbbf24, #d97706);
+  color: #1f0a05; font-size: 8px; font-weight: 900; text-align: center;
+  padding: 3px 10px; border-radius: 4px; letter-spacing: 0.7px;
+}
+
+/* Responsive mobile scaler for 540px ID card */
+.vip-responsive-outer { width: 100%; display: flex; justify-content: center; overflow: hidden; }
+.vip-responsive-scale { transform-origin: top center; }
+
+/* ===== IMAGE-A STYLE 5-OPTION EDITABLE CERTIFICATE STUDIO ===== */
+.studio-panel {
+  background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc; border-radius: 26px; padding: 20px 18px; margin-bottom: 18px;
+  border: 1.5px solid rgba(251, 191, 36, 0.32); box-shadow: 0 22px 46px -12px rgba(15, 23, 42, 0.45);
+}
+.studio-panel label { color: #cbd5e1; }
+.studio-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.style-pill {
+  padding: 8px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+  background: rgba(255, 255, 255, 0.09); color: #e2e8f0; border: 1.5px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer; transition: 0.18s;
+}
+.style-pill.active {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #0f172a; border-color: #fef08a; box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
+}
+.studio-input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.studio-panel input[type="text"], .studio-panel input[type="date"], .studio-panel select, .studio-panel textarea {
+  background: #ffffff; color: #0f172a; border-radius: 14px; border: 1.5px solid #cbd5e1; padding: 10px 14px; font-weight: 600;
+}
+.studio-toggles {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  background: rgba(255, 255, 255, 0.06); padding: 12px 14px; border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12); margin-bottom: 14px;
+}
+.studio-toggles label { display: inline-flex; align-items: center; gap: 7px; margin: 0; color: #f8fafc; font-size: 13px; cursor: pointer; }
+.studio-toggles input[type="checkbox"] { width: 18px; height: 18px; accent-color: #3b82f6; }
+.studio-upload-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px; color: #fff; font-size: 12.5px; font-weight: 750; cursor: pointer;
+}
+
+/* Live Certificate Canvas (Exact A4 Landscape Ratio 1122 x 794, scaled nicely on screen) */
+.cert-preview-shell {
+  width: 100%; overflow: hidden; display: flex; justify-content: center;
+  background: rgba(15, 23, 42, 0.28); border-radius: 22px; padding: 14px 8px;
+}
+.cert-canvas {
+  width: 1000px; height: 707px; background: #ffffff; color: #0f172a;
+  position: relative; overflow: hidden; flex-shrink: 0;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.35);
+  font-family: 'Georgia', 'Noto Sans Ethiopic', serif;
+  padding: 20px; display: flex; flex-direction: column;
+}
+.cert-flag-strip {
+  position: absolute; top: 0; left: 0; right: 0; height: 9px;
+  background: linear-gradient(90deg, #078930 0%, #078930 33.3%, #fcdd09 33.3%, #fcdd09 66.6%, #da121a 66.6%, #da121a 100%);
+  z-index: 6;
+}
+.cert-frame {
+  flex: 1; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  border: 6px solid #1e3a8a; outline: 2.5px solid #d97706; outline-offset: -11px;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fffdf5 75%, #fef9e7 100%);
+  padding: 18px 34px 18px;
+}
+/* 5 Distinct Certificate Styles */
+.cert-canvas.cstyle-classic .cert-frame { border: 7px double #1e3a8a; outline: 2px solid #b45309; border-radius: 4px; }
+.cert-canvas.cstyle-bevel .cert-frame { border: 6px solid #d97706; outline: 2px solid #1e3a8a; clip-path: polygon(22px 0%, calc(100% - 22px) 0%, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0% calc(100% - 22px), 0% 22px); }
+.cert-canvas.cstyle-rounded .cert-frame { border: 6px solid #065f46; outline: 2.5px solid #f59e0b; border-radius: 34px; }
+.cert-canvas.cstyle-arch .cert-frame { border: 6px solid #881337; outline: 2.5px solid #d97706; border-radius: 90px 90px 14px 14px; }
+.cert-canvas.cstyle-octa .cert-frame { border: 6px solid #4c1d95; outline: 2.5px solid #f59e0b; clip-path: polygon(36px 0%, calc(100% - 36px) 0%, 100% 36px, 100% calc(100% - 36px), calc(100% - 36px) 100%, 36px 100%, 0% calc(100% - 36px), 0% 36px); }
+
+.cert-hdr-bar {
+  background: linear-gradient(90deg, #0f2557 0%, #1e3a8a 60%, #1e40af 100%);
+  color: #ffffff; border-radius: 12px; padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  border-bottom: 3px solid #f59e0b;
+}
+.cert-canvas.cstyle-rounded .cert-hdr-bar { background: linear-gradient(90deg, #064e3b, #047857); border-radius: 20px; }
+.cert-canvas.cstyle-arch .cert-hdr-bar { background: linear-gradient(90deg, #581c2c, #9f1239); border-radius: 46px 46px 10px 10px; }
+.cert-canvas.cstyle-octa .cert-hdr-bar { background: linear-gradient(90deg, #2e1065, #5b21b6); }
+
+.cert-logo-circle {
+  width: 56px; height: 56px; border-radius: 50%; background: #fff;
+  border: 2.5px solid #fbbf24; display: grid; place-items: center;
+  font-size: 28px; overflow: hidden; flex-shrink: 0;
+}
+.cert-logo-circle img { width: 100%; height: 100%; object-fit: cover; }
+.cert-award-pill {
+  background: linear-gradient(90deg, #fef08a, #f59e0b); color: #1e293b;
+  font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 900;
+  padding: 6px 14px; border-radius: 999px; letter-spacing: 0.7px; white-space: nowrap;
+}
+.cert-main-title { font-size: 26px; font-weight: 900; color: #1e3a8a; letter-spacing: 1px; text-transform: uppercase; margin-top: 10px; }
+.cert-canvas.cstyle-rounded .cert-main-title { color: #065f46; }
+.cert-canvas.cstyle-arch .cert-main-title { color: #881337; }
+.cert-canvas.cstyle-octa .cert-main-title { color: #4c1d95; }
+.cert-rec-name {
+  font-size: 36px; font-weight: 900; color: #0f172a; margin: 6px auto 4px;
+  border-bottom: 2.5px solid #d97706; display: inline-block; padding: 0 38px 4px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.cert-quotes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0; }
+.cert-qbox-dark {
+  background: #1e3a8a; color: #fef3c7; border-radius: 10px; padding: 11px 15px;
+  font-size: 11.5px; line-height: 1.45; font-style: italic; text-align: center;
+}
+.cert-canvas.cstyle-rounded .cert-qbox-dark { background: #064e3b; }
+.cert-canvas.cstyle-arch .cert-qbox-dark { background: #881337; }
+.cert-canvas.cstyle-octa .cert-qbox-dark { background: #3b0764; }
+.cert-qbox-light {
+  background: #fffbeb; color: #334155; border: 1.5px solid #fcd34d; border-radius: 10px;
+  padding: 11px 15px; font-size: 11.5px; line-height: 1.45; font-style: italic; text-align: center;
+}
+.cert-footer-row {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 8px; position: relative;
+}
+.cert-sig-col { width: 250px; text-align: center; border-top: 1.5px solid #334155; padding-top: 5px; font-size: 12px; font-weight: 800; color: #1e293b; }
+.cert-seal-medal {
+  width: 78px; height: 78px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 55%, #92400e 100%);
+  border: 4px double #fffbeb; color: #3b0a09; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-family: 'Outfit', sans-serif;
+  font-weight: 900; font-size: 10px; line-height: 1.1; box-shadow: 0 6px 16px rgba(180, 83, 9, 0.4);
+}
+.cert-stamp-overlay {
+  position: absolute; right: 120px; bottom: 18px; width: 105px; height: 105px;
+  object-fit: contain; opacity: 0.85; pointer-events: none; z-index: 5;
+}
+
 @media (max-width: 560px) {
   .hub-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
   .hub-tile { padding: 15px 12px 14px; min-height: 118px; border-radius: 20px; }
@@ -2074,6 +2386,140 @@ const ROLE_LABELS = {
   committee_member: 'COMMITTEE MEMBER',
   member: 'MEMBER'
 };
+
+// ---------- IMAGE-B STYLE DIGITAL ID CARD RENDERER (DISTINCT LEADERS VS UNIFORM MEMBERS) ----------
+const LEADER_CARD_STYLES = {
+  crimson_gold: { label: '1. Royal Crimson & Gold (Executive)', crown: '👑', pill: '★ LEADER VERIFIED ★', badge: 'VIP' },
+  imperial_purple: { label: '2. Imperial Purple & Gold', crown: '👑', pill: '★ EXECUTIVE LEADER ★', badge: 'EXEC' },
+  emerald_gold: { label: '3. Executive Emerald & Gold', crown: '🌟', pill: '★ UNION OFFICER ★', badge: 'PRO' },
+  sapphire_silver: { label: '4. Midnight Sapphire & Platinum', crown: '🎖️', pill: '★ CAMPUS LEADER ★', badge: 'REP' },
+  bronze_amber: { label: '5. Burnished Bronze & Amber', crown: '🏅', pill: '★ COMMITTEE LEADER ★', badge: 'LEAD' }
+};
+
+function autoLeaderStyle(posText) {
+  const s = String(posText || '').toLowerCase();
+  if (/vice|v\/p|deputy/.test(s)) return 'imperial_purple';
+  if (/president|chair|head|manager/.test(s)) return 'crimson_gold';
+  if (/secretary|finance|treasurer|audit/.test(s)) return 'emerald_gold';
+  if (/campus|rep|coord/.test(s)) return 'sapphire_silver';
+  return 'bronze_amber';
+}
+
+function renderVipIdFaceHtml(info, side, domPrefix) {
+  const isLeader = !!info.isLeader;
+  const styleKey = isLeader ? (LEADER_CARD_STYLES[info.style] ? info.style : autoLeaderStyle(info.roleTitle)) : 'member_uniform';
+  const meta = isLeader ? LEADER_CARD_STYLES[styleKey] : { crown: '✦', pill: '★ OFFICIAL MEMBER ★', badge: 'MWU' };
+  const avatar = info.photoUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e2e8f0'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle'%3E👤%3C/text%3E%3C/svg%3E";
+  const badgeLine = isLeader ? 'SIIKKOO-MANDOO · VIP LEADERSHIP BADGE' : 'SIIKKOO-MANDOO · OFFICIAL MEMBER ID';
+  const subPill = isLeader ? (info.roleTitle || 'LEADERSHIP ID CARD') : 'OFFICIAL STUDENT MEMBERSHIP CARD';
+
+  if (side === 'front') {
+    return `
+      <div id="${domPrefix}_front" class="vip-card style-${styleKey}">
+        <div class="vip-card-inner-frame"></div>
+        <div class="vip-card-watermark"></div>
+        <div class="vip-hd">
+          <div class="vip-hd-left">
+            <div class="vip-crest" data-id-logo>${info.logoUrl ? `<img crossorigin="anonymous" src="${h(info.logoUrl)}">` : '🌳'}</div>
+            <div>
+              <div class="vip-org-main">MADDA WALABU UNIVERSITY</div>
+              <div class="vip-org-sub">${h(badgeLine)}</div>
+              <div class="vip-org-tiny">OFFICIAL ASSOCIATION IDENTIFICATION</div>
+            </div>
+          </div>
+          <div class="vip-corner-logo"><span style="font-size:17px;">🏛️</span><span>MWU</span></div>
+        </div>
+        <div class="vip-body">
+          <div class="vip-photo-col">
+            <div class="vip-crown">${meta.crown}</div>
+            <div class="vip-photo-frame"><img crossorigin="anonymous" src="${h(avatar)}" alt=""></div>
+            <div class="vip-verified-pill">${h(meta.pill)}</div>
+            <div class="vip-valid-box">
+              <div>Valid From: <b>${h(info.validFrom)}</b></div>
+              <div>Valid To: <b>${h(info.validTo)}</b></div>
+            </div>
+          </div>
+          <div class="vip-info-col">
+            <div>
+              <div class="vip-role-ribbon" data-f-role>${h(info.roleTitle || (isLeader ? 'EXECUTIVE LEADER' : 'OFFICIAL MEMBER'))}</div>
+              <div class="vip-lbl">FULL NAME</div>
+              <div class="vip-name" data-f-name>${h(info.name || 'STUDENT NAME')}</div>
+              <div class="vip-row2">
+                <div><div class="vip-lbl" style="margin-top:0;">ID NUMBER</div><div class="vip-val" data-f-id>${h(info.idNo || 'SM-ROB-2026-0001')}</div></div>
+                <div><div class="vip-lbl" style="margin-top:0;">PHONE NUMBER</div><div class="vip-val" data-f-phone>${h(info.phone || '+251...')}</div></div>
+              </div>
+              <div class="vip-box">
+                <div class="vip-box-lbl">DEPARTMENT &amp; CAMPUS</div>
+                <div class="vip-box-val" data-f-dept>${h(info.department || 'STATISTICS')} · ${h(info.campusLabel || 'ROBE')}</div>
+              </div>
+              <div class="vip-box">
+                <div class="vip-box-lbl">UNIVERSITY STUDENT ID / DORM</div>
+                <div class="vip-box-val" data-f-sid>${h(info.studentId || 'UGRR/00000/15')} ${info.dorm ? '· ' + h(info.dorm) : ''}</div>
+              </div>
+            </div>
+          </div>
+          <div class="vip-right-col">
+            <div class="vip-medal"><span>${meta.badge}</span><span style="font-size:6px;">VERIFIED</span></div>
+            <div class="vip-qr-box">
+              <div id="${domPrefix}_qr_front" style="width:64px;height:64px;"></div>
+              <span>VERIFY SCAN</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div id="${domPrefix}_back" class="vip-card style-${styleKey}">
+      <div class="vip-card-inner-frame"></div>
+      <div class="vip-card-watermark"></div>
+      <div class="vip-hd">
+        <div class="vip-hd-left">
+          <div class="vip-crest" data-id-logo>${info.logoUrl ? `<img crossorigin="anonymous" src="${h(info.logoUrl)}">` : '🌳'}</div>
+          <div>
+            <div class="vip-org-main">MADDA WALABU UNIVERSITY</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+              <span class="vip-org-sub" style="margin:0;">SIIKKOO-MANDOO</span>
+              <span style="background:rgba(0,0,0,0.3);border:1px solid rgba(251,191,36,0.5);padding:2px 10px;border-radius:999px;font-size:8px;font-weight:800;color:#fef3c7;">${h(subPill)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="vip-corner-logo"><span style="font-size:17px;">🏛️</span><span>MWU</span></div>
+      </div>
+      <div class="vip-back-body">
+        <div class="vip-barcode-card">
+          <div style="font-size:8.5px;font-weight:800;color:#64748b;letter-spacing:1px;margin-bottom:4px;">ID NUMBER</div>
+          <svg id="${domPrefix}_barcode" style="width:196px;height:66px;"></svg>
+          <div style="font-size:13px;font-weight:900;color:#0f172a;letter-spacing:0.8px;margin-top:3px;" data-f-id>${h(info.idNo || 'SM-ROB-2026-0001')}</div>
+          <div style="font-size:9.5px;font-weight:800;color:#475569;text-transform:uppercase;margin-top:1px;" data-f-name>${h(info.name || 'STUDENT NAME')}</div>
+        </div>
+        <div class="vip-terms-col">
+          <h5>TERMS &amp; CONDITIONS</h5>
+          <ul>
+            <li>This card is the property of Siikkoo-Mandoo Students Association, Madda Walabu University.</li>
+            <li>It is non-transferable and must be presented at official association assemblies &amp; services.</li>
+            <li>Report a lost or stolen card immediately to the Association Office.</li>
+            <li>If found, please return it to Siikkoo-Mandoo Students Association, MWU.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="vip-back-footer">
+        <div class="vip-sig">Cardholder's signature</div>
+        <div class="vip-sig">Association President</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="font-size:7.5px;font-weight:800;color:#fde68a;text-align:right;line-height:1.25;">SCAN TO<br>VERIFY</div>
+          <div class="vip-qr-box" style="padding:3px;">
+            <div id="${domPrefix}_qr_back" style="width:52px;height:52px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="vip-gold-bar">VALID FROM ${h(info.validFrom)} • VALID TO ${h(info.validTo)}</div>
+    </div>
+  `;
+}
+
+
 function staffRoleBanner(req) {
   const sr = (req && req.session && req.session.sr) || 'member';
   const l = L(req);
@@ -2170,6 +2616,15 @@ const DB_STATEMENTS = [
   `ALTER TABLE posts ADD COLUMN IF NOT EXISTS body_am TEXT`,
   `ALTER TABLE finance_reports ADD COLUMN IF NOT EXISTS starting_balance NUMERIC DEFAULT 0`,
   `ALTER TABLE polls ADD COLUMN IF NOT EXISTS candidate_nos TEXT`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS style TEXT DEFAULT 'bevel'`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS body_text TEXT`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS quote1 TEXT`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS quote2 TEXT`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS signatory1 TEXT`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS signatory2 TEXT`,
+  `ALTER TABLE certificates ADD COLUMN IF NOT EXISTS witnesses TEXT`,
+  `ALTER TABLE leaders ADD COLUMN IF NOT EXISTS card_style TEXT`,
+
   `ALTER TABLE polls ADD COLUMN IF NOT EXISTS max_choices INTEGER DEFAULT 5`,
   `ALTER TABLE poll_votes DROP CONSTRAINT IF EXISTS poll_votes_poll_id_member_no_key`,
   `CREATE UNIQUE INDEX IF NOT EXISTS poll_votes_multi_idx ON poll_votes(poll_id, member_no, choice)`,
@@ -2461,6 +2916,11 @@ app.get('/student-dashboard', needMember, async (req, res) => {
   const base = 'https://' + req.headers.host + '/verify/' + encodeURIComponent(m.member_no);
   const ethToday = toEthiopianDate(new Date(), L(req));
   const ethRenewal = toEthiopianDate(m.renewal_date || new Date(), L(req));
+  const allLeadersForMe = await q(`SELECT * FROM leaders`);
+  const myLeaderRec = allLeadersForMe.find(ld => (ld.member_no && String(ld.member_no).toUpperCase() === String(m.member_no).toUpperCase()) || String(ld.name || '').trim().toLowerCase() === String(m.name || '').trim().toLowerCase());
+  const validFromStr = new Date(m.renewal_date || m.created_at || Date.now()).toLocaleDateString('en-GB');
+  const validToDt = new Date(m.renewal_date || m.created_at || Date.now()); validToDt.setFullYear(validToDt.getFullYear() + 1);
+  const validToStr = validToDt.toLocaleDateString('en-GB');
   const avatarSrc = m.photo_id ? `/photo/${m.photo_id}` : `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23ede9fe'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle'%3E👤%3C/text%3E%3C/svg%3E`;
 
   const sealSvg = `<svg class="id-seal" width="84" height="84" viewBox="0 0 100 100">
@@ -2544,159 +3004,84 @@ app.get('/student-dashboard', needMember, async (req, res) => {
       ` : ''}
     </div>
 
-    <!-- 3D Flip Digital ID Card -->
-    <div class="glass-card">
-      <div class="hub-header"><span>🪪 ${h(tr(req, 'card'))}</span><small style="font-size:11.5px; color:var(--text-muted); font-weight:650;">${h(tr(req, 'id_tap_flip'))}</small></div>
-      <div id="flipCard" class="flip-wrap" onclick="this.classList.toggle('flipped')">
-        <div class="flip-inner">
-          <!-- FRONT -->
-          <div id="idCardFront" class="flip-face">
-            <div class="id-hd">
-              <span>🌳 ${h(tr(req, 'site'))}</span>
-              <span class="badge ${m.status}">${h(tr(req, m.status))}</span>
-            </div>
-            <div class="id-bd">
-              ${sealSvg}
-              <img crossorigin="anonymous" src="${avatarSrc}" alt="">
-              <div>
-                <b style="font-size:16px; color:#0f172a; font-weight:850">${h(m.name)}</b><br>
-                <small style="color:#64748b; font-size:11px">${h(tr(req, 'no'))}</small><br>
-                <b style="color:#4f46e5; font-size:14.5px;">${h(m.member_no)}</b><br>
-                <small style="color:#475569; font-weight:650; font-size:11.5px">${h(campusName(req, m.campus))} · ${h(m.department)} · Y${h(m.year)}</small><br>
-                <small style="color:#64748b; font-size:11px">🏠 ${h(m.block_no || '-')} / ${h(m.room_no || '-')} · 📍 ${h(m.zone_woreda || 'Bale')}</small>
-              </div>
-            </div>
-            <div style="padding:10px 16px 14px; display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid #f1f5f9;">
-              <div>
-                <small style="font-weight:700; color:#64748b; font-size:11px">${h(tr(req, 'sid'))}: <span style="color:#0f172a">${h(m.student_id)}</span></small><br>
-                <small style="color:#0d9488; font-weight:750; font-size:11px">📅 ${h(ethRenewal)}</small>
-              </div>
-              <div id="qrFront" style="background:#fff; padding:3px; border-radius:8px; border:1px solid #e2e8f0;"></div>
-            </div>
-          </div>
+    <!-- Image-B Luxury Digital ID Card (VIEW & FLIP ONLY FOR STUDENTS — DOWNLOAD IS ADMIN-ONLY) -->
+    <div class="glass-card" oncontextmenu="return false;">
+      <div class="hub-header">
+        <span>🪪 ${h(tr(req, 'card'))}</span>
+        <span class="badge registered" style="font-size:11px;">🔒 ${h(tr(req, 'id_view_only'))}</span>
+      </div>
 
-          <!-- BACK -->
-          <div id="idCardBack" class="flip-face flip-back">
-            <div class="id-hd" style="background:linear-gradient(120deg, #0f172a 0%, #312e81 100%);">
-              <span>${h(tr(req, 'site'))}</span>
-              <span>MWU</span>
-            </div>
-            <div style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:14px;">
-              <div style="font-size:12px; color:#334155; line-height:1.55;">
-                <b style="color:#4f46e5; font-size:13px;">${h(tr(req, 'uni'))}</b><br><br>
-                <span>📞 ${h(tr(req, 'phone'))}: ${h(m.phone || '-')}</span><br>
-                <span>🏠 ${h(tr(req, 'block_no'))}: ${h(m.block_no || '-')} · ${h(tr(req, 'room_no'))}: ${h(m.room_no || '-')}</span><br>
-                <span>📍 ${h(tr(req, 'zone_woreda'))}: ${h(m.zone_woreda || '-')}</span>
+      <div class="vip-responsive-outer" id="stuIdOuter">
+        <div class="vip-responsive-scale" id="stuIdScaler">
+          <div id="flipCard" class="vip-flip-wrap" style="width:540px;" onclick="this.classList.toggle('flipped')">
+            <div class="vip-flip-inner">
+              <div class="vip-flip-face">
+                ${renderVipIdFaceHtml({
+                  isLeader: !!myLeaderRec,
+                  style: myLeaderRec ? (myLeaderRec.card_style || autoLeaderStyle(myLeaderRec.position_en || myLeaderRec.position_om || myLeaderRec.position_am)) : 'member_uniform',
+                  roleTitle: myLeaderRec ? (myLeaderRec.position_en || myLeaderRec.position_om || myLeaderRec.position_am || 'EXECUTIVE LEADER') : tr(req, m.status).toUpperCase(),
+                  name: m.name,
+                  idNo: m.member_no,
+                  phone: m.phone,
+                  department: (m.department || '-') + ' · Y' + (m.year || '1'),
+                  campusLabel: (CAMPUS[m.campus] ? CAMPUS[m.campus].c : m.campus),
+                  studentId: m.student_id,
+                  dorm: (m.block_no || '-') + '/' + (m.room_no || '-'),
+                  photoUrl: avatarSrc,
+                  validFrom: validFromStr,
+                  validTo: validToStr
+                }, 'front', 'stu_id')}
               </div>
-              <div id="qrBack" style="background:#fff; padding:6px; border-radius:10px; border:2px solid #818cf8; flex-shrink:0;"></div>
-            </div>
-            <div style="padding:8px 16px; background:#eef2ff; font-size:11px; text-align:center; color:#4f46e5; font-weight:700;">
-              ${h(tr(req, 'id_tap_flip'))} ↻
+              <div class="vip-flip-face vip-flip-back">
+                ${renderVipIdFaceHtml({
+                  isLeader: !!myLeaderRec,
+                  style: myLeaderRec ? (myLeaderRec.card_style || autoLeaderStyle(myLeaderRec.position_en || myLeaderRec.position_om || myLeaderRec.position_am)) : 'member_uniform',
+                  roleTitle: myLeaderRec ? (myLeaderRec.position_en || myLeaderRec.position_om || myLeaderRec.position_am || 'EXECUTIVE LEADER') : tr(req, m.status).toUpperCase(),
+                  name: m.name,
+                  idNo: m.member_no,
+                  phone: m.phone,
+                  department: (m.department || '-') + ' · Y' + (m.year || '1'),
+                  campusLabel: (CAMPUS[m.campus] ? CAMPUS[m.campus].c : m.campus),
+                  studentId: m.student_id,
+                  dorm: (m.block_no || '-') + '/' + (m.room_no || '-'),
+                  photoUrl: avatarSrc,
+                  validFrom: validFromStr,
+                  validTo: validToStr
+                }, 'back', 'stu_id')}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Pure ID Card Download Bar (PNG or PDF) -->
-      <div style="max-width:430px; margin:16px auto 0; background:var(--surface-soft); border:1.5px solid var(--border); border-radius:18px; padding:12px 14px; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;">
-        <select id="dlSideMode" style="width:auto; min-width:175px; padding:9px 12px; font-size:12.5px; font-weight:700; border-radius:12px;">
-          <option value="both">🪪 ${h(tr(req, 'dl_both'))}</option>
-          <option value="front">📄 ${h(tr(req, 'dl_front'))}</option>
-          <option value="back">📄 ${h(tr(req, 'dl_back'))}</option>
-        </select>
-        <select id="dlFileFmt" style="width:auto; min-width:105px; padding:9px 12px; font-size:12.5px; font-weight:700; border-radius:12px;">
-          <option value="png">🖼️ PNG</option>
-          <option value="pdf">📑 PDF</option>
-        </select>
-        <button onclick="downloadID()" class="btn g" style="padding:10px 18px;">📥 ${h(tr(req, 'dl_id_btn'))}</button>
-      </div>
-
       <div style="text-align:center; margin-top:12px; display:flex; justify-content:center; gap:9px; flex-wrap:wrap;">
         <button onclick="document.getElementById('flipCard').classList.toggle('flipped')" class="btn secondary">🔄 ${h(tr(req, 'flip_card'))}</button>
-        <button onclick="print()" class="btn secondary">🖨️ ${h(tr(req, 'print'))}</button>
         ${m.status === 'registered' ? `<form method="POST" action="/student/upgrade" style="display:inline"><button class="btn">${h(tr(req, 'upgrade'))}</button></form>` : ''}
         <form method="POST" action="/student/renew" style="display:inline"><button class="btn secondary">✨ ${h(tr(req, 'renew'))}</button></form>
+      </div>
+      <div style="max-width:520px; margin:12px auto 0; background:var(--surface-soft); border:1px solid var(--border); border-radius:14px; padding:10px 14px; text-align:center; font-size:12px; color:var(--text-muted); font-weight:650;">
+        🔒 ${h(tr(req, 'id_admin_only_note'))}
       </div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
     <script>
-      new QRCode(document.getElementById('qrFront'),{text:${JSON.stringify(base)},width:56,height:56,colorDark:"#0f172a",colorLight:"#ffffff"});
-      new QRCode(document.getElementById('qrBack'),{text:${JSON.stringify(base)},width:96,height:96,colorDark:"#4c1d95",colorLight:"#ffffff"});
-
-      async function capturePureCard(el){
-        const stage = document.createElement('div');
-        stage.style.cssText = 'position:fixed;left:-10000px;top:0;width:430px;background:#ffffff;padding:0;margin:0;z-index:-1;';
-        const clone = el.cloneNode(true);
-        clone.style.cssText = 'position:relative;width:430px;margin:0;transform:none;backface-visibility:visible;-webkit-backface-visibility:visible;box-shadow:none;border-radius:18px;overflow:hidden;border:2px solid #7c3aed;background:#ffffff;';
-        // Convert any QR canvas inside original into crisp dataURL img inside clone
-        const origCanvases = el.querySelectorAll('canvas');
-        const cloneQrDivs = clone.querySelectorAll('#qrFront, #qrBack');
-        origCanvases.forEach((cv, idx) => {
-          if (cloneQrDivs[idx]) {
-            cloneQrDivs[idx].innerHTML = '';
-            const im = document.createElement('img');
-            im.src = cv.toDataURL('image/png');
-            im.style.width = cv.width + 'px';
-            im.style.height = cv.height + 'px';
-            im.style.display = 'block';
-            cloneQrDivs[idx].appendChild(im);
-          }
-        });
-        stage.appendChild(clone);
-        document.body.appendChild(stage);
-        const canvas = await html2canvas(clone, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
-        document.body.removeChild(stage);
-        return canvas;
+      new QRCode(document.getElementById('stu_id_qr_front'),{text:${JSON.stringify(base)},width:64,height:64,colorDark:"#0f172a",colorLight:"#ffffff"});
+      new QRCode(document.getElementById('stu_id_qr_back'),{text:${JSON.stringify(base)},width:52,height:52,colorDark:"#0f172a",colorLight:"#ffffff"});
+      try {
+        JsBarcode('#stu_id_barcode', ${JSON.stringify(m.member_no)}, { format:'CODE128', width:1.6, height:54, displayValue:false, margin:2, lineColor:'#0f172a' });
+      } catch(e){}
+      function fitStuCard(){
+        const outer = document.getElementById('stuIdOuter');
+        const scaler = document.getElementById('stuIdScaler');
+        if (!outer || !scaler) return;
+        const avail = Math.min(outer.clientWidth - 4, 540);
+        const sc = Math.min(1, avail / 540);
+        scaler.style.transform = 'scale(' + sc + ')';
+        outer.style.height = Math.ceil(358 * sc) + 'px';
       }
-
-      async function downloadID(){
-        const mode = document.getElementById('dlSideMode').value;
-        const fmt = document.getElementById('dlFileFmt').value;
-        const memberNo = ${JSON.stringify(m.member_no)};
-
-        let finalCanvas;
-        let suffix = 'BOTH-SIDES';
-
-        if (mode === 'front') {
-          finalCanvas = await capturePureCard(document.getElementById('idCardFront'));
-          suffix = 'FRONT';
-        } else if (mode === 'back') {
-          finalCanvas = await capturePureCard(document.getElementById('idCardBack'));
-          suffix = 'BACK';
-        } else {
-          const cFront = await capturePureCard(document.getElementById('idCardFront'));
-          const cBack = await capturePureCard(document.getElementById('idCardBack'));
-          const gap = 28;
-          finalCanvas = document.createElement('canvas');
-          finalCanvas.width = Math.max(cFront.width, cBack.width);
-          finalCanvas.height = cFront.height + gap + cBack.height;
-          const ctx = finalCanvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-          ctx.drawImage(cFront, 0, 0);
-          ctx.drawImage(cBack, 0, cFront.height + gap);
-        }
-
-        const imgData = finalCanvas.toDataURL('image/png');
-        if (fmt === 'pdf' && window.jspdf && window.jspdf.jsPDF) {
-          const { jsPDF } = window.jspdf;
-          const pxW = finalCanvas.width;
-          const pxH = finalCanvas.height;
-          const pdfW = 86; // standard ID width in mm
-          const pdfH = (pxH / pxW) * pdfW;
-          const doc = new jsPDF({ orientation: pdfH > pdfW ? 'p' : 'l', unit: 'mm', format: [pdfW, pdfH] });
-          doc.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH);
-          doc.save(memberNo + '-ID-' + suffix + '.pdf');
-        } else {
-          const a = document.createElement('a');
-          a.download = memberNo + '-ID-' + suffix + '.png';
-          a.href = imgData;
-          a.click();
-        }
-      }
+      fitStuCard(); window.addEventListener('resize', fitStuCard);
       document.querySelectorAll('[data-countdown]').forEach(el=>{
         const d=new Date(el.getAttribute('data-countdown'));
         if(isNaN(d.getTime()))return;
@@ -2944,13 +3329,90 @@ app.post('/portal/polls/:id/vote', needMember, async (req, res) => {
 
 app.get('/portal/certificates', needMember, async (req, res) => {
   const certs = await q(`SELECT * FROM certificates WHERE member_no=$1 ORDER BY id DESC`, [req.session.mid]);
-  res.send(page(req, 'Certificates', portalMenu(req, '/portal/certificates') + `<div class="top-pill-banner">🏅 My Official Digital Certificates</div>
+  res.send(page(req, tr(req, 't_cert'), portalMenu(req, '/portal/certificates') + `
+    <div class="top-pill-banner">🏅 ${h(tr(req, 't_cert'))}</div>
     ${certs.map(c => {
       const verifyUrl = 'https://' + req.headers.host + '/verify-cert/' + encodeURIComponent(c.cert_code);
-      return `<div id="cert_${c.id}" class="cert-box"><div style="font-size:36px;">🌳</div><p style="font-size:12px;font-weight:800;color:#7c3aed;letter-spacing:1.4px;">SIIKKOO-MANDOO STUDENTS ASSOCIATION · MWU</p><h2>${h(c.title)}</h2><p style="font-size:13.5px;color:#475569;margin-top:8px;">Presented to</p><div class="cert-name">${h(c.member_name)}</div><p style="font-size:14px;color:#334155;max-width:520px;margin:8px auto 16px;">${h(c.role_award)}</p><div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;padding-top:12px;"><div style="text-align:left;font-size:12px;"><b>Date:</b> ${h(c.issue_date)} (${toEthiopianDate(c.issue_date, L(req))})<br><b>Code:</b> <span style="color:#7c3aed;font-weight:700;">${h(c.cert_code)}</span></div><div id="cqr_${c.id}" data-url="${h(verifyUrl)}" style="background:#fff;padding:4px;border-radius:8px;border:1px solid #e2e8f0;"></div></div></div><div style="text-align:center;margin-bottom:20px;"><button onclick="dlCert('cert_${c.id}','${h(c.cert_code)}')" class="btn g">📥 Download Certificate (PNG)</button></div>`;
-    }).join('') || `<div class="glass-card" style="text-align:center;padding:40px;">No certificates issued yet.</div>`}
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script>document.querySelectorAll('[id^="cqr_"]').forEach(el=>new QRCode(el,{text:el.getAttribute('data-url'),width:56,height:56}));function dlCert(id,code){html2canvas(document.getElementById(id),{scale:2,useCORS:true}).then(c=>{const a=document.createElement('a');a.download=code+'.png';a.href=c.toDataURL('image/png');a.click();});}</script>`));
+      const st = ['classic','bevel','rounded','arch','octa'].includes(c.style) ? c.style : 'bevel';
+      return `
+        <div class="cert-preview-shell" style="margin-bottom:12px;">
+          <div class="pcert-scale" style="transform-origin:top center;">
+            <div id="cert_${c.id}" class="cert-canvas cstyle-${st}">
+              <div class="cert-flag-strip"></div>
+              <div class="cert-frame">
+                <div class="cert-hdr-bar">
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <div class="cert-logo-circle">🌳</div>
+                    <div style="text-align:left;">
+                      <div style="font-size:15px;font-weight:800;color:#fef3c7;">መደ ወላቡ ዩኒቨርሲቲ · የሲቆ-ማንዶ ተማሪዎች ማህበር</div>
+                      <div style="font-size:10.5px;font-weight:700;letter-spacing:0.8px;color:#e2e8f0;margin-top:2px;">MADDA WALABU UNIVERSITY · SIIKKOO-MANDOO STUDENTS ASSOCIATION</div>
+                    </div>
+                  </div>
+                  <div class="cert-award-pill">★ AWARD OF EXCELLENCE ★</div>
+                </div>
+                <div style="text-align:center;padding:8px 16px;">
+                  <div class="cert-main-title">🏆 ${h(c.title)}</div>
+                  <div style="font-size:11px;font-weight:700;letter-spacing:1.4px;color:#475569;margin-top:4px;">THIS CERTIFICATE IS PROUDLY PRESENTED TO</div>
+                  <div class="cert-rec-name">${h(c.member_name)}</div>
+                  <div style="font-size:15px;font-weight:800;color:#b45309;margin-top:3px;">${h(c.role_award)}</div>
+                  ${c.body_text ? `<p style="font-size:13px;line-height:1.6;color:#334155;max-width:810px;margin:10px auto 8px;">${h(c.body_text)}</p>` : ''}
+                  ${(c.quote1 || c.quote2) ? `<div class="cert-quotes-grid"><div class="cert-qbox-dark">${h(c.quote1 || '')}</div><div class="cert-qbox-light">${h(c.quote2 || '')}</div></div>` : ''}
+                  <div style="font-size:11.5px;color:#475569;margin-top:6px;font-weight:700;">📅 Date: ${h(c.issue_date)} &nbsp;·&nbsp; 🆔 Cert No: ${h(c.cert_code)}</div>
+                </div>
+                <div class="cert-footer-row">
+                  <div class="cert-sig-col"><div>${h(c.signatory1 || 'Siikkoo-Mandoo President')}</div><small style="font-weight:600;color:#64748b;font-size:9.5px;">AUTHORIZED SIGNATURE</small></div>
+                  <div style="display:flex;align-items:center;gap:14px;">
+                    <div class="cert-seal-medal"><span>MWU</span><span style="font-size:16px;">★</span><span>OFFICIAL</span></div>
+                    <div style="background:#fff;padding:5px;border-radius:10px;border:1px solid #cbd5e1;"><div id="cqr_${c.id}" data-url="${h(verifyUrl)}"></div></div>
+                  </div>
+                  <div class="cert-sig-col"><div>${h(c.signatory2 || 'General Secretary')}</div><small style="font-weight:600;color:#64748b;font-size:9.5px;">SIGNATURE &amp; SEAL</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-bottom:22px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button onclick="dlMemCert('cert_${c.id}','${h(c.cert_code)}','pdf')" class="btn g">📄 Download Landscape PDF</button>
+          <button onclick="dlMemCert('cert_${c.id}','${h(c.cert_code)}','png')" class="btn secondary">🖼️ Download PNG</button>
+        </div>
+      `;
+    }).join('') || `<div class="glass-card" style="text-align:center;padding:40px;">${h(tr(req, 'none'))}</div>`}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+      document.querySelectorAll('[id^="cqr_"]').forEach(el=>new QRCode(el,{text:el.getAttribute('data-url'),width:54,height:54}));
+      function fitMemCerts(){
+        document.querySelectorAll('.cert-preview-shell').forEach(sh=>{
+          const scEl = sh.querySelector('.pcert-scale');
+          if(!scEl) return;
+          const sc = Math.min(1, (sh.clientWidth - 16) / 1000);
+          scEl.style.transform = 'scale(' + sc + ')';
+          sh.style.height = Math.ceil(707 * sc + 28) + 'px';
+        });
+      }
+      fitMemCerts(); window.addEventListener('resize', fitMemCerts);
+      async function dlMemCert(id, code, fmt){
+        const orig = document.getElementById(id);
+        const st = document.createElement('div');
+        st.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:707px;background:#fff;z-index:-1;';
+        const cl = orig.cloneNode(true);
+        const qCv = orig.querySelector('canvas'), cBox = cl.querySelector('[id^="cqr_"]');
+        if (qCv && cBox) { cBox.innerHTML = '<img src="'+qCv.toDataURL('image/png')+'" style="width:54px;height:54px;display:block;">'; }
+        st.appendChild(cl); document.body.appendChild(st);
+        const c = await html2canvas(cl, { scale: 2.2, useCORS: true, backgroundColor: '#ffffff' });
+        document.body.removeChild(st);
+        if (fmt === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const d = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
+          d.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
+          d.save(code + '.pdf');
+        } else {
+          const a = document.createElement('a'); a.download = code + '.png'; a.href = c.toDataURL('image/png'); a.click();
+        }
+      }
+    </script>
+  `));
 });
 
 app.get('/verify-cert/:code', async (req, res) => {
@@ -3450,6 +3912,7 @@ const A = (req, title, body) => {
       items: [
         ['/admin', '📊', tr(req, 'a_overview'), tr(req, 'as_overview'), null, 'purple'],
         ['/admin/members', '📗', tr(req, 'a_members'), tr(req, 'as_members'), 'members', 'green'],
+        ['/admin/id-cards', '🪪', tr(req, 'a_idcards'), tr(req, 'as_idcards'), 'members', 'pink'],
         ['/admin/leaders', '🎖️', tr(req, 'a_leaders'), tr(req, 'as_leaders'), 'leaders', 'yellow'],
         ['/admin/polls', '🗳️', tr(req, 'a_polls'), tr(req, 'as_polls'), 'polls', 'orange']
       ]
@@ -3716,19 +4179,618 @@ app.post('/admin/polls/:id/delete', guard('polls'), async (req, res) => {
   res.redirect('/admin/polls?ok=1');
 });
 
+// ========== ADMIN 5-STYLE EDITABLE CERTIFICATE STUDIO (IMAGE A STYLE) ==========
 app.get('/admin/certificates', guard('certificates'), async (req, res) => {
+  const sc = scopeOf(req);
   const certs = await q(`SELECT * FROM certificates ORDER BY id DESC LIMIT 40`);
-  res.send(A(req, 'Certificates', `<div class="glass-card"><h3>🏅 Issue Certificate</h3><form method="POST" action="/admin/certificates"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;"><div><label>Member No.</label><input name="member_no" required placeholder="SM-ROB-2026-0001"></div><div><label>Title</label><input name="title" required value="Certificate of Appreciation"></div><div><label>Date</label><input name="issue_date" type="date" required value="${new Date().toISOString().slice(0,10)}"></div></div><label>Award Citation</label><textarea name="role_award" required></textarea><p style="margin-top:12px;"><button class="btn g">🏅 Issue Certificate</button></p></form></div><div class="glass-card"><div class="tw"><table><tr><th>Code</th><th>Member</th><th>Title</th><th>Date</th><th>Action</th></tr>${certs.map(c => `<tr><td><b>${h(c.cert_code)}</b></td><td>${h(c.member_name)} (${h(c.member_no)})</td><td>${h(c.title)}</td><td>${h(c.issue_date)}</td><td><form method="POST" action="/admin/certificates/${c.id}/delete"><button class="btn danger" style="padding:4px 9px;font-size:11px">Delete</button></form></td></tr>`).join('')}</table></div></div>`));
+  const members = await q(`SELECT member_no, name, department, campus FROM members ${sc ? 'WHERE campus=$1' : ''} ORDER BY name ASC LIMIT 500`, sc ? [sc] : []);
+  const ethNow = toEthiopianDate(new Date(), L(req));
+  const defaultCode = 'SM-MWU-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+  const verifyBase = 'https://' + req.headers.host + '/verify-cert/';
+
+  res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_certs'), `
+    <div class="studio-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h3 style="color:#fef3c7; font-size:1.15rem;">🏅 ${h(tr(req, 'cert_studio_title'))}</h3>
+        <select id="certMemberPick" onchange="pickCertMember(this)" style="width:auto; min-width:210px; padding:8px 12px; font-size:12.5px;">
+          <option value="">-- Quick Fill from Members --</option>
+          ${members.map(m => `<option value="${h(m.member_no)}" data-name="${h(m.name)}" data-dept="${h(m.department || '')}">${h(m.name)} (${h(m.member_no)})</option>`).join('')}
+        </select>
+      </div>
+
+      <!-- 5 Certificate Style Options (Exact Image A Buttons) -->
+      <div class="studio-pills" id="certStyleBar">
+        <button type="button" class="style-pill" data-style="classic" onclick="setCertStyle('classic', this)">1. Classic</button>
+        <button type="button" class="style-pill active" data-style="bevel" onclick="setCertStyle('bevel', this)">2. Bevel</button>
+        <button type="button" class="style-pill" data-style="rounded" onclick="setCertStyle('rounded', this)">3. Rounded</button>
+        <button type="button" class="style-pill" data-style="arch" onclick="setCertStyle('arch', this)">4. Arch Top</button>
+        <button type="button" class="style-pill" data-style="octa" onclick="setCertStyle('octa', this)">5. Octa-Cut</button>
+      </div>
+
+      <!-- Live Editable Certificate Fields -->
+      <form id="certIssueForm" method="POST" action="/admin/certificates">
+        <input type="hidden" name="style" id="c_style" value="bevel">
+        <input type="hidden" name="member_no" id="c_member_no" value="">
+        <input type="hidden" name="cert_code" id="c_code_hidden" value="${h(defaultCode)}">
+
+        <div class="studio-input-grid">
+          <input type="text" id="c_name" name="member_name" value="HONORED MEMBER / LEADER" placeholder="Recipient Full Name" oninput="syncCert()">
+          <input type="text" id="c_role" name="role_award" value="Outstanding Leadership & Dedicated Service" placeholder="Role / Reason Subtitle" oninput="syncCert()">
+          <input type="text" id="c_date" name="issue_date" value="${h(ethNow)}" placeholder="Award Date" oninput="syncCert()">
+          <input type="text" id="c_sig1" name="signatory1" value="Siikkoo-Mandoo President" placeholder="Signatory 1 (Left)" oninput="syncCert()">
+          <input type="text" id="c_sig2" name="signatory2" value="General Secretary" placeholder="Signatory 2 (Right)" oninput="syncCert()">
+          <input type="text" id="c_title" name="title" value="CERTIFICATE OF APPRECIATION" placeholder="Certificate Heading" oninput="syncCert()">
+        </div>
+
+        <div class="studio-input-grid">
+          <input type="text" id="c_org_am" value="መደ ወላቡ ዩኒቨርሲቲ · የሲቆ-ማንዶ ተማሪዎች ማህበር" placeholder="Header Line 1" oninput="syncCert()">
+          <input type="text" id="c_org_en" value="MADDA WALABU UNIVERSITY · SIIKKOO-MANDOO STUDENTS ASSOCIATION" placeholder="Header Line 2" oninput="syncCert()">
+          <input type="text" id="c_witness" name="witnesses" value="" placeholder="Witnesses / Campus Note (Optional)..." oninput="syncCert()">
+        </div>
+
+        <textarea id="c_body" name="body_text" rows="2" style="margin-bottom:10px;" oninput="syncCert()">In heartfelt recognition and deep appreciation for your exemplary commitment, leadership, academic solidarity, and dedicated contribution to the Siikkoo-Mandoo Students Association at Madda Walabu University.</textarea>
+
+        <div class="studio-input-grid">
+          <input type="text" id="c_q1" name="quote1" value='"Tokkummaa, Barnoota fi Aadaa — Unity, Education, and Heritage shape our collective future."' placeholder="Left Highlight Quote (Optional)" oninput="syncCert()">
+          <input type="text" id="c_q2" name="quote2" value='"Excellence in service and integrity in leadership inspire every generation of MWU scholars."' placeholder="Right Highlight Quote (Optional)" oninput="syncCert()">
+        </div>
+
+        <!-- Toggles + Custom Logo & Stamp Upload (Exact Image A Bar) -->
+        <div class="studio-toggles">
+          <label><input type="checkbox" id="t_flag" checked onchange="syncCert()"> 🇪🇹 Flag Strip</label>
+          <label><input type="checkbox" id="t_seal" checked onchange="syncCert()"> 🏅 Seal / Medal</label>
+          <label><input type="checkbox" id="t_qr" checked onchange="syncCert()"> 🔳 QR Code</label>
+          <label class="studio-upload-btn">🖼️ Logo <input type="file" accept="image/*" style="display:none" onchange="loadCertImg(this,'certLogoImg')"></label>
+          <label class="studio-upload-btn">🏛️ Upload Stamp <input type="file" accept="image/*" style="display:none" onchange="loadCertImg(this,'certStampImg')"></label>
+        </div>
+
+        <!-- Export & Save Buttons (Exact Image A Hierarchy) -->
+        <button type="button" onclick="dlCertPdf()" class="btn g" style="width:100%; padding:13px; font-size:14.5px; margin-bottom:10px;">
+          📄 ${h(tr(req, 'dl_pdf_1page'))}
+        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" onclick="dlCertPng()" class="btn" style="flex:1; background:linear-gradient(135deg,#f59e0b,#d97706); padding:11px;">⬇ ${h(tr(req, 'dl_png_hq'))}</button>
+          <button type="button" onclick="printCertOnly()" class="btn edit-btn" style="padding:11px 20px;">🖨️ ${h(tr(req, 'print'))}</button>
+          <button type="submit" class="btn" style="flex:1; padding:11px;">💾 ${h(tr(req, 'issue_save_cert'))}</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Live High-Resolution Landscape Certificate Preview -->
+    <div class="cert-preview-shell" id="certOuterShell">
+      <div id="certScaler" style="transform-origin: top center;">
+        <div id="liveCertCanvas" class="cert-canvas cstyle-bevel">
+          <div id="v_flag" class="cert-flag-strip"></div>
+          <div class="cert-frame">
+            <div class="cert-hdr-bar">
+              <div style="display:flex; align-items:center; gap:14px;">
+                <div class="cert-logo-circle" id="certLogoBox">🌳</div>
+                <div style="text-align:left;">
+                  <div id="v_org_am" style="font-size:15px; font-weight:800; color:#fef3c7;">መደ ወላቡ ዩኒቨርሲቲ · የሲቆ-ማንዶ ተማሪዎች ማህበር</div>
+                  <div id="v_org_en" style="font-size:10.5px; font-weight:700; letter-spacing:0.8px; color:#e2e8f0; margin-top:2px;">MADDA WALABU UNIVERSITY · SIIKKOO-MANDOO STUDENTS ASSOCIATION</div>
+                </div>
+              </div>
+              <div class="cert-award-pill">★ AWARD OF EXCELLENCE ★</div>
+            </div>
+
+            <div style="text-align:center; padding:6px 16px;">
+              <div id="v_title" class="cert-main-title">🏆 CERTIFICATE OF APPRECIATION</div>
+              <div style="font-size:11px; font-weight:700; letter-spacing:1.4px; color:#475569; margin-top:4px;">THIS CERTIFICATE OF HONOR AND APPRECIATION IS PROUDLY PRESENTED TO</div>
+              <div id="v_name" class="cert-rec-name">HONORED MEMBER / LEADER</div>
+              <div id="v_role" style="font-size:15px; font-weight:800; color:#b45309; margin-top:3px;">Outstanding Leadership &amp; Dedicated Service</div>
+              <p id="v_body" style="font-size:13px; line-height:1.6; color:#334155; max-width:810px; margin:10px auto 8px;"></p>
+
+              <div id="v_quotes_wrap" class="cert-quotes-grid">
+                <div id="v_q1" class="cert-qbox-dark"></div>
+                <div id="v_q2" class="cert-qbox-light"></div>
+              </div>
+
+              <div style="font-size:11.5px; color:#475569; margin-top:6px; font-weight:700;">
+                📅 Date: <span id="v_date">${h(ethNow)}</span> &nbsp;·&nbsp; 🆔 Cert No: <span id="v_code">${h(defaultCode)}</span>
+                <span id="v_wit_wrap" style="display:none;"> &nbsp;·&nbsp; ✍️ <span id="v_witness"></span></span>
+              </div>
+            </div>
+
+            <img id="certStampImg" class="cert-stamp-overlay" style="display:none;" alt="">
+
+            <div class="cert-footer-row">
+              <div class="cert-sig-col">
+                <div id="v_sig1">Siikkoo-Mandoo President</div>
+                <small style="font-weight:600; color:#64748b; font-size:9.5px;">AUTHORIZED SIGNATURE</small>
+              </div>
+              <div style="display:flex; align-items:center; gap:14px;">
+                <div id="v_seal" class="cert-seal-medal"><span>MWU</span><span style="font-size:16px;">★</span><span>OFFICIAL</span></div>
+                <div id="v_qr_wrap" style="display:flex; align-items:center; gap:7px; background:#fff; padding:5px 9px; border-radius:10px; border:1px solid #cbd5e1;">
+                  <div id="certLiveQr"></div>
+                  <div style="text-align:left; font-size:8.5px; line-height:1.3; font-family:'Plus Jakarta Sans',sans-serif;">
+                    <b style="color:#047857;">✔ VERIFIED</b><br>
+                    <span id="v_code_qr" style="font-weight:800; color:#1e3a8a;">${h(defaultCode)}</span><br>
+                    <span style="color:#64748b;">Scan to confirm</span>
+                  </div>
+                </div>
+              </div>
+              <div class="cert-sig-col">
+                <div id="v_sig2">General Secretary</div>
+                <small style="font-weight:600; color:#64748b; font-size:9.5px;">SIGNATURE &amp; OFFICIAL SEAL</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Issued Certificates Registry -->
+    <div class="glass-card">
+      <h4 style="margin-bottom:10px;">📜 Issued Certificates (${certs.length})</h4>
+      <div class="tw"><table>
+        <tr><th>Code</th><th>Member</th><th>Title</th><th>Style</th><th>Date</th><th>Action</th></tr>
+        ${certs.map(c => `<tr>
+          <td><b>${h(c.cert_code)}</b></td>
+          <td>${h(c.member_name)} ${c.member_no ? '(' + h(c.member_no) + ')' : ''}</td>
+          <td>${h(c.title)}</td>
+          <td><span class="badge registered">${h(c.style || 'bevel')}</span></td>
+          <td>${h(c.issue_date)}</td>
+          <td><form method="POST" action="/admin/certificates/${c.id}/delete"><button class="btn danger" style="padding:4px 9px;font-size:11px">Delete</button></form></td>
+        </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;">No certificates issued yet.</td></tr>'}
+      </table></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+      const CERT_VERIFY_BASE = ${JSON.stringify(verifyBase)};
+      function renderCertQr(code){
+        const el = document.getElementById('certLiveQr');
+        el.innerHTML = '';
+        new QRCode(el, { text: CERT_VERIFY_BASE + encodeURIComponent(code), width: 54, height: 54, colorDark: '#0f172a', colorLight: '#ffffff' });
+      }
+      function setCertStyle(st, btn){
+        document.getElementById('c_style').value = st;
+        const cv = document.getElementById('liveCertCanvas');
+        cv.className = 'cert-canvas cstyle-' + st;
+        document.querySelectorAll('#certStyleBar .style-pill').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+      }
+      function pickCertMember(selEl){
+        const opt = selEl.options[selEl.selectedIndex];
+        if (!opt || !opt.value) return;
+        document.getElementById('c_member_no').value = opt.value;
+        document.getElementById('c_name').value = opt.getAttribute('data-name') || '';
+        const newCode = 'SM-' + opt.value.replace(/[^A-Z0-9]/gi,'').slice(-6) + '-' + Math.floor(100+Math.random()*900);
+        document.getElementById('c_code_hidden').value = newCode;
+        document.getElementById('v_code').textContent = newCode;
+        document.getElementById('v_code_qr').textContent = newCode;
+        renderCertQr(newCode);
+        syncCert();
+      }
+      function loadCertImg(input, target){
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+          if (target === 'certLogoImg') {
+            document.getElementById('certLogoBox').innerHTML = '<img src="' + e.target.result + '" alt="">';
+          } else {
+            const st = document.getElementById('certStampImg');
+            st.src = e.target.result;
+            st.style.display = 'block';
+          }
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+      function syncCert(){
+        document.getElementById('v_org_am').textContent = document.getElementById('c_org_am').value;
+        document.getElementById('v_org_en').textContent = document.getElementById('c_org_en').value;
+        document.getElementById('v_title').textContent = '🏆 ' + document.getElementById('c_title').value;
+        document.getElementById('v_name').textContent = document.getElementById('c_name').value;
+        document.getElementById('v_role').textContent = document.getElementById('c_role').value;
+        document.getElementById('v_body').textContent = document.getElementById('c_body').value;
+        document.getElementById('v_date').textContent = document.getElementById('c_date').value;
+        document.getElementById('v_sig1').textContent = document.getElementById('c_sig1').value;
+        document.getElementById('v_sig2').textContent = document.getElementById('c_sig2').value;
+        const q1 = document.getElementById('c_q1').value.trim();
+        const q2 = document.getElementById('c_q2').value.trim();
+        document.getElementById('v_q1').textContent = q1;
+        document.getElementById('v_q2').textContent = q2;
+        document.getElementById('v_quotes_wrap').style.display = (q1 || q2) ? 'grid' : 'none';
+        const wit = document.getElementById('c_witness').value.trim();
+        document.getElementById('v_witness').textContent = wit;
+        document.getElementById('v_wit_wrap').style.display = wit ? 'inline' : 'none';
+        document.getElementById('v_flag').style.display = document.getElementById('t_flag').checked ? 'block' : 'none';
+        document.getElementById('v_seal').style.display = document.getElementById('t_seal').checked ? 'flex' : 'none';
+        document.getElementById('v_qr_wrap').style.display = document.getElementById('t_qr').checked ? 'flex' : 'none';
+      }
+      function fitCertPreview(){
+        const shell = document.getElementById('certOuterShell');
+        const scaler = document.getElementById('certScaler');
+        if (!shell || !scaler) return;
+        const avail = Math.min(shell.clientWidth - 16, 1000);
+        const sc = Math.min(1, avail / 1000);
+        scaler.style.transform = 'scale(' + sc + ')';
+        shell.style.height = Math.ceil(707 * sc + 28) + 'px';
+      }
+      async function captureExactCert(){
+        const orig = document.getElementById('liveCertCanvas');
+        const stage = document.createElement('div');
+        stage.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:707px;background:#fff;z-index:-1;';
+        const clone = orig.cloneNode(true);
+        const origQrCv = orig.querySelector('#certLiveQr canvas');
+        const cloneQrBox = clone.querySelector('#certLiveQr');
+        if (origQrCv && cloneQrBox) {
+          cloneQrBox.innerHTML = '';
+          const im = document.createElement('img');
+          im.src = origQrCv.toDataURL('image/png');
+          im.style.width = '54px'; im.style.height = '54px'; im.style.display = 'block';
+          cloneQrBox.appendChild(im);
+        }
+        stage.appendChild(clone);
+        document.body.appendChild(stage);
+        const canvas = await html2canvas(clone, { scale: 2.4, useCORS: true, backgroundColor: '#ffffff', logging: false });
+        document.body.removeChild(stage);
+        return canvas;
+      }
+      async function dlCertPdf(){
+        const canvas = await captureExactCert();
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
+        doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
+        const fname = (document.getElementById('c_name').value || 'Certificate').replace(/[^a-z0-9]+/gi, '_');
+        doc.save('Siikkoo_Mandoo_Certificate_' + fname + '.pdf');
+      }
+      async function dlCertPng(){
+        const canvas = await captureExactCert();
+        const a = document.createElement('a');
+        const fname = (document.getElementById('c_name').value || 'Certificate').replace(/[^a-z0-9]+/gi, '_');
+        a.download = 'Siikkoo_Mandoo_Certificate_' + fname + '.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      }
+      function printCertOnly(){
+        captureExactCert().then(cv => {
+          const w = window.open('');
+          if (!w) { window.print(); return; }
+          w.document.write('<html><body style="margin:0;text-align:center;"><img src="' + cv.toDataURL('image/png') + '" style="max-width:100%;height:auto;" onload="window.print()"></body></html>');
+          w.document.close();
+        });
+      }
+      renderCertQr(${JSON.stringify(defaultCode)});
+      syncCert();
+      fitCertPreview();
+      window.addEventListener('resize', fitCertPreview);
+    </script>
+  `));
 });
+
 app.post('/admin/certificates', guard('certificates'), async (req, res) => {
-  const [m] = await q(`SELECT member_no, name FROM members WHERE UPPER(member_no)=UPPER($1)`, [String(req.body.member_no||'').trim()]);
-  if (m && req.body.title && req.body.role_award) {
-    const code = 'CERT-' + new Date().getFullYear() + '-' + Math.random().toString(36).slice(2,7).toUpperCase();
-    await q(`INSERT INTO certificates (cert_code, member_no, member_name, title, role_award, issue_date) VALUES ($1,$2,$3,$4,$5,$6)`, [code, m.member_no, m.name, req.body.title.slice(0,140), req.body.role_award.slice(0,600), req.body.issue_date||new Date().toISOString().slice(0,10)]);
+  const b = req.body || {};
+  let memNo = String(b.member_no || '').trim();
+  let memName = String(b.member_name || '').trim();
+  if (memNo) {
+    const [m] = await q(`SELECT member_no, name FROM members WHERE UPPER(member_no)=UPPER($1)`, [memNo]);
+    if (m) { memNo = m.member_no; if (!memName) memName = m.name; }
   }
+  if (memName && b.title) {
+    const code = String(b.cert_code || ('CERT-' + new Date().getFullYear() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase())).slice(0, 40);
+    await q(
+      `INSERT INTO certificates (cert_code, member_no, member_name, title, role_award, issue_date, style, body_text, quote1, quote2, signatory1, signatory2, witnesses) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      [
+        code, memNo, memName.slice(0, 100), String(b.title).slice(0, 140),
+        String(b.role_award || '').slice(0, 400), String(b.issue_date || new Date().toISOString().slice(0, 10)).slice(0, 40),
+        String(b.style || 'bevel').slice(0, 20), String(b.body_text || '').slice(0, 1500),
+        String(b.quote1 || '').slice(0, 400), String(b.quote2 || '').slice(0, 400),
+        String(b.signatory1 || 'Siikkoo-Mandoo President').slice(0, 100), String(b.signatory2 || 'General Secretary').slice(0, 100),
+        String(b.witnesses || '').slice(0, 200)
+      ]
+    );
+    await logAudit(req, 'CERT_ISSUED', code, `To: ${memName} (${b.style || 'bevel'})`);
+  }
+  res.redirect('/admin/certificates?saved=1');
+});
+
+app.post('/admin/certificates/:id/delete', guard('certificates'), async (req, res) => {
+  await q(`DELETE FROM certificates WHERE id=$1`, [parseInt(req.params.id, 10) || 0]);
   res.redirect('/admin/certificates?ok=1');
 });
-app.post('/admin/certificates/:id/delete', guard('certificates'), async (req, res) => { await q(`DELETE FROM certificates WHERE id=$1`, [parseInt(req.params.id,10)||0]); res.redirect('/admin/certificates?ok=1'); });
+
+// ========== ADMIN-ONLY DIGITAL ID CARD STUDIO (IMAGE B STYLE: DISTINCT LEADERS vs UNIFORM MEMBERS) ==========
+app.get('/admin/id-cards', guard('members'), async (req, res) => {
+  const sc = scopeOf(req);
+  const mode = req.query.mode === 'leader' ? 'leader' : 'member';
+  const leaders = await q(`SELECT * FROM leaders ${sc ? 'WHERE campus=$1' : ''} ORDER BY (level='central') DESC, ord, id`, sc ? [sc] : []);
+  const members = await q(`SELECT * FROM members ${sc ? 'WHERE campus=$1' : ''} ORDER BY id ASC LIMIT 2000`, sc ? [sc] : []);
+  const mByNo = Object.fromEntries(members.map(m => [m.member_no, m]));
+  const mByName = Object.fromEntries(members.map(m => [String(m.name || '').toLowerCase().trim(), m]));
+
+  const defaultAvatar = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e2e8f0'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle'%3E👤%3C/text%3E%3C/svg%3E";
+  const nowStr = new Date().toLocaleDateString('en-GB');
+  const nextYr = new Date(); nextYr.setFullYear(nextYr.getFullYear() + 1);
+  const nextStr = nextYr.toLocaleDateString('en-GB');
+
+  let activeCard = {
+    isLeader: mode === 'leader',
+    style: mode === 'leader' ? 'crimson_gold' : 'member_uniform',
+    roleTitle: mode === 'leader' ? 'ASSOCIATION PRESIDENT' : 'OFFICIAL MEMBER',
+    name: 'SAMPLE STUDENT',
+    idNo: 'SM-ROB-2026-0001',
+    phone: '+251900000000',
+    department: 'STATISTICS · Y3',
+    campusLabel: 'ROBE',
+    studentId: 'UGRR/00000/15',
+    dorm: 'BB-12/R-70',
+    photoUrl: defaultAvatar,
+    validFrom: nowStr,
+    validTo: nextStr
+  };
+
+  if (mode === 'leader') {
+    const selLeader = leaders.find(l => String(l.id) === String(req.query.lid)) || leaders[0];
+    if (selLeader) {
+      const m = (selLeader.member_no && mByNo[selLeader.member_no]) || mByName[String(selLeader.name || '').toLowerCase().trim()] || {};
+      const pId = selLeader.photo_id || m.photo_id;
+      const roleStr = selLeader.position_en || selLeader.position_om || selLeader.position_am || 'EXECUTIVE LEADER';
+      activeCard = {
+        isLeader: true,
+        style: LEADER_CARD_STYLES[req.query.style] ? req.query.style : (selLeader.card_style || autoLeaderStyle(roleStr)),
+        roleTitle: roleStr.toUpperCase(),
+        name: selLeader.name,
+        idNo: selLeader.member_no || ('SM-LEAD-' + String(selLeader.id).padStart(4, '0')),
+        phone: selLeader.phone || m.phone || '-',
+        department: (selLeader.department || m.department || '-') + (selLeader.year || m.year ? ' · Y' + (selLeader.year || m.year) : ''),
+        campusLabel: CAMPUS[selLeader.campus] ? CAMPUS[selLeader.campus].c : (CAMPUS[m.campus] ? CAMPUS[m.campus].c : 'MWU'),
+        studentId: m.student_id || ('MWU-' + selLeader.id),
+        dorm: (selLeader.block_no || m.block_no || '-') + '/' + (selLeader.room_no || m.room_no || '-'),
+        photoUrl: pId ? `/photo/${pId}` : defaultAvatar,
+        validFrom: nowStr,
+        validTo: nextStr
+      };
+    }
+  } else {
+    const selMember = members.find(m => String(m.member_no).toUpperCase() === String(req.query.no || '').toUpperCase()) || members[0];
+    if (selMember) {
+      activeCard = {
+        isLeader: false,
+        style: 'member_uniform',
+        roleTitle: (selMember.status === 'official' ? 'OFFICIAL MEMBER' : 'REGISTERED MEMBER'),
+        name: selMember.name,
+        idNo: selMember.member_no,
+        phone: selMember.phone || '-',
+        department: (selMember.department || '-') + ' · Y' + (selMember.year || '1'),
+        campusLabel: CAMPUS[selMember.campus] ? CAMPUS[selMember.campus].c : selMember.campus,
+        studentId: selMember.student_id || '-',
+        dorm: (selMember.block_no || '-') + '/' + (selMember.room_no || '-'),
+        photoUrl: selMember.photo_id ? `/photo/${selMember.photo_id}` : defaultAvatar,
+        validFrom: nowStr,
+        validTo: nextStr
+      };
+    }
+  }
+
+  const verifyUrl = 'https://' + req.headers.host + '/verify/' + encodeURIComponent(activeCard.idNo);
+
+  res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_idcards'), `
+    <div class="studio-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h3 style="color:#fef3c7; font-size:1.12rem;">🪪 ${h(tr(req, 'id_studio_title'))}</h3>
+        <span class="badge official" style="font-size:11px;">🛡️ Admin Exclusive Issuance</span>
+      </div>
+
+      <!-- Mode Switcher: Leaders (Distinct Styles) vs Members (Uniform Official Style) -->
+      <div class="studio-pills">
+        <a href="/admin/id-cards?mode=leader" class="style-pill ${mode === 'leader' ? 'active' : ''}">👑 ${h(tr(req, 'tab_leader_id'))}</a>
+        <a href="/admin/id-cards?mode=member" class="style-pill ${mode === 'member' ? 'active' : ''}">🎓 ${h(tr(req, 'tab_member_id'))}</a>
+      </div>
+
+      ${mode === 'leader' ? `
+        <div class="studio-input-grid">
+          <div>
+            <label>Select Leader (Auto-picks Role Color &amp; Style)</label>
+            <select onchange="location.href='/admin/id-cards?mode=leader&lid='+this.value">
+              ${leaders.map(l => `<option value="${l.id}"${String(l.id) === String(req.query.lid || (leaders[0] && leaders[0].id)) ? ' selected' : ''}>${h(l.name)} — ${h(l.position_en || l.position_om || 'Leader')}</option>`).join('') || '<option value="">No leaders added yet (add in Leaders menu)</option>'}
+            </select>
+          </div>
+          <div>
+            <label>Leader Card Color &amp; Style (5 Executive Themes)</label>
+            <select id="idStyleSel" onchange="changeLeaderIdStyle(this.value)">
+              ${Object.keys(LEADER_CARD_STYLES).map(k => `<option value="${k}"${activeCard.style === k ? ' selected' : ''}>${h(LEADER_CARD_STYLES[k].label)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      ` : `
+        <div class="studio-input-grid">
+          <div>
+            <label>Select Registered Member (Uniform Official Member Color &amp; Style)</label>
+            <select onchange="location.href='/admin/id-cards?mode=member&no='+encodeURIComponent(this.value)">
+              ${members.map(m => `<option value="${h(m.member_no)}"${m.member_no === activeCard.idNo ? ' selected' : ''}>${h(m.name)} (${h(m.member_no)} · ${h(m.student_id)})</option>`).join('') || '<option value="">No registered members yet</option>'}
+            </select>
+          </div>
+          <div>
+            <label>Member Card Theme</label>
+            <input type="text" readonly value="🎓 Official Uniform Member Style (MWU Royal Navy-Teal)" style="opacity:0.9;">
+          </div>
+        </div>
+      `}
+
+      <!-- Quick Live Overrides before Downloading -->
+      <div class="studio-input-grid">
+        <div><label>Role / Title Ribbon</label><input type="text" id="id_role_in" value="${h(activeCard.roleTitle)}" oninput="syncIdLive()"></div>
+        <div><label>Full Name</label><input type="text" id="id_name_in" value="${h(activeCard.name)}" oninput="syncIdLive()"></div>
+        <div><label>ID Number</label><input type="text" id="id_no_in" value="${h(activeCard.idNo)}" oninput="syncIdLive()"></div>
+        <div><label>Phone</label><input type="text" id="id_phone_in" value="${h(activeCard.phone)}" oninput="syncIdLive()"></div>
+        <div><label>Valid From</label><input type="text" id="id_vfrom_in" value="${h(activeCard.validFrom)}" oninput="syncIdLive()"></div>
+        <div><label>Valid To</label><input type="text" id="id_vto_in" value="${h(activeCard.validTo)}" oninput="syncIdLive()"></div>
+      </div>
+
+      <div class="studio-toggles">
+        <label class="studio-upload-btn">🖼️ Upload Logo <input type="file" accept="image/*" style="display:none" onchange="uploadIdLogo(this)"></label>
+        <label class="studio-upload-btn">📷 Override Photo <input type="file" accept="image/*" style="display:none" onchange="uploadIdPhoto(this)"></label>
+      </div>
+
+      <!-- Admin-Only Export Buttons (PDF + Front PNG + Back PNG + Both PNG + Print) -->
+      <button type="button" onclick="dlVipId('both','pdf')" class="btn g" style="width:100%; padding:13px; font-size:14.5px; margin-bottom:10px;">
+        📑 ${h(tr(req, 'dl_id_pdf'))}
+      </button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="dlVipId('both','png')" class="btn" style="flex:1; background:linear-gradient(135deg,#f59e0b,#d97706); padding:10px;">🖼️ Both Sides PNG</button>
+        <button type="button" onclick="dlVipId('front','png')" class="btn secondary" style="padding:10px 14px;">📄 Front PNG</button>
+        <button type="button" onclick="dlVipId('back','png')" class="btn secondary" style="padding:10px 14px;">📄 Back PNG</button>
+        <button type="button" onclick="printVipId()" class="btn edit-btn" style="padding:10px 16px;">🖨️ ${h(tr(req, 'print'))}</button>
+      </div>
+    </div>
+
+    <!-- Live Front & Back Preview (Exact Image B Stacked Front & Back Layout) -->
+    <div class="glass-card" style="text-align:center;">
+      <div class="hub-header"><span>FRONT &amp; BACK LIVE PREVIEW</span><span class="badge ${mode === 'leader' ? 'pending' : 'official'}">${mode === 'leader' ? '👑 VIP Leader Badge' : '🎓 Uniform Member Badge'}</span></div>
+      <div class="id-stage-wrap" id="adminIdOuter">
+        <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--text-muted); text-transform:uppercase;">FRONT</div>
+        <div class="vip-responsive-outer" id="admFrontOuter">
+          <div class="vip-responsive-scale" id="admFrontScaler">${renderVipIdFaceHtml(activeCard, 'front', 'adm_id')}</div>
+        </div>
+        <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--text-muted); text-transform:uppercase; margin-top:6px;">BACK</div>
+        <div class="vip-responsive-outer" id="admBackOuter">
+          <div class="vip-responsive-scale" id="admBackScaler">${renderVipIdFaceHtml(activeCard, 'back', 'adm_id')}</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+      const ID_VERIFY_HOST = ${JSON.stringify('https://' + req.headers.host + '/verify/')};
+      function drawIdCodes(idNo){
+        const u = ID_VERIFY_HOST + encodeURIComponent(idNo);
+        const f = document.getElementById('adm_id_qr_front');
+        const b = document.getElementById('adm_id_qr_back');
+        if (f) { f.innerHTML = ''; new QRCode(f, { text: u, width: 64, height: 64, colorDark: '#0f172a', colorLight: '#ffffff' }); }
+        if (b) { b.innerHTML = ''; new QRCode(b, { text: u, width: 52, height: 52, colorDark: '#0f172a', colorLight: '#ffffff' }); }
+        try { JsBarcode('#adm_id_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.6, height:54, displayValue:false, margin:2, lineColor:'#0f172a' }); } catch(e){}
+      }
+      function changeLeaderIdStyle(st){
+        ['adm_id_front', 'adm_id_back'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.className = 'vip-card style-' + st;
+        });
+      }
+      function syncIdLive(){
+        const role = document.getElementById('id_role_in').value;
+        const name = document.getElementById('id_name_in').value;
+        const idNo = document.getElementById('id_no_in').value;
+        const phone = document.getElementById('id_phone_in').value;
+        const vf = document.getElementById('id_vfrom_in').value;
+        const vt = document.getElementById('id_vto_in').value;
+        document.querySelectorAll('[data-f-role]').forEach(el => el.textContent = role);
+        document.querySelectorAll('[data-f-name]').forEach(el => el.textContent = name);
+        document.querySelectorAll('[data-f-id]').forEach(el => el.textContent = idNo);
+        document.querySelectorAll('[data-f-phone]').forEach(el => el.textContent = phone);
+        const vb = document.querySelector('#adm_id_front .vip-valid-box');
+        if (vb) vb.innerHTML = '<div>Valid From: <b>' + vf + '</b></div><div>Valid To: <b>' + vt + '</b></div>';
+        const gb = document.querySelector('#adm_id_back .vip-gold-bar');
+        if (gb) gb.textContent = 'VALID FROM ' + vf + ' • VALID TO ' + vt;
+        drawIdCodes(idNo);
+      }
+      function uploadIdLogo(input){
+        if (!input.files || !input.files[0]) return;
+        const r = new FileReader();
+        r.onload = e => {
+          document.querySelectorAll('[data-id-logo]').forEach(el => { el.innerHTML = '<img src="' + e.target.result + '" alt="">'; });
+        };
+        r.readAsDataURL(input.files[0]);
+      }
+      function uploadIdPhoto(input){
+        if (!input.files || !input.files[0]) return;
+        const r = new FileReader();
+        r.onload = e => {
+          const im = document.querySelector('#adm_id_front .vip-photo-frame img');
+          if (im) im.src = e.target.result;
+        };
+        r.readAsDataURL(input.files[0]);
+      }
+      function fitAdminIdPreview(){
+        [['admFrontOuter','admFrontScaler'],['admBackOuter','admBackScaler']].forEach(([oid, sid]) => {
+          const outer = document.getElementById(oid), scaler = document.getElementById(sid);
+          if (!outer || !scaler) return;
+          const avail = Math.min(outer.clientWidth - 4, 540);
+          const sc = Math.min(1, avail / 540);
+          scaler.style.transform = 'scale(' + sc + ')';
+          outer.style.height = Math.ceil(348 * sc) + 'px';
+        });
+      }
+      async function captureVipFace(elId){
+        const orig = document.getElementById(elId);
+        const stage = document.createElement('div');
+        stage.style.cssText = 'position:fixed;left:-12000px;top:0;width:540px;height:340px;background:#ffffff;z-index:-1;';
+        const clone = orig.cloneNode(true);
+        // Copy rendered QR canvases to crisp PNG data URLs
+        const origCvs = orig.querySelectorAll('canvas');
+        const cloneQrBoxes = clone.querySelectorAll('#adm_id_qr_front, #adm_id_qr_back');
+        origCvs.forEach((cv, idx) => {
+          if (cloneQrBoxes[idx]) {
+            cloneQrBoxes[idx].innerHTML = '';
+            const im = document.createElement('img');
+            im.src = cv.toDataURL('image/png');
+            im.style.width = cv.width + 'px'; im.style.height = cv.height + 'px'; im.style.display = 'block';
+            cloneQrBoxes[idx].appendChild(im);
+          }
+        });
+        stage.appendChild(clone);
+        document.body.appendChild(stage);
+        const canvas = await html2canvas(clone, { scale: 3, useCORS: true, backgroundColor: null, logging: false });
+        document.body.removeChild(stage);
+        return canvas;
+      }
+      async function buildVipCanvas(sideMode){
+        if (sideMode === 'front') return await captureVipFace('adm_id_front');
+        if (sideMode === 'back') return await captureVipFace('adm_id_back');
+        const cf = await captureVipFace('adm_id_front');
+        const cb = await captureVipFace('adm_id_back');
+        const pad = 42, gap = 54;
+        const out = document.createElement('canvas');
+        out.width = cf.width + pad * 2;
+        out.height = cf.height + cb.height + pad * 2 + gap;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillText('FRONT', pad, pad - 10);
+        ctx.drawImage(cf, pad, pad);
+        ctx.fillText('BACK', pad, pad + cf.height + gap - 10);
+        ctx.drawImage(cb, pad, pad + cf.height + gap);
+        return out;
+      }
+      async function dlVipId(sideMode, fmt){
+        const cv = await buildVipCanvas(sideMode);
+        const safeName = (document.getElementById('id_no_in').value || 'ID').replace(/[^a-z0-9_-]+/gi, '_');
+        if (fmt === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const pdfW = sideMode === 'both' ? 110 : 86;
+          const pdfH = (cv.height / cv.width) * pdfW;
+          const doc = new jsPDF({ orientation: pdfH > pdfW ? 'p' : 'l', unit: 'mm', format: [pdfW, pdfH] });
+          doc.addImage(cv.toDataURL('image/png'), 'PNG', 0, 0, pdfW, pdfH);
+          doc.save(safeName + '_Digital_ID_' + sideMode.toUpperCase() + '.pdf');
+        } else {
+          const a = document.createElement('a');
+          a.download = safeName + '_Digital_ID_' + sideMode.toUpperCase() + '.png';
+          a.href = cv.toDataURL('image/png');
+          a.click();
+        }
+      }
+      function printVipId(){
+        buildVipCanvas('both').then(cv => {
+          const w = window.open('');
+          if (!w) { window.print(); return; }
+          w.document.write('<html><body style="margin:0;text-align:center;"><img src="' + cv.toDataURL('image/png') + '" style="max-width:460px;height:auto;" onload="window.print()"></body></html>');
+          w.document.close();
+        });
+      }
+      drawIdCodes(${JSON.stringify(activeCard.idNo)});
+      fitAdminIdPreview();
+      window.addEventListener('resize', fitAdminIdPreview);
+    </script>
+  `));
+});
 
 const MEMBER_SORT_MAP = {
   order: 'id ASC',
@@ -3868,6 +4930,7 @@ app.get('/admin/members', guard('members'), async (req, res) => {
                 <td><select class="excel-cell" data-f="status">${optHtml(statusChoiceOpts, m.status || 'registered')}</select></td>
                 <td style="padding:4px 6px; white-space:nowrap;">
                   <button type="button" onclick="saveSingleRow(this)" class="btn g" style="padding:5px 10px; font-size:11px; box-shadow:none;">💾 ${h(tr(req, 'save_btn'))}</button>
+                  <a class="btn" href="/admin/id-cards?mode=member&no=${encodeURIComponent(m.member_no)}" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Digital ID">🪪</a>
                   <a class="btn edit-btn" href="/admin/members/${m.id}/edit" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Password & Photo">🔑</a>
                   <form method="POST" action="/admin/members/${m.id}/delete" style="display:inline" onsubmit="return confirm('Delete ${h(m.name)} permanently?')">
                     <button class="btn danger" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Delete">🗑️</button>
@@ -4255,9 +5318,12 @@ app.get('/admin/leaders', guard('leaders'), async (req, res) => {
                 📞 <b>Phone:</b> ${h(phone)}<br>
                 🏠 <b>Dorm:</b> Block <b>${h(blk)}</b> · Room <b>${h(rm)}</b>
               </div>
-              <form method="POST" action="/admin/leaders/${x.id}/delete" style="text-align:right;">
-                <button class="btn danger" style="padding:4px 10px;font-size:11.5px">Delete</button>
-              </form>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <a href="/admin/id-cards?mode=leader&lid=${x.id}" class="btn" style="padding:5px 11px; font-size:11.5px;">🪪 VIP ID Card</a>
+                <form method="POST" action="/admin/leaders/${x.id}/delete" style="display:inline;">
+                  <button class="btn danger" style="padding:5px 10px;font-size:11.5px">Delete</button>
+                </form>
+              </div>
             </div>
           `;
         }).join('') || '<p>No leaders added yet.</p>'}
@@ -4493,7 +5559,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.1 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.2 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
