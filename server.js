@@ -632,109 +632,294 @@ async function logAudit(req, action, target, details) {
   } catch (e) {}
 }
 
-// ---------- TRANSLATIONS ----------
+// ---------- TRANSLATIONS (100% PURE SINGLE-LANGUAGE: EN / AM / OM) ----------
 const T = {
-  om: {
-    site: 'Gamtaa Barattoota Siikkoo-Mandoo', uni: 'Yuunivarsiitii Madda Walaabuu',
-    home: 'Fuula Jalqabaa', reg: "Galmaa'i", login: 'Seeni', logout: "Ba'i", dash: 'Daashboordii', admin: 'Bulchiinsa',
-    announcement: 'Beeksisa', news: 'Oduu', event: 'Taateewwan', campus: 'Kaampasii', campuses: 'Kaampasoota MWU',
-    members: 'Miseensota', official: 'Miseensa Idilee', registered: "Galmaa'e", pending: 'Eeggataa', rejected: 'Kuufame', none: 'Ammaaf homtu hin jiru',
-    name: 'Maqaa Guutuu', gender: 'Saala', male: 'Dhiira', female: 'Dubartii', phone: 'Bilbila', email: 'Imeelii',
-    college: 'Koolleejjii', dept: 'Muummee', year: 'Waggaa Barnootaa', sid: 'ID Barattootaa',
-    block_no: 'Lakk. Bilookii (Block)', room_no: 'Lakk. Kutaa (Room)', zone_woreda: 'Godina fi Aanaa', telegram: 'Telegram Username', pass: 'Jecha Darbii', photo: 'Suuraa',
-    want: "Miseensa idilee ta'uu barbaadaa?", send: 'Ergi', card: 'Kaardii Miseensummaa', no: 'Lakk. Miseensaa', verify: 'Mirkaneessi',
-    valid: "Kaardiin kun dhugaa dha ✔", invalid: 'Kaardiin kun hin argamne ✘', upgrade: "Gaaffii miseensa idilee ergi",
-    renew: "Miseensummaa Haaressi", print: 'Maxxansi', leadership: 'Geggeessitoota', education: 'Barnoota',
-    document: 'Sanadoota', project: 'Pirojektoota', gallery: 'Suuraa fi Viidiyoo', finance: 'Maallaqa',
-    support: 'Deeggarsa', meetings: 'Walgahii', heritage: 'Aadaa fi Seenaa', about: "Waa'ee Gamtaa",
-    privacy: 'Iccitii', terms: 'Waliigaltee', bad: 'Maaloo odeeffannoo guutaa.', exists: 'ID kun duraan galmaa\'eera.'
+  en: {
+    site: 'Siikkoo-Mandoo Students Association', uni: 'Madda Walabu University',
+    portal_pill: 'Official Digital Portal',
+    home: 'Home', hub: 'Hub', reg: 'Register', login: 'Sign In', logout: 'Logout', dash: 'Dashboard', admin: 'Admin',
+    announcement: 'Announcements', news: 'News', event: 'Events', campus: 'Campus', campuses: 'MWU Campuses',
+    members: 'Members', official: 'Official Member', registered: 'Registered', pending: 'Pending', rejected: 'Rejected', none: 'Nothing here yet',
+    name: 'Full Name', gender: 'Gender', male: 'Male', female: 'Female', phone: 'Phone', email: 'Email',
+    college: 'College', dept: 'Department', year: 'Academic Year', sid: 'Student ID',
+    block_no: 'Dorm Block No.', room_no: 'Dorm Room No.', zone_woreda: 'Zone & Woreda', telegram: 'Telegram Username', pass: 'Password', photo: 'Photo',
+    want: 'Apply for Official Membership?', send: 'Submit Registration', card: 'Digital Membership Card', no: 'Membership No.', verify: 'Verify Card',
+    valid: 'This membership card is valid ✔', invalid: 'Membership card not found ✘', upgrade: 'Request Official Status',
+    renew: 'Renew Membership', print: 'Print', leadership: 'Leadership', education: 'Education',
+    document: 'Documents', project: 'Projects', gallery: 'Gallery', finance: 'Finance',
+    support: 'Support', meetings: 'Meetings', heritage: 'Heritage', about: 'About Us',
+    privacy: 'Privacy Policy', terms: 'Terms & Conditions', bad: 'Please fill all required fields properly.', exists: 'This Student ID is already registered.',
+    // Login & Auth
+    choose_role: 'CHOOSE YOUR ROLE', role_student: 'Student', role_campus_rep: 'Campus Rep', role_committee: 'Committee', role_admin: 'Admin',
+    id_or_user: 'ID / USERNAME', pass_or_pin: 'PASSWORD / PIN', sign_in_btn: 'Sign In to Portal',
+    new_student_reg: 'New Student Registration', forgot_pass: 'Forgot Password?',
+    ph_student_id: 'SM-ROB-2026-0001 or Student ID', ph_staff_user: 'Staff / Admin Username', ph_pass: 'Enter your password',
+    err_login: 'Invalid ID / Username or Password. Please check your Role and try again.',
+    err_db_login: 'Cloud PostgreSQL is temporarily offline. Please register below or reconnect DATABASE_URL in Render.',
+    // Navigation & Bars
+    back_to_hub: 'Back to Hub', back_to_admin: 'Back to Admin Hub', search_btn: 'Search', search_ph: 'Search announcements, events, forum...',
+    nav_home: 'Home', nav_news: 'News', nav_polls: 'Polls', nav_leaders: 'Leaders', nav_events: 'Events', nav_profile: 'Profile',
+    nav_members: 'Members', nav_posts: 'Posts', nav_finance: 'Finance',
+    // Student Hub
+    greeting: 'Welcome back', student_hub_title: 'Student Services Hub', id_tap_flip: 'Tap card to flip Front & Back',
+    flip_card: 'Flip Card', dl_both: 'Both Sides (Front & Back)', dl_front: 'Front Side Only', dl_back: 'Back Side Only', dl_id_btn: 'Download ID Only',
+    t_ann: 'Announcements', s_ann: 'Campus updates', t_pay: 'Pay & Receipt', s_pay: 'Contributions',
+    t_lf: 'Lost & Found', s_lf: 'Campus items', t_fresh: 'Freshman Guide', s_fresh: 'New students',
+    t_att: 'QR Attendance', s_att: 'Event check-in', t_alum: 'Alumni Network', s_alum: 'Graduates',
+    t_sugg: 'Suggestion Box', s_sugg: 'Anonymous box', t_lead: 'Leadership', s_lead: 'Union leaders',
+    t_ev: 'Events', s_ev: 'Programs & RSVP', t_poll: 'Elections & Polls', s_poll: 'Cast your vote',
+    t_cert: 'Certificates', s_cert: 'Digital awards', t_forum: 'Q&A Forum', s_forum: 'Discussions',
+    going_btn: 'Going', attend_btn: 'I will attend',
+    // Admin Hub & Categories
+    admin_hub_title: 'Executive Control Hub', role_badge_lbl: 'OFFICIAL PORTAL ROLE',
+    cat_core: 'Core Management', cat_comm: 'Content & Communication', cat_ops: 'Finance & Operations', cat_sys: 'Community & System',
+    a_overview: 'Overview', as_overview: 'Live analytics', a_members: 'Members Sheet', as_members: 'Editable Excel',
+    a_polls: 'Elections', as_polls: 'Polls & voting', a_certs: 'Certificates', as_certs: 'Issue awards',
+    a_ann: 'Announcements', as_ann: 'Alerts & notices', a_news: 'News', as_news: 'Union stories',
+    a_events: 'Events', as_events: 'Programs & RSVP', a_meetings: 'Meetings', as_meetings: 'Minutes & files',
+    a_edu: 'Education', as_edu: 'Study resources', a_gallery: 'Gallery', as_gallery: 'Campus photos',
+    a_leaders: 'Leaders', as_leaders: 'Executive team', a_finance: 'Finance', as_finance: 'Budget & reports',
+    a_support: 'Support Desk', as_support: 'Student tickets', a_staff: 'Staff Accounts', as_staff: 'Role access',
+    a_audit: 'Audit Logs', as_audit: 'Activity trail', a_payments: 'Payments', as_payments: 'Verify receipts',
+    a_sugg: 'Suggestions', as_sugg: 'Anonymous inbox', a_att: 'Attendance', as_att: 'Session codes',
+    a_bcast: 'Broadcast', as_bcast: 'Targeted alerts', a_backup: 'Backup', as_backup: 'Export JSON',
+    // Election Status & Dashboard Cards
+    elec_status: 'Election Portal Status', elec_on_lbl: 'ON (Students Can Vote)', elec_off_lbl: 'OFF (Hidden from Students)',
+    elec_hint: 'Turn ON during election day, and turn OFF when voting ends.',
+    elec_turn_off: 'Turn Election OFF', elec_turn_on: 'Turn Election ON', manage_elec: 'Manage Elections',
+    stat_total: 'Total', stat_official: 'Official', stat_pending: 'Pending', stat_rejected: 'Rejected', stat_reg: 'Registered',
+    chart_campus: 'Members by Campus', chart_status: 'Membership Status',
+    // Excel Members Sheet
+    excel_title: 'Editable Members Spreadsheet', excel_hint: 'Tap any cell to edit directly, then click Save All Changes.',
+    save_all: 'Save All Changes', quick_add: 'Quick Add New Student Row', add_row_btn: 'Add Row to Sheet',
+    apply_btn: 'Apply', save_btn: 'Save', delete_btn: 'Delete', cancel_btn: 'Cancel', all_campuses: 'All Campuses', all_status: 'All Status',
+    sort_order: 'Order: #1, #2, #3 (Registration)', sort_name: 'Order: Name A-Z', sort_newest: 'Order: Newest First',
+    sort_campus: 'Order: By Campus', sort_dept: 'Order: By Department', sort_year: 'Order: By Year',
+    // Payments & Other Common
+    pay_portal_title: 'Membership Contribution & Payments', pay_settings_title: 'Payment Account & Telebirr Settings',
+    pay_save_btn: 'Save Payment Accounts', sugg_portal_title: 'Anonymous Suggestion & Feedback Box',
+    toast_ok: 'Action completed successfully!', toast_saved: 'Saved successfully!', toast_rsvp: 'RSVP confirmed!', toast_voted: 'Your vote has been recorded!',
+    theme_bg: 'Theme Style',
+    roles: {
+      central_admin: 'Central Admin', president: 'President', vice_president: 'Vice President',
+      general_secretary: 'General Secretary', finance_secretary: 'Finance Secretary',
+      academic_secretary: 'Academic Secretary', social_secretary: 'Social Secretary',
+      communication_secretary: 'Communication Secretary', media_secretary: 'Media Secretary',
+      info_secretary: 'Info Secretary', dev_secretary: 'Development Secretary',
+      campus_rep: 'Campus Representative', campus_coordinator: 'Campus Coordinator',
+      committee_member: 'Committee Member', member: 'Member'
+    }
   },
   am: {
     site: 'የሲቆ-ማንዶ ተማሪዎች ማህበር', uni: 'መደ ወላቡ ዩኒቨርሲቲ',
-    home: 'ዋና ገጽ', reg: 'ይመዝገቡ', login: 'ይግቡ', logout: 'ውጣ', dash: 'ዳሽቦርድ', admin: 'አድሚን',
-    announcement: 'ማስታወቂያዎች', news: 'ዜና', event: 'ክስተቶች', campus: 'ካምፓስ', campuses: 'የመደወላቡ ካምፓሶች',
-    members: 'አባላት', official: 'ቋሚ አባል', registered: 'የተመዘገበ', pending: 'በመጠባበቅ ላይ', rejected: 'ውድቅ የተደረገ', none: 'ምንም መረጃ የለም',
-    name: 'ሙሉ ስም', gender: 'ጾታ', male: 'ወንድ', female: 'ሴት', phone: 'ስልክ', email: 'ኢሜይል',
-    college: 'ኮሌጅ', dept: 'ትምህርት ክፍል', year: 'ዓመት', sid: 'የተማሪ መታወቂያ (ID)',
-    block_no: 'ብሎክ ቁጥር (Block)', room_no: 'ሩም / ክፍል ቁጥር (Room)', zone_woreda: 'ዞን እና ወረዳ', telegram: 'የቴሌግራም መለያ', pass: 'የይለፍ ቃል', photo: 'ፎቶ',
-    want: 'ቋሚ አባል መሆን ይፈልጋሉ?', send: 'ላክ', card: 'የአባልነት ካርድ', no: 'የአባልነት ቁጥር', verify: 'አረጋግጥ',
-    valid: 'ካርዱ ትክክለኛ ነው ✔', invalid: 'ካርዱ አልተገኘም ✘', upgrade: 'የቋሚ አባልነት ጥያቄ ላክ',
-    renew: 'አባልነት አድስ', print: 'አትም', leadership: 'አመራሮች', education: 'ትምህርትና እድሎች',
-    document: 'ሰነዶች', project: 'ፕሮጀክቶች', gallery: 'ፎቶ እና ቪዲዮ', finance: 'ፋይናንስ',
+    portal_pill: 'ይፋዊ ዲጂታል ፖርታል',
+    home: 'ዋና ገጽ', hub: 'ማዕከል', reg: 'ይመዝገቡ', login: 'ይግቡ', logout: 'ውጣ', dash: 'ዳሽቦርድ', admin: 'አድሚን',
+    announcement: 'ማስታወቂያዎች', news: 'ዜና', event: 'ፕሮግራሞች', campus: 'ካምፓስ', campuses: 'የመደወላቡ ካምፓሶች',
+    members: 'አባላት', official: 'ቋሚ አባል', registered: 'የተመዘገበ', pending: 'በመጠባበቅ ላይ', rejected: 'ውድቅ የተደረገ', none: 'እስካሁን ምንም መረጃ የለም',
+    name: 'ሙሉ ስም', gender: 'ጾታ', male: 'ወንድ', female: 'ሴት', phone: 'ስልክ ቁጥር', email: 'ኢሜይል',
+    college: 'ኮሌጅ', dept: 'ትምህርት ክፍል', year: 'የትምህርት ዓመት', sid: 'የተማሪ መታወቂያ',
+    block_no: 'ብሎክ ቁጥር', room_no: 'ክፍል ቁጥር', zone_woreda: 'ዞን እና ወረዳ', telegram: 'የቴሌግራም መለያ', pass: 'የይለፍ ቃል', photo: 'ፎቶ',
+    want: 'ቋሚ አባል መሆን ይፈልጋሉ?', send: 'ምዝገባ ላክ', card: 'ዲጂታል የአባልነት ካርድ', no: 'የአባልነት ቁጥር', verify: 'ካርድ አረጋግጥ',
+    valid: 'ይህ የአባልነት ካርድ ትክክለኛ ነው ✔', invalid: 'የአባልነት ካርዱ አልተገኘም ✘', upgrade: 'የቋሚ አባልነት ጥያቄ ላክ',
+    renew: 'አባልነት አድስ', print: 'አትም', leadership: 'አመራሮች', education: 'ትምህርት',
+    document: 'ሰነዶች', project: 'ፕሮጀክቶች', gallery: 'ፎቶዎች', finance: 'ፋይናንስ',
     support: 'እገዛ', meetings: 'ስብሰባዎች', heritage: 'ባህል እና ታሪክ', about: 'ስለ ማህበሩ',
-    privacy: 'የግላዊነት ፖሊሲ', terms: 'ውሎች እና ሁኔታዎች', bad: 'እባክዎ አስፈላጊ መረጃዎችን ይሙሉ።', exists: 'ይህ የተማሪ መታወቂያ ቀደም ብሎ ተመዝግቧል።'
+    privacy: 'የግላዊነት ፖሊሲ', terms: 'ውሎች እና ሁኔታዎች', bad: 'እባክዎ አስፈላጊ መረጃዎችን በትክክል ይሙሉ።', exists: 'ይህ የተማሪ መታወቂያ ቀደም ብሎ ተመዝግቧል።',
+    // Login & Auth
+    choose_role: 'የኃላፊነት ድርሻዎን ይምረጡ', role_student: 'ተማሪ', role_campus_rep: 'የካምፓስ ተወካይ', role_committee: 'ኮሚቴ', role_admin: 'አድሚን',
+    id_or_user: 'መታወቂያ / የተጠቃሚ ስም', pass_or_pin: 'የይለፍ ቃል / ፒን', sign_in_btn: 'ወደ ፖርታል ግባ',
+    new_student_reg: 'አዲስ ተማሪ ምዝገባ', forgot_pass: 'የይለፍ ቃል ረሱ?',
+    ph_student_id: 'SM-ROB-2026-0001 ወይም የተማሪ ID', ph_staff_user: 'የአስተዳደር የተጠቃሚ ስም', ph_pass: 'የይለፍ ቃል ያስገቡ',
+    err_login: 'የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል። እባክዎ ድርሻዎን አረጋግጠው ይሞክሩ።',
+    err_db_login: 'የክላውድ ዳታቤዝ ለጊዜው ተቋርጧል። ከታች አዲስ ይመዝገቡ ወይም ዳታቤዙን ያገናኙ።',
+    // Navigation & Bars
+    back_to_hub: 'ወደ ዋናው ማዕከል', back_to_admin: 'ወደ አስተዳደር ማዕከል', search_btn: 'ፈልግ', search_ph: 'ማስታወቂያ፣ ፕሮግራም፣ ውይይት ፈልግ...',
+    nav_home: 'ዋና ገጽ', nav_news: 'ዜና', nav_polls: 'ምርጫ', nav_leaders: 'አመራር', nav_events: 'ፕሮግራም', nav_profile: 'መገለጫ',
+    nav_members: 'አባላት', nav_posts: 'ልጥፎች', nav_finance: 'ፋይናንስ',
+    // Student Hub
+    greeting: 'እንኳን በደህና መጡ', student_hub_title: 'የተማሪዎች አገልግሎት ማዕከል', id_tap_flip: 'ፊትና ጀርባውን ለማየት ካርዱን ይንኩ',
+    flip_card: 'ካርዱን ገልብጥ', dl_both: 'ሁለቱም ጎኖች (ፊት እና ጀርባ)', dl_front: 'የፊት ጎን ብቻ', dl_back: 'የጀርባ ጎን ብቻ', dl_id_btn: 'መታወቂያውን ብቻ አውርድ',
+    t_ann: 'ማስታወቂያዎች', s_ann: 'አዳዲስ መረጃዎች', t_pay: 'ክፍያ እና ደረሰኝ', s_pay: 'የአባልነት መዋጮ',
+    t_lf: 'የጠፉ እና የተገኙ', s_lf: 'የካምፓስ ዕቃዎች', t_fresh: 'የአዲስ ገቢ መመሪያ', s_fresh: 'ለ1ኛ ዓመት ተማሪዎች',
+    t_att: 'የስብሰባ ቅኝት', s_att: 'በኮድ መፈረሚያ', t_alum: 'የምሩቃን መረብ', s_alum: 'የተመረቁ አባላት',
+    t_sugg: 'ምስጢር ሳጥን', s_sugg: 'የአስተያየት መስጫ', t_lead: 'አመራሮች', s_lead: 'የማህበሩ አመራር',
+    t_ev: 'ፕሮግራሞች', s_ev: 'ዝግጅቶች እና ምዝገባ', t_poll: 'ምርጫ እና ድምጽ', s_poll: 'ድምጽዎን ይስጡ',
+    t_cert: 'ሰርተፍኬቶች', s_cert: 'ዲጂታል ሽልማት', t_forum: 'የውይይት መድረክ', s_forum: 'ጥያቄ እና መልስ',
+    going_btn: 'እገኛለሁ ✔', attend_btn: 'እሳተፋለሁ',
+    // Admin Hub & Categories
+    admin_hub_title: 'የአስተዳደር መቆጣጠሪያ ማዕከል', role_badge_lbl: 'ይፋዊ የኃላፊነት ድርሻ',
+    cat_core: 'ዋና አስተዳደር', cat_comm: 'መረጃ እና ይዘት', cat_ops: 'ፋይናንስ እና ሥራዎች', cat_sys: 'ማህበረሰብ እና ሲስተም',
+    a_overview: 'ማጠቃለያ', as_overview: 'ቀጥታ ስታቲስቲክስ', a_members: 'የአባላት ኤክሴል', as_members: 'የሚስተካከል ዝርዝር',
+    a_polls: 'ምርጫዎች', as_polls: 'ምርጫ ማስተዳደሪያ', a_certs: 'ሰርተፍኬት', as_certs: 'ሽልማት መስጫ',
+    a_ann: 'ማስታወቂያ', as_ann: 'አስቸኳይ መረጃ', a_news: 'ዜና', as_news: 'የማህበሩ ዜናዎች',
+    a_events: 'ፕሮግራሞች', as_events: 'ዝግጅቶች', a_meetings: 'ስብሰባዎች', as_meetings: 'ቃለ ጉባኤ',
+    a_edu: 'ትምህርት', as_edu: 'የጥናት ፋይሎች', a_gallery: 'ፎቶዎች', as_gallery: 'የካምፓስ ምስሎች',
+    a_leaders: 'አመራሮች', as_leaders: 'የስራ አስፈጻሚዎች', a_finance: 'ፋይናንስ', as_finance: 'በጀት እና ሪፖርት',
+    a_support: 'የእገዛ ዴስክ', as_support: 'የተማሪ ጥያቄዎች', a_staff: 'ሰራተኞች', as_staff: 'የአስተዳደር መለያ',
+    a_audit: 'የድርጊት ታሪክ', as_audit: 'የሲስተም መዝገብ', a_payments: 'ክፍያዎች', as_payments: 'ደረሰኝ ማረጋገጫ',
+    a_sugg: 'ምስጢር ሳጥን', as_sugg: 'የተማሪ አስተያየት', a_att: 'የስብሰባ ቅኝት', as_att: 'የመገኘት ኮድ',
+    a_bcast: 'ፈጣን መልዕክት', as_bcast: 'ለተመረጡ ቡድኖች', a_backup: 'ባክአፕ', as_backup: 'መረጃ ማውረጃ',
+    // Election Status & Dashboard Cards
+    elec_status: 'የምርጫ ፖርታል ሁኔታ', elec_on_lbl: 'ክፍት ነው (ተማሪዎች መምረጥ ይችላሉ)', elec_off_lbl: 'ተዘግቷል (ከተማሪዎች ተደብቋል)',
+    elec_hint: 'ምርጫ በሚኖርበት ቀን ክፍት ያድርጉ፤ ሲያልቅ ይዝጉ።',
+    elec_turn_off: 'የምርጫ ፖርታሉን ዝጋ', elec_turn_on: 'የምርጫ ፖርታሉን ክፈት', manage_elec: 'ምርጫዎችን አስተዳድር',
+    stat_total: 'ጠቅላላ', stat_official: 'ቋሚ አባል', stat_pending: 'በመጠባበቅ ላይ', stat_rejected: 'ውድቅ', stat_reg: 'የተመዘገበ',
+    chart_campus: 'አባላት በካምፓስ', chart_status: 'የአባልነት ሁኔታ',
+    // Excel Members Sheet
+    excel_title: 'የሚስተካከል የአባላት ኤክሴል ሠንጠረዥ', excel_hint: 'ማንኛውንም ሳጥን ነክተው ቀጥታ ያስተካክሉና ሁሉንም አስቀምጥ ይጫኑ።',
+    save_all: 'ሁሉንም ለውጦች አስቀምጥ', quick_add: 'አዲስ ተማሪ በቀጥታ ጨምር', add_row_btn: 'ወደ ሠንጠረዡ ጨምር',
+    apply_btn: 'አጣራ', save_btn: 'አስቀምጥ', delete_btn: 'ሰርዝ', cancel_btn: 'ተወው', all_campuses: 'ሁሉም ካምፓሶች', all_status: 'ሁሉም ሁኔታ',
+    sort_order: 'ቅደም ተከተል፡ #1, #2, #3 (ምዝገባ)', sort_name: 'ቅደም ተከተል፡ በስም', sort_newest: 'ቅደም ተከተል፡ አዲስ በቅድሚያ',
+    sort_campus: 'ቅደም ተከተል፡ በካምፓስ', sort_dept: 'ቅደም ተከተል፡ በዲፓርትመንት', sort_year: 'ቅደም ተከተል፡ በዓመት',
+    // Payments & Other Common
+    pay_portal_title: 'የአባልነት መዋጮ እና ክፍያ ፖርታል', pay_settings_title: 'የመክፈያ አካውንት እና ቴሌብር ማስተካከያ',
+    pay_save_btn: 'የመክፈያ አካውንቶችን አስቀምጥ', sugg_portal_title: 'ሚስጥራዊ የአስተያየት መስጫ ሳጥን',
+    toast_ok: 'ተግባሩ በተሳካ ሁኔታ ተጠናቋል!', toast_saved: 'በተሳካ ሁኔታ ተቀምጧል!', toast_rsvp: 'ተሳትፎዎ ተረጋግጧል!', toast_voted: 'ድምጽዎ በትክክል ተመዝግቧል!',
+    theme_bg: 'የገጽ ቀለም',
+    roles: {
+      central_admin: 'ዋና አስተዳዳሪ', president: 'ፕሬዚዳንት', vice_president: 'ምክትል ፕሬዚዳንት',
+      general_secretary: 'ዋና ጸሐፊ', finance_secretary: 'የፋይናንስ ጸሐፊ',
+      academic_secretary: 'የትምህርት ጸሐፊ', social_secretary: 'የማህበራዊ ጉዳይ ጸሐፊ',
+      communication_secretary: 'የግንኙነት ጸሐፊ', media_secretary: 'የሚዲያ ጸሐፊ',
+      info_secretary: 'የመረጃ ጸሐፊ', dev_secretary: 'የልማት ጸሐፊ',
+      campus_rep: 'የካምፓስ ተወካይ', campus_coordinator: 'የካምፓስ አስተባባሪ',
+      committee_member: 'የኮሚቴ አባል', member: 'አባል'
+    }
   },
-  en: {
-    site: 'Siikkoo-Mandoo Students Association', uni: 'Madda Walabu University',
-    home: 'Home', reg: 'Register', login: 'Login', logout: 'Logout', dash: 'Dashboard', admin: 'Admin',
-    announcement: 'Announcements', news: 'News', event: 'Events', campus: 'Campus', campuses: 'MWU Campuses',
-    members: 'Members', official: 'Official Member', registered: 'Registered', pending: 'Pending', rejected: 'Rejected', none: 'Nothing yet',
-    name: 'Full Name', gender: 'Gender', male: 'Male', female: 'Female', phone: 'Phone', email: 'Email',
-    college: 'College', dept: 'Department', year: 'Year', sid: 'Student ID',
-    block_no: 'Dorm Block No.', room_no: 'Dorm Room No.', zone_woreda: 'Zone and Woreda', telegram: 'Telegram Username', pass: 'Password', photo: 'Photo',
-    want: 'Become an official member?', send: 'Submit', card: 'Membership Card', no: 'Membership No.', verify: 'Verify',
-    valid: 'This card is valid ✔', invalid: 'Card not found ✘', upgrade: 'Request official membership',
-    renew: 'Renew Membership', print: 'Print', leadership: 'Leadership', education: 'Education',
-    document: 'Documents', project: 'Projects', gallery: 'Gallery', finance: 'Finance',
-    support: 'Support', meetings: 'Meetings', heritage: 'Heritage', about: 'About Association',
-    privacy: 'Privacy Policy', terms: 'Terms & Conditions', bad: 'Please fill all required fields properly.', exists: 'This Student ID is already registered.'
+  om: {
+    site: 'Gamtaa Barattoota Siikkoo-Mandoo', uni: 'Yuunivarsiitii Madda Walaabuu',
+    portal_pill: 'Poortaalii Dijitaalaa Idilee',
+    home: 'Fuula Jalqabaa', hub: 'Giddugala', reg: "Galmaa'i", login: 'Seeni', logout: "Ba'i", dash: 'Daashboordii', admin: 'Bulchiinsa',
+    announcement: 'Beeksisa', news: 'Oduu', event: 'Taateewwan', campus: 'Kaampasii', campuses: 'Kaampasoota MWU',
+    members: 'Miseensota', official: 'Miseensa Idilee', registered: "Galmaa'e", pending: 'Eeggataa', rejected: 'Kufame', none: 'Ammaaf odeeffannoon hin jiru',
+    name: 'Maqaa Guutuu', gender: 'Saala', male: 'Dhiira', female: 'Dubartii', phone: 'Bilbila', email: 'Imeelii',
+    college: 'Koolleejjii', dept: 'Muummee', year: 'Waggaa Barnootaa', sid: 'ID Barattootaa',
+    block_no: 'Lakk. Bilookii', room_no: 'Lakk. Kutaa', zone_woreda: 'Godina fi Aanaa', telegram: 'Maqaa Telegram', pass: 'Jecha Darbii', photo: 'Suuraa',
+    want: "Miseensa idilee ta'uu barbaaddaa?", send: 'Galmee Ergi', card: 'Kaardii Miseensummaa Dijitaalaa', no: 'Lakk. Miseensaa', verify: 'Kaardii Mirkaneessi',
+    valid: "Kaardiin miseensummaa kun dhugaa dha ✔", invalid: 'Kaardiin kun hin argamne ✘', upgrade: "Gaaffii miseensa idilee ergi",
+    renew: "Miseensummaa Haaressi", print: 'Maxxansi', leadership: 'Geggeessitoota', education: 'Barnoota',
+    document: 'Sanadoota', project: 'Pirojektoota', gallery: 'Suuraawwan', finance: 'Maallaqa',
+    support: 'Deeggarsa', meetings: 'Walgahii', heritage: 'Aadaa fi Seenaa', about: "Waa'ee Gamtaa",
+    privacy: 'Iccitii', terms: 'Waliigaltee', bad: 'Maaloo odeeffannoo barbaachisaa sirriitti guutaa.', exists: 'ID kun duraan galmaa'eera.',
+    // Login & Auth
+    choose_role: 'GAHEE KEE FILADHU', role_student: 'Barataa', role_campus_rep: 'Bakka Bu'aa', role_committee: 'Koree', role_admin: 'Bulchiinsa',
+    id_or_user: 'ID / MAQAA FAYYADAMAA', pass_or_pin: 'JECHA DARBII / PIN', sign_in_btn: 'Poortaalitti Seeni',
+    new_student_reg: 'Galmee Barataa Haaraa', forgot_pass: 'Jecha Darbii Dagattee?',
+    ph_student_id: 'SM-ROB-2026-0001 ykn ID Barataa', ph_staff_user: 'Maqaa Fayyadamaa Bulchiinsaa', ph_pass: 'Jecha darbii galchi',
+    err_login: 'ID ykn Jechi Darbii dogoggora. Maaloo gahee kee mirkaneessii yaali.',
+    err_db_login: 'Kuusaan odeeffannoo yeroof addaan citeera. Gadiin galmaa'i ykn DATABASE_URL sirreessi.',
+    // Navigation & Bars
+    back_to_hub: 'Gara Giddugalaatti', back_to_admin: 'Gara Bulchiinsaatti', search_btn: 'Barbaadi', search_ph: 'Beeksisa, taatee, marii barbaadi...',
+    nav_home: 'Jalqaba', nav_news: 'Oduu', nav_polls: 'Filannoo', nav_leaders: 'Hoggansa', nav_events: 'Taatee', nav_profile: 'Eenyummaa',
+    nav_members: 'Miseensa', nav_posts: 'Maxxansa', nav_finance: 'Maallaqa',
+    // Student Hub
+    greeting: 'Baga nagaan dhuftan', student_hub_title: 'Giddugala Tajaajila Barattootaa', id_tap_flip: 'Fuulduraafi duuba ilaaluuf kaardii tuqi',
+    flip_card: 'Kaardii Garagalchi', dl_both: 'Gama Lamaaniin (Fuuldura & Duuba)', dl_front: 'Fuuldura Qofa', dl_back: 'Duuba Qofa', dl_id_btn: 'Kaardii Qofa Buufadhu',
+    t_ann: 'Beeksisa', s_ann: 'Odeeffannoo haaraa', t_pay: 'Kaffaltii & Nagahee', s_pay: 'Buusii miseensummaa',
+    t_lf: 'Kan Bade & Argame', s_lf: 'Meeshaalee kaampasii', t_fresh: 'Qajeelfama Haaraa', s_fresh: 'Barattoota waggaa 1ffaa',
+    t_att: 'Hirmaannaa QR', s_att: 'Koodii walgahii', t_alum: 'Neetworkii Eebbifamtootaa', s_alum: 'Miseensota duraanii',
+    t_sugg: 'Sanduuqa Yaadaa', s_sugg: 'Yaada iccitii', t_lead: 'Geggeessitoota', s_lead: 'Hoggansa gamtaa',
+    t_ev: 'Taateewwan', s_ev: 'Sagantaalee', t_poll: 'Filannoo & Sagalee', s_poll: 'Sagalee kee kenni',
+    t_cert: 'Waraqaa Ragaa', s_cert: 'Badhaasa dijitaalaa', t_forum: 'Waltajjii Marii', s_forum: 'Gaaffii fi deebii',
+    going_btn: 'Nan hirmaadha ✔', attend_btn: 'Hirmaachuuf',
+    // Admin Hub & Categories
+    admin_hub_title: 'Giddugala To'annoo Bulchiinsaa', role_badge_lbl: 'GAHEE HOJII IDILEE',
+    cat_core: 'Bulchiinsa Ijoo', cat_comm: 'Odeeffannoo fi Quunnamtii', cat_ops: 'Maallaqaa fi Hojiiwwan', cat_sys: 'Hawaasaa fi Siistamaa',
+    a_overview: 'Cuunfaa', as_overview: 'Istaatistiiksii', a_members: 'Ekseelii Miseensotaa', as_members: 'Tarree gulaalamu',
+    a_polls: 'Filannoo', as_polls: 'Bulchiinsa sagalee', a_certs: 'Waraqaa Ragaa', as_certs: 'Badhaasa kenni',
+    a_ann: 'Beeksisa', as_ann: 'Oduu ariifachiisaa', a_news: 'Oduu', as_news: 'Oduu gamtaa',
+    a_events: 'Taateewwan', as_events: 'Sagantaalee', a_meetings: 'Walgahii', as_meetings: 'Qaboo yaa'ii',
+    a_edu: 'Barnoota', as_edu: 'Qabiyyee barnootaa', a_gallery: 'Suuraawwan', as_gallery: 'Suuraa kaampasii',
+    a_leaders: 'Geggeessitoota', as_leaders: 'Koree hojii raawwachiiftuu', a_finance: 'Maallaqa', as_finance: 'Baajataafi gabaasa',
+    a_support: 'Deeggarsa', as_support: 'Gaaffii barattootaa', a_staff: 'Hojjettoota', as_staff: 'Eenyummaa hojii',
+    a_audit: 'Galmee Gochaa', as_audit: 'Seenaa siistamaa', a_payments: 'Kaffaltii', as_payments: 'Nagahee mirkaneessi',
+    a_sugg: 'Sanduuqa Yaadaa', as_sugg: 'Yaada dhokataa', a_att: 'Hirmaannaa', as_att: 'Koodii walgahii',
+    a_bcast: 'Ergaa Ariifataa', as_bcast: 'Gareewwaniif ergi', a_backup: 'Kuusaa (Backup)', as_backup: 'JSON buufadhu',
+    // Election Status & Dashboard Cards
+    elec_status: 'Haala Poortaalii Filannoo', elec_on_lbl: 'BANAADHA (Barattoonni filuu danda'u)', elec_off_lbl: 'CUFAADHA (Barattootarraa dhokfame)',
+    elec_hint: 'Guyyaa filannoo banaa godhi; yeroo xumuramu cufi.',
+    elec_turn_off: 'Filannoo Cufi (OFF)', elec_turn_on: 'Filannoo Bani (ON)', manage_elec: 'Filannoo Bulchi',
+    stat_total: 'Waliigala', stat_official: 'Idilee', stat_pending: 'Eeggataa', stat_rejected: 'Kufame', stat_reg: 'Galmaa'e',
+    chart_campus: 'Miseensota Kaampasiin', chart_status: 'Haala Miseensummaa',
+    // Excel Members Sheet
+    excel_title: 'Tarree Miseensotaa Ekseelii Gulaalamu', excel_hint: 'Saanduqa kamiyyuu tuquun gulaaliitii Hundaa Olkaa'i cuqaasi.',
+    save_all: 'Jijjiirama Hundaa Olkaa'i', quick_add: 'Barataa Haaraa Kallattiin Dabali', add_row_btn: 'Gara Tarreetti Dabali',
+    apply_btn: 'Calaqqisi', save_btn: 'Olkaa'i', delete_btn: 'Haqi', cancel_btn: 'Dhiisi', all_campuses: 'Kaampasoota Hundaa', all_status: 'Haala Hundaa',
+    sort_order: 'Tartiiba: #1, #2, #3 (Galmee)', sort_name: 'Tartiiba: Maqaa A-Z', sort_newest: 'Tartiiba: Haaraa Dura',
+    sort_campus: 'Tartiiba: Kaampasiin', sort_dept: 'Tartiiba: Muummeen', sort_year: 'Tartiiba: Waggaan',
+    // Payments & Other Common
+    pay_portal_title: 'Poortaalii Buusii fi Kaffaltii', pay_settings_title: 'Qindaa'ina Herrega Baankii fi Telebirr',
+    pay_save_btn: 'Herrega Kaffaltii Olkaa'i', sugg_portal_title: 'Sanduuqa Yaada Iccitii Barattootaa',
+    toast_ok: 'Hojiin milkaa'inaan xumurameera!', toast_saved: 'Milkaa'inaan olkaa'ameera!', toast_rsvp: 'Hirmaannaan kee mirkanaa'eera!', toast_voted: 'Sagaleen kee galmaa'eera!',
+    theme_bg: 'Bifa Fuulaa',
+    roles: {
+      central_admin: 'Bulchaa Giddugaleessaa', president: 'Pireezidaantii', vice_president: 'Itti Aanaa Pireezidaantii',
+      general_secretary: 'Barreessaa Waliigalaa', finance_secretary: 'Barreessaa Maallaqaa',
+      academic_secretary: 'Barreessaa Barnootaa', social_secretary: 'Barreessaa Hawaasummaa',
+      communication_secretary: 'Barreessaa Quunnamtii', media_secretary: 'Barreessaa Miidiyaa',
+      info_secretary: 'Barreessaa Odeeffannoo', dev_secretary: 'Barreessaa Misoomaa',
+      campus_rep: 'Bakka Bu'aa Kaampasii', campus_coordinator: 'Qindeessaa Kaampasii',
+      committee_member: 'Miseensa Koree', member: 'Miseensa'
+    }
   }
 };
 
 const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const csvEsc = v => { const s = String(v == null ? '' : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-const L = req => (req && req.session && ['en', 'am', 'om'].includes(req.session.lang) ? req.session.lang : 'om');
+const L = req => (req && req.session && ['en', 'am', 'om'].includes(req.session.lang) ? req.session.lang : 'en');
 const tr = (req, k) => (T[L(req)] && T[L(req)][k]) || (T.en[k] || k);
 const campusName = (req, cKey) => { const c = CAMPUS[cKey]; if (!c) return cKey; return c[L(req)] || c.n; };
 
-// ---------- MODERN CSS (v3.0 Vibrant Purple-Pink Polka-Dot Portal + 3D Tiles + Flip ID + Floating Dark Nav) ----------
+// ---------- MODERN EXECUTIVE UI CSS (v9.0: Aurora Mesh Backgrounds + Best Fonts + Sleek Bento Hub + Top-Left 3-Lang Switcher) ----------
 const CSS = `
 :root {
-  --primary: #7c3aed;
-  --primary-dark: #6d28d9;
-  --pink: #ec4899;
-  --pink-soft: #fdf2f8;
-  --blue: #2563eb;
-  --teal: #0d9488;
-  --green: #10b981;
-  --orange: #f59e0b;
-  --red: #ef4444;
-  --text: #1e293b;
-  --text-2: #475569;
+  --primary: #4f46e5;
+  --primary-2: #7c3aed;
+  --accent: #ec4899;
+  --gold: #f59e0b;
+  --emerald: #059669;
+  --sky: #0284c7;
+  --text: #0f172a;
+  --text-2: #334155;
   --text-muted: #64748b;
-  --border: #e2e8f0;
-  --card-dash: rgba(168,85,247,0.42);
-  --surface: rgba(255,255,255,0.97);
+  --border: rgba(148, 163, 184, 0.28);
+  --glass-border: rgba(255, 255, 255, 0.58);
+  --surface: rgba(255, 255, 255, 0.90);
   --surface-solid: #ffffff;
-  --surface-soft: #f8fafc;
+  --surface-soft: rgba(248, 250, 252, 0.88);
+  --pink-soft: #fdf2f8;
+  --card-dash: rgba(99, 102, 241, 0.30);
   --radius: 26px;
-  --shadow: 0 12px 32px -8px rgba(88,28,135,0.22), 0 4px 12px -4px rgba(0,0,0,0.06);
-  --shadow-xl: 0 24px 48px -12px rgba(76,29,149,0.34);
+  --shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.22), 0 4px 14px -4px rgba(79, 70, 229, 0.12);
+  --shadow-xl: 0 28px 60px -16px rgba(15, 23, 42, 0.34);
+  --font-display: 'Outfit', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, sans-serif;
 }
 [data-theme="dark"] {
-  --text: #f1f5f9;
+  --text: #f8fafc;
   --text-2: #cbd5e1;
   --text-muted: #94a3b8;
-  --border: #334155;
-  --card-dash: rgba(192,132,252,0.38);
-  --surface: rgba(24,24,42,0.94);
+  --border: rgba(148, 163, 184, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --surface: rgba(15, 23, 42, 0.84);
   --surface-solid: #1e293b;
-  --surface-soft: #0f172a;
-  --pink-soft: rgba(236,72,153,0.18);
-  --shadow: 0 12px 32px -8px rgba(0,0,0,0.55);
+  --surface-soft: rgba(30, 41, 59, 0.82);
+  --pink-soft: rgba(236, 72, 153, 0.18);
+  --card-dash: rgba(129, 140, 248, 0.30);
+  --shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.55);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Vibrant Purple-to-Pink Polka-Dot Background (Matching Reference Image) */
+/* 4 Curated Modern Non-Black Mesh Gradient Backgrounds */
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #7c3aed;
+  font-family: var(--font-body);
+  background-color: #312e81;
   background-image:
-    radial-gradient(rgba(255,255,255,0.13) 10px, transparent 11px),
-    radial-gradient(rgba(255,255,255,0.09) 10px, transparent 11px),
-    linear-gradient(155deg, #6d28d9 0%, #8b5cf6 32%, #a855f7 62%, #db2777 100%);
-  background-size: 56px 56px, 56px 56px, 100% 100%;
-  background-position: 0 0, 28px 28px, 0 0;
+    radial-gradient(at 8% 12%, rgba(56, 189, 248, 0.55) 0px, transparent 52%),
+    radial-gradient(at 92% 14%, rgba(236, 72, 153, 0.48) 0px, transparent 50%),
+    radial-gradient(at 78% 88%, rgba(16, 185, 129, 0.42) 0px, transparent 52%),
+    radial-gradient(at 14% 86%, rgba(245, 158, 11, 0.35) 0px, transparent 48%),
+    linear-gradient(145deg, #1e3a8a 0%, #4338ca 42%, #6d28d9 76%, #9d174d 100%);
   background-attachment: fixed;
   color: var(--text);
   line-height: 1.6;
@@ -743,338 +928,400 @@ body {
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
 }
-[data-theme="dark"] body {
-  background-color: #0f172a;
+[data-bg="emerald"] body {
+  background-color: #064e3b;
   background-image:
-    radial-gradient(rgba(168,85,247,0.12) 9px, transparent 10px),
-    linear-gradient(160deg, #1e1b4b 0%, #2e1065 45%, #3b0764 100%);
-  background-size: 56px 56px, 100% 100%;
+    radial-gradient(at 10% 15%, rgba(52, 211, 153, 0.52) 0px, transparent 50%),
+    radial-gradient(at 90% 18%, rgba(251, 191, 36, 0.48) 0px, transparent 48%),
+    radial-gradient(at 75% 90%, rgba(14, 165, 233, 0.40) 0px, transparent 50%),
+    linear-gradient(145deg, #065f46 0%, #0f766e 48%, #1d4ed8 100%);
 }
-/* Login Blue-Purple Backdrop */
+[data-bg="ocean"] body {
+  background-color: #0c4a6e;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(56, 189, 248, 0.62) 0px, transparent 50%),
+    radial-gradient(at 88% 22%, rgba(99, 102, 241, 0.55) 0px, transparent 48%),
+    radial-gradient(at 60% 90%, rgba(20, 184, 166, 0.46) 0px, transparent 52%),
+    linear-gradient(145deg, #0369a1 0%, #1d4ed8 52%, #4338ca 100%);
+}
+[data-bg="sunset"] body {
+  background-color: #581c87;
+  background-image:
+    radial-gradient(at 12% 16%, rgba(251, 146, 60, 0.56) 0px, transparent 50%),
+    radial-gradient(at 88% 18%, rgba(236, 72, 153, 0.58) 0px, transparent 50%),
+    radial-gradient(at 50% 92%, rgba(139, 92, 246, 0.52) 0px, transparent 54%),
+    linear-gradient(145deg, #6d28d9 0%, #be185d 56%, #ea580c 100%);
+}
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(at 12% 14%, rgba(79, 70, 229, 0.42) 0px, transparent 50%),
+    radial-gradient(at 88% 18%, rgba(190, 24, 93, 0.34) 0px, transparent 50%),
+    radial-gradient(at 60% 88%, rgba(13, 148, 136, 0.28) 0px, transparent 52%),
+    linear-gradient(150deg, #0f172a 0%, #1e1b4b 55%, #172554 100%);
+}
 body.auth-bg {
   background-image:
-    radial-gradient(circle at 12% 20%, rgba(192,132,252,0.55) 0%, transparent 40%),
-    radial-gradient(circle at 88% 80%, rgba(56,189,248,0.45) 0%, transparent 45%),
-    linear-gradient(160deg, #3b82f6 0%, #4f46e5 52%, #2563eb 100%);
-  background-size: 100% 100%;
+    radial-gradient(at 12% 18%, rgba(56, 189, 248, 0.55) 0px, transparent 45%),
+    radial-gradient(at 88% 82%, rgba(236, 72, 153, 0.48) 0px, transparent 48%),
+    linear-gradient(150deg, #1d4ed8 0%, #4338ca 50%, #6d28d9 100%);
 }
-a { color: var(--primary); text-decoration: none; transition: 0.2s; }
-a:hover { opacity: 0.92; }
 
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.01em; }
+a { color: var(--primary); text-decoration: none; transition: all 0.2s ease; }
+a:hover { opacity: 0.94; }
+
+/* Sleek Frosted Header with Top-Left 3-Language Switcher */
 header {
   background: var(--surface);
-  backdrop-filter: blur(18px);
-  border-bottom: 2.5px dashed var(--card-dash);
-  position: sticky; top: 0; z-index: 100;
-  padding: 10px 0;
-  box-shadow: 0 6px 20px rgba(88,28,135,0.16);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-bottom: 1px solid var(--glass-border);
+  position: sticky; top: 0; z-index: 120;
+  padding: 8px 0 10px;
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.18);
 }
-.in { max-width: 1120px; margin: 0 auto; padding: 0 14px; width: 100%; }
-.header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-.logo-area { display: flex; align-items: center; gap: 10px; }
-.logo-icon {
-  width: 42px; height: 42px; border-radius: 50%;
-  background: linear-gradient(135deg, #f59e0b, #ec4899, #7c3aed);
-  padding: 2.5px; display: grid; place-items: center;
-  box-shadow: 0 5px 14px rgba(124,58,237,0.3);
-}
-.logo-icon-inner { width: 100%; height: 100%; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 19px; }
-.logo-text h1 { font-size: 13.5px; font-weight: 850; color: var(--text); }
-.logo-text p { font-size: 11px; color: var(--text-muted); font-weight: 600; }
-.nav-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.lang-box { display: flex; gap: 2px; background: var(--surface-soft); padding: 3px; border-radius: 9999px; border: 1px solid var(--border); }
-.lang-btn { padding: 4px 9px; font-size: 11px; font-weight: 700; border-radius: 9999px; color: var(--text-muted); }
-.lang-btn.active { background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; }
-.theme-btn { width: 33px; height: 33px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-solid); color: var(--text); cursor: pointer; display: grid; place-items: center; font-size: 15px; }
-.ext-nav { display: flex; gap: 6px; align-items: center; }
-.ext-btn { padding: 7px 12px; font-size: 12px; font-weight: 700; border-radius: 999px; background: var(--surface-solid); color: var(--text); border: 1.5px solid var(--border); }
-.ext-btn.login-btn { background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; border: none; }
+.in { max-width: 1140px; margin: 0 auto; padding: 0 14px; width: 100%; }
 
-/* Crisp White Dashed-Border Portal Card (Matching Screenshot) */
+/* Top-Left Dedicated 3-Language Bar */
+.header-lang-row {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; flex-wrap: wrap; padding-bottom: 8px; margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.lang-box {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface-soft); padding: 4px;
+  border-radius: 14px; border: 1px solid var(--border);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+.lang-btn {
+  padding: 5px 11px; font-size: 11.5px; font-weight: 800;
+  border-radius: 10px; color: var(--text-2); letter-spacing: 0.1px;
+  white-space: nowrap; transition: all 0.2s ease;
+}
+.lang-btn:hover { background: rgba(79, 70, 229, 0.10); color: var(--primary); }
+.lang-btn.active {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #ec4899 100%);
+  color: #ffffff; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+}
+
+.header-tools { display: flex; align-items: center; gap: 6px; }
+.theme-btn {
+  height: 33px; min-width: 33px; padding: 0 9px; border-radius: 11px;
+  border: 1px solid var(--border); background: var(--surface-solid);
+  color: var(--text); cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center; gap: 4px;
+  font-size: 14px; font-weight: 700; transition: 0.18s;
+}
+.theme-btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+
+.header-main { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.logo-area { display: flex; align-items: center; gap: 11px; }
+.logo-icon {
+  width: 44px; height: 44px; border-radius: 15px;
+  background: linear-gradient(135deg, #f59e0b 0%, #ec4899 48%, #4f46e5 100%);
+  padding: 2.5px; display: grid; place-items: center;
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28); flex-shrink: 0;
+}
+.logo-icon-inner { width: 100%; height: 100%; border-radius: 12.5px; background: #fff; display: grid; place-items: center; font-size: 20px; }
+.logo-text h1 { font-size: 14.5px; font-weight: 850; color: var(--text); line-height: 1.2; }
+.logo-text p { font-size: 11px; color: var(--text-muted); font-weight: 650; margin-top: 1px; }
+
+.ext-nav { display: flex; gap: 6px; align-items: center; }
+.ext-btn {
+  padding: 7px 14px; font-size: 12px; font-weight: 750; border-radius: 12px;
+  background: var(--surface-solid); color: var(--text); border: 1px solid var(--border);
+}
+.ext-btn.login-btn {
+  background: linear-gradient(135deg, #4f46e5 0%, #ec4899 100%);
+  color: #fff; border: none; box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+}
+
+/* Modern Frosted Glass Executive Card */
 .glass-card, .card {
   background: var(--surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-radius: var(--radius);
   padding: 22px 18px;
   margin: 14px 0;
   box-shadow: var(--shadow);
-  border: 2.5px dashed var(--card-dash);
+  border: 1.5px solid var(--glass-border);
 }
 
-/* Top Pill Highlight Banner (Matching "Short Note" Pill in Screenshot) */
+/* Highlight Top Banner */
 .top-pill-banner {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  background: linear-gradient(90deg, #8b5cf6 0%, #c026d3 52%, #ec4899 100%);
-  color: #ffffff; text-align: center; font-weight: 800; font-size: 14.5px;
-  padding: 15px 22px; border-radius: 9999px; margin: 4px 0 16px;
-  border: 2.5px solid rgba(254,240,138,0.85);
-  box-shadow: 0 10px 26px rgba(124,58,237,0.38);
+  background: linear-gradient(120deg, rgba(79,70,229,0.95) 0%, rgba(124,58,237,0.95) 55%, rgba(236,72,153,0.95) 100%);
+  color: #ffffff; text-align: center; font-weight: 800; font-size: 14px;
+  padding: 14px 20px; border-radius: 20px; margin: 4px 0 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 14px 30px -8px rgba(79, 70, 229, 0.45);
 }
 .top-pill-banner.emergency {
-  background: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #f97316 100%);
+  background: linear-gradient(120deg, #dc2626 0%, #ef4444 50%, #f97316 100%);
   animation: pulseGlow 2s infinite;
 }
 @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.55); } 50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } }
 
-/* 1. Personal Welcome Hero Banner */
+/* Personal Welcome Hero Banner */
 .welcome-hero {
-  background: linear-gradient(125deg, #6d28d9 0%, #9333ea 50%, #ec4899 100%);
-  color: #ffffff; border-radius: 26px; padding: 20px 20px;
+  background: linear-gradient(130deg, #1e3a8a 0%, #4f46e5 48%, #9333ea 100%);
+  color: #ffffff; border-radius: 28px; padding: 22px 20px;
   margin-bottom: 16px; display: flex; align-items: center; gap: 16px;
-  flex-wrap: wrap; border: 2px solid rgba(255,255,255,0.4);
-  box-shadow: 0 14px 32px rgba(88,28,135,0.34);
+  flex-wrap: wrap; border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 20px 40px -12px rgba(30, 58, 138, 0.48);
+  position: relative; overflow: hidden;
+}
+.welcome-hero::after {
+  content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 70%);
+  pointer-events: none;
 }
 .welcome-avatar {
-  width: 68px; height: 68px; border-radius: 50%; object-fit: cover;
-  border: 3px solid #fef08a; background: #fff; flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.22);
+  width: 68px; height: 68px; border-radius: 22px; object-fit: cover;
+  border: 3px solid rgba(254, 240, 138, 0.9); background: #fff; flex-shrink: 0;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
 }
-.welcome-info h2 { font-size: 1.25rem; font-weight: 850; line-height: 1.25; }
+.welcome-info h2 { font-size: 1.32rem; font-weight: 850; line-height: 1.25; }
 .welcome-info p { font-size: 12.5px; opacity: 0.92; margin-top: 3px; }
-.welcome-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
-.w-pill { background: rgba(255,255,255,0.2); backdrop-filter: blur(6px); padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+.welcome-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.w-pill { background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(8px); padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; border: 1px solid rgba(255,255,255,0.25); }
 
-/* 2. App-Style 3D Colorful Hub Tiles (Exact Match to Screenshot!) */
+/* Executive Hub Section Headers & Category Labels */
 .hub-header {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 1.08rem; font-weight: 850; color: #5b21b6;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 1.12rem; font-weight: 850; color: var(--text);
   padding-bottom: 12px; margin-bottom: 14px;
-  border-bottom: 1.5px dashed rgba(139,92,246,0.35);
+  border-bottom: 1.5px solid var(--border);
 }
-[data-theme="dark"] .hub-header { color: #e9d5ff; }
+.hub-cat-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11.5px; font-weight: 850; text-transform: uppercase; letter-spacing: 0.9px;
+  color: var(--primary); margin: 18px 0 10px;
+}
+.hub-cat-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.hub-cat-title:first-of-type { margin-top: 4px; }
+
+/* Modern Executive Squircle Bento Tiles */
 .hub-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 13px;
 }
 .hub-tile {
-  position: relative; border-radius: 22px; padding: 16px 10px 14px;
-  text-align: center; color: #ffffff;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 7px; min-height: 124px; transition: transform 0.16s, box-shadow 0.16s;
-  border: 2px solid rgba(255,255,255,0.55);
+  position: relative; border-radius: 24px; padding: 18px 14px 16px;
+  text-align: left; color: #ffffff;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  gap: 10px; min-height: 132px; overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.36);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
-.hub-tile:hover { transform: translateY(-3px); color: #ffffff; }
-.hub-tile:active { transform: translateY(2px); }
+.hub-tile::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 58%);
+  pointer-events: none;
+}
+.hub-tile::after {
+  content: '↗'; position: absolute; top: 14px; right: 15px;
+  font-size: 13px; font-weight: 800; opacity: 0.72;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.hub-tile:hover { transform: translateY(-4px) scale(1.01); color: #ffffff; }
+.hub-tile:hover::after { transform: translate(2px, -2px); opacity: 1; }
+.hub-tile:active { transform: translateY(0px) scale(0.985); }
+
 .hub-ico-circle {
-  width: 48px; height: 48px; border-radius: 50%; background: #ffffff;
-  display: grid; place-items: center; font-size: 24px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.14);
+  width: 46px; height: 46px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  display: grid; place-items: center; font-size: 22px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+  position: relative; z-index: 1;
 }
-.hub-tile .t-main { font-size: 13.5px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 2px rgba(0,0,0,0.14); }
-.hub-tile .t-sub { font-size: 11px; font-weight: 600; opacity: 0.92; line-height: 1.1; }
+.hub-tile-text { position: relative; z-index: 1; width: 100%; }
+.hub-tile .t-main { font-family: var(--font-display); font-size: 14.5px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 2px rgba(0,0,0,0.14); }
+.hub-tile .t-sub { font-size: 11px; font-weight: 600; opacity: 0.90; line-height: 1.25; margin-top: 3px; }
 .notif-badge {
-  position: absolute; top: -6px; right: -5px;
+  position: absolute; top: 10px; right: 10px; z-index: 3;
   background: #ef4444; color: #fff; font-size: 11px; font-weight: 850;
-  min-width: 22px; height: 22px; border-radius: 999px; padding: 0 6px;
+  min-width: 23px; height: 23px; border-radius: 999px; padding: 0 6px;
   display: grid; place-items: center; border: 2px solid #fff;
-  box-shadow: 0 3px 8px rgba(239,68,68,0.5);
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.5);
 }
 
-.hub-tile.purple { background: linear-gradient(155deg, #c084fc 0%, #8b5cf6 55%, #7e22ce 100%); box-shadow: 0 5px 0 #581c87; }
-.hub-tile.sky    { background: linear-gradient(155deg, #7dd3fc 0%, #38bdf8 50%, #0284c7 100%); box-shadow: 0 5px 0 #075985; }
-.hub-tile.orange { background: linear-gradient(155deg, #fdba74 0%, #fb923c 50%, #ea580c 100%); box-shadow: 0 5px 0 #9a3412; }
-.hub-tile.pink   { background: linear-gradient(155deg, #f9a8d4 0%, #f472b6 50%, #db2777 100%); box-shadow: 0 5px 0 #9d174d; }
-.hub-tile.green  { background: linear-gradient(155deg, #6ee7b7 0%, #34d399 50%, #059669 100%); box-shadow: 0 5px 0 #065f46; }
-.hub-tile.blue   { background: linear-gradient(155deg, #93c5fd 0%, #60a5fa 50%, #2563eb 100%); box-shadow: 0 5px 0 #1e40af; }
-.hub-tile.teal   { background: linear-gradient(155deg, #5eead4 0%, #14b8a6 50%, #0f766e 100%); box-shadow: 0 5px 0 #115e59; }
-.hub-tile.yellow { background: linear-gradient(155deg, #fde047 0%, #f59e0b 55%, #d97706 100%); box-shadow: 0 5px 0 #92400e; }
-.hub-tile.indigo { background: linear-gradient(155deg, #a5b4fc 0%, #6366f1 55%, #4338ca 100%); box-shadow: 0 5px 0 #312e81; }
-.hub-tile.red    { background: linear-gradient(155deg, #fca5a5 0%, #ef4444 55%, #dc2626 100%); box-shadow: 0 5px 0 #991b1b; }
-.hub-tile.gray   { background: linear-gradient(155deg, #94a3b8 0%, #64748b 55%, #334155 100%); box-shadow: 0 5px 0 #1e293b; }
+/* Refined Luxury Gradient Palettes for Tiles */
+.hub-tile.purple { background: linear-gradient(145deg, #6366f1 0%, #7c3aed 55%, #5b21b6 100%); box-shadow: 0 12px 24px -8px rgba(109, 40, 217, 0.48); }
+.hub-tile.sky    { background: linear-gradient(145deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%); box-shadow: 0 12px 24px -8px rgba(2, 132, 199, 0.45); }
+.hub-tile.orange { background: linear-gradient(145deg, #fb923c 0%, #ea580c 58%, #c2410c 100%); box-shadow: 0 12px 24px -8px rgba(234, 88, 12, 0.45); }
+.hub-tile.pink   { background: linear-gradient(145deg, #f472b6 0%, #db2777 58%, #9d174d 100%); box-shadow: 0 12px 24px -8px rgba(219, 39, 119, 0.45); }
+.hub-tile.green  { background: linear-gradient(145deg, #10b981 0%, #059669 58%, #047857 100%); box-shadow: 0 12px 24px -8px rgba(5, 150, 105, 0.45); }
+.hub-tile.blue   { background: linear-gradient(145deg, #3b82f6 0%, #2563eb 58%, #1d4ed8 100%); box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.45); }
+.hub-tile.teal   { background: linear-gradient(145deg, #14b8a6 0%, #0d9488 58%, #0f766e 100%); box-shadow: 0 12px 24px -8px rgba(13, 148, 136, 0.45); }
+.hub-tile.yellow { background: linear-gradient(145deg, #f59e0b 0%, #d97706 58%, #b45309 100%); box-shadow: 0 12px 24px -8px rgba(217, 119, 6, 0.45); }
+.hub-tile.indigo { background: linear-gradient(145deg, #818cf8 0%, #4f46e5 58%, #3730a3 100%); box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.45); }
+.hub-tile.red    { background: linear-gradient(145deg, #f87171 0%, #dc2626 58%, #991b1b 100%); box-shadow: 0 12px 24px -8px rgba(220, 38, 38, 0.45); }
+.hub-tile.gray   { background: linear-gradient(145deg, #64748b 0%, #475569 58%, #334155 100%); box-shadow: 0 12px 24px -8px rgba(51, 65, 85, 0.45); }
 
-/* 3. 3D Flip Digital ID Card (Front & Back) */
+/* 3D Flip Digital ID Card */
 .flip-wrap { perspective: 1100px; max-width: 430px; margin: 14px auto; cursor: pointer; }
-.flip-inner {
-  position: relative; width: 100%; min-height: 248px;
-  transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1);
-  transform-style: preserve-3d;
-}
+.flip-inner { position: relative; width: 100%; min-height: 248px; transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1); transform-style: preserve-3d; }
 .flip-wrap.flipped .flip-inner { transform: rotateY(180deg); }
-.flip-face {
-  position: relative; width: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  border-radius: 22px; background: #ffffff; color: #1e293b;
-  box-shadow: var(--shadow-xl); overflow: hidden; border: 2px solid rgba(139,92,246,0.35);
-}
-.flip-back {
-  position: absolute; top: 0; left: 0; height: 100%;
-  transform: rotateY(180deg);
-  display: flex; flex-direction: column; justify-content: space-between;
-  background: linear-gradient(150deg, #ffffff 0%, #faf5ff 55%, #fdf2f8 100%);
-}
-.id-hd {
-  background: linear-gradient(90deg, #6d28d9 0%, #ec4899 100%);
-  color: #fff; padding: 13px 16px; font-weight: 800; font-size: 12.5px;
-  display: flex; justify-content: space-between; align-items: center;
-}
+.flip-face { position: relative; width: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; background: #ffffff; color: #1e293b; box-shadow: var(--shadow-xl); overflow: hidden; border: 2px solid rgba(99, 102, 241, 0.35); }
+.flip-back { position: absolute; top: 0; left: 0; height: 100%; transform: rotateY(180deg); display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(150deg, #ffffff 0%, #eef2ff 55%, #fdf2f8 100%); }
+.id-hd { background: linear-gradient(120deg, #1e3a8a 0%, #4f46e5 55%, #ec4899 100%); color: #fff; padding: 13px 16px; font-weight: 800; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
 .id-bd { display: flex; gap: 14px; padding: 16px; align-items: center; position: relative; }
-.id-bd img { width: 88px; height: 110px; border-radius: 13px; object-fit: cover; border: 2.5px solid #c084fc; }
+.id-bd img { width: 88px; height: 110px; border-radius: 14px; object-fit: cover; border: 2.5px solid #818cf8; }
 .id-seal { position: absolute; right: 12px; bottom: 6px; opacity: 0.22; pointer-events: none; }
 
-/* 4. Next Event Countdown Card */
+/* Next Event Highlight Card */
 .event-highlight {
-  background: linear-gradient(135deg, #fff7ed 0%, #fdf2f8 100%);
-  border: 2px dashed #fb923c; border-radius: 20px; padding: 16px;
-  margin-top: 14px; display: flex; justify-content: space-between; align-items: center;
-  flex-wrap: wrap; gap: 12px;
+  background: linear-gradient(135deg, rgba(255,247,237,0.95) 0%, rgba(253,242,248,0.95) 100%);
+  border: 1.5px solid rgba(251, 146, 60, 0.45); border-radius: 20px; padding: 16px;
+  margin-top: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
 }
-[data-theme="dark"] .event-highlight { background: rgba(234,88,12,0.14); }
+[data-theme="dark"] .event-highlight { background: rgba(234, 88, 12, 0.16); }
 
-/* Floating Dark Pill Bottom Nav (Exact Match to Screenshot!) */
+/* Floating Modern Glass Bottom Dock */
 .floating-nav-wrap {
-  position: fixed; bottom: 10px; left: 0; right: 0; z-index: 999;
+  position: fixed; bottom: 12px; left: 0; right: 0; z-index: 999;
   display: flex; justify-content: center; pointer-events: none; padding: 0 12px;
 }
 .floating-nav {
-  pointer-events: auto; width: 100%; max-width: 520px;
-  background: #181c2e; border-radius: 9999px;
-  padding: 6px 10px; display: flex; justify-content: space-around; align-items: center;
-  box-shadow: 0 14px 32px rgba(15,23,42,0.52); border: 1.5px solid rgba(255,255,255,0.12);
+  pointer-events: auto; width: 100%; max-width: 530px;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 24px; padding: 6px 8px;
+  display: flex; justify-content: space-around; align-items: center;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .floating-nav a {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 2px; color: #cbd5e1; font-size: 10.5px; font-weight: 700;
-  padding: 6px 12px; border-radius: 999px; transition: 0.2s; min-width: 56px;
+  gap: 2px; color: #cbd5e1; font-size: 10.5px; font-weight: 750;
+  padding: 6px 11px; border-radius: 16px; transition: 0.2s; min-width: 56px;
 }
 .floating-nav a .ico { font-size: 17px; line-height: 1; }
 .floating-nav a.active {
-  background: linear-gradient(135deg, #60a5fa 0%, #a855f7 55%, #ec4899 100%);
-  color: #ffffff; box-shadow: 0 4px 14px rgba(168,85,247,0.55);
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #ec4899 100%);
+  color: #ffffff; box-shadow: 0 6px 16px rgba(124, 58, 237, 0.55);
 }
 
 /* ALLS Login Card Styles */
-.alls-login-wrap { min-height: 84vh; display: flex; align-items: center; justify-content: center; padding: 14px 4px; }
-.alls-card { width: 100%; max-width: 440px; background: var(--surface-solid); border-radius: 30px; padding: 28px 24px 26px; box-shadow: var(--shadow-xl); position: relative; overflow: hidden; }
-.alls-top-bar { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 110px; height: 5px; border-radius: 0 0 8px 8px; background: linear-gradient(90deg, #f472b6, #fbbf24); }
-.alls-logo-ring { width: 84px; height: 84px; margin: 4px auto 14px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #6366f1 100%); padding: 3.5px; box-shadow: 0 10px 25px rgba(236,72,153,0.25); }
-.alls-logo-core { width: 100%; height: 100%; border-radius: 50%; background: #ffffff; display: grid; place-items: center; font-size: 38px; }
-.alls-title { text-align: center; font-size: 1.2rem; font-weight: 850; color: var(--text); text-transform: uppercase; line-height: 1.3; }
-.alls-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--pink-soft); color: #be185d; border: 1.5px solid #f9a8d4; border-radius: 9999px; padding: 5px 16px; font-size: 12.5px; font-weight: 700; margin: 10px auto 20px; }
-.alls-label { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.6px; color: var(--text-muted); text-transform: uppercase; margin: 14px 0 7px; }
-.alls-role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 16px; }
-.alls-role-card { position: relative; background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 18px; padding: 17px 10px; text-align: center; cursor: pointer; box-shadow: 0 4px 0 rgba(148,163,184,0.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 80px; }
+.alls-login-wrap { min-height: 92vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 4px; gap: 12px; }
+.login-top-lang {
+  width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center;
+}
+.alls-card { width: 100%; max-width: 440px; background: var(--surface); backdrop-filter: blur(22px); border: 1.5px solid var(--glass-border); border-radius: 30px; padding: 28px 24px 26px; box-shadow: var(--shadow-xl); position: relative; overflow: hidden; }
+.alls-top-bar { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 120px; height: 5px; border-radius: 0 0 8px 8px; background: linear-gradient(90deg, #38bdf8, #818cf8, #ec4899); }
+.alls-logo-ring { width: 84px; height: 84px; margin: 4px auto 14px; border-radius: 26px; background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #4f46e5 100%); padding: 3.5px; box-shadow: 0 12px 28px rgba(79, 70, 229, 0.28); }
+.alls-logo-core { width: 100%; height: 100%; border-radius: 22.5px; background: #ffffff; display: grid; place-items: center; font-size: 38px; }
+.alls-title { text-align: center; font-size: 1.24rem; font-weight: 850; color: var(--text); line-height: 1.3; }
+.alls-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(79, 70, 229, 0.10); color: var(--primary); border: 1px solid rgba(79, 70, 229, 0.28); border-radius: 9999px; padding: 5px 16px; font-size: 12px; font-weight: 800; margin: 10px auto 18px; }
+.alls-label { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.7px; color: var(--text-muted); text-transform: uppercase; margin: 14px 0 7px; }
+.alls-role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.alls-role-card { position: relative; background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 18px; padding: 15px 10px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 78px; transition: 0.18s; }
 .alls-role-card .r-ico { font-size: 22px; }
-.alls-role-card .r-txt { font-size: 13.5px; font-weight: 750; color: var(--text); }
-.alls-role-card .r-check { display: none; position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #f472b6, #db2777); color: white; font-size: 12px; font-weight: 800; place-items: center; }
-.alls-role-card.active { background: linear-gradient(180deg, #fff1f2 0%, #fce7f3 100%); border: 2px solid #ec4899; box-shadow: 0 4px 0 #f472b6; }
-[data-theme="dark"] .alls-role-card.active { background: rgba(236,72,153,0.22); }
+.alls-role-card .r-txt { font-size: 13px; font-weight: 750; color: var(--text); }
+.alls-role-card .r-check { display: none; position: absolute; top: 8px; right: 8px; width: 21px; height: 21px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #ec4899); color: white; font-size: 11px; font-weight: 800; place-items: center; }
+.alls-role-card.active { background: linear-gradient(180deg, rgba(79,70,229,0.10) 0%, rgba(236,72,153,0.10) 100%); border: 2px solid var(--primary); box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.35); }
 .alls-role-card.active .r-check { display: grid; }
 .input-ico-wrap { position: relative; }
 .input-ico-wrap .ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; pointer-events: none; }
 .input-ico-wrap input { padding-left: 42px; height: 48px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface-solid); font-size: 14.5px; width: 100%; color: var(--text); }
-.btn-alls-primary { width: 100%; border: none; border-radius: 16px; padding: 14px; background: linear-gradient(90deg, #2563eb 0%, #0d9488 100%); color: #fff; font-size: 15px; font-weight: 750; cursor: pointer; box-shadow: 0 5px 0 #4f46e5; margin-top: 18px; }
-.btn-alls-green { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: none; border-radius: 9999px; padding: 13px; background: linear-gradient(90deg, #34d399 0%, #10b981 100%); color: #fff; font-size: 14.5px; font-weight: 750; cursor: pointer; box-shadow: 0 5px 0 #059669; margin-top: 14px; }
-.btn-alls-forgot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: none; border-radius: 14px; padding: 12px; background: linear-gradient(90deg, #2563eb 0%, #0d9488 100%); color: #fef08a; font-size: 14px; font-weight: 750; margin-top: 13px; }
+.btn-alls-primary { width: 100%; border: none; border-radius: 15px; padding: 14px; background: linear-gradient(135deg, #2563eb 0%, #4f46e5 52%, #7c3aed 100%); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 22px -6px rgba(79, 70, 229, 0.55); margin-top: 18px; }
+.btn-alls-green { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: none; border-radius: 15px; padding: 13px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 22px -6px rgba(5, 150, 105, 0.48); margin-top: 12px; }
+.btn-alls-forgot { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 1.5px solid var(--border); border-radius: 14px; padding: 11px; background: var(--surface-soft); color: var(--primary); font-size: 13.5px; font-weight: 750; margin-top: 11px; }
 
-/* Standard Controls */
-label { display: block; font-weight: 650; font-size: 12px; margin: 11px 0 5px; color: var(--text-2); }
-input, select, textarea { width: 100%; padding: 11px 14px; background: var(--surface-solid); border: 1.5px solid var(--border); border-radius: 13px; font: inherit; color: var(--text); font-size: 14px; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.16); }
-textarea { resize: vertical; min-height: 80px; }
+/* Standard Form Controls & Modern Buttons */
+label { display: block; font-weight: 700; font-size: 12px; margin: 11px 0 5px; color: var(--text-2); }
+input, select, textarea { width: 100%; padding: 11px 14px; background: var(--surface-solid); border: 1.5px solid var(--border); border-radius: 14px; font: inherit; color: var(--text); font-size: 14px; transition: 0.18s; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3.5px rgba(79, 70, 229, 0.16); }
+textarea { resize: vertical; min-height: 82px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: linear-gradient(90deg, #7c3aed, #ec4899); color: #fff; border: 0; border-radius: 999px; padding: 11px 20px; font-weight: 700; cursor: pointer; font-size: 13.5px; box-shadow: 0 4px 0 rgba(109,40,217,0.45); transition: 0.15s; }
-.btn:hover { transform: translateY(-1px); color: #fff; }
-.btn.secondary { background: var(--surface-solid); border: 1.5px solid var(--border); color: var(--text); box-shadow: 0 3px 0 var(--border); }
-.btn.danger { background: linear-gradient(135deg, #f87171, #ef4444); box-shadow: 0 4px 0 #b91c1c; }
-.btn.g, .btn.excel { background: linear-gradient(90deg, #34d399, #10b981); box-shadow: 0 4px 0 #047857; }
-.btn.edit-btn { background: linear-gradient(135deg, #6366f1, #4f46e5); box-shadow: 0 3px 0 #3730a3; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 52%, #ec4899 100%); color: #fff; border: 0; border-radius: 14px; padding: 10px 19px; font-weight: 750; cursor: pointer; font-size: 13.5px; box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.5); transition: 0.18s; }
+.btn:hover { transform: translateY(-2px); color: #fff; }
+.btn.secondary { background: var(--surface-solid); border: 1.5px solid var(--border); color: var(--text); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06); }
+.btn.danger { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.45); }
+.btn.g, .btn.excel { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.45); }
+.btn.edit-btn { background: linear-gradient(135deg, #3b82f6, #4f46e5); box-shadow: 0 6px 14px -4px rgba(59, 130, 246, 0.45); }
 
-
-
-.search-bar { display: flex; gap: 8px; margin-bottom: 14px; background: var(--surface); padding: 6px 8px; border-radius: 999px; border: 2px dashed var(--card-dash); }
-.search-bar input { border: none; background: transparent; padding: 6px 12px; }
+.search-bar { display: flex; gap: 8px; margin-bottom: 14px; background: var(--surface); padding: 6px 8px; border-radius: 18px; border: 1.5px solid var(--glass-border); box-shadow: var(--shadow); }
+.search-bar input { border: none; background: transparent; padding: 7px 12px; }
+.search-bar input:focus { box-shadow: none; }
 
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-th { background: var(--surface-soft); font-weight: 750; color: var(--primary); font-size: 11px; text-transform: uppercase; }
+th { background: var(--surface-soft); font-weight: 800; color: var(--primary); font-size: 11px; text-transform: uppercase; }
 .tw { overflow-x: auto; background: var(--surface-solid); border-radius: 16px; border: 1px solid var(--border); }
 
-.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 750; }
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; }
 .badge.official { background: #d1fae5; color: #047857; }
 .badge.pending { background: #fef3c7; color: #b45309; }
 .badge.rejected { background: #fee2e2; color: #b91c1c; }
 .badge.registered { background: #dbeafe; color: #1d4ed8; }
 .badge.alert { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
-.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 11px 14px; border-radius: 12px; margin: 10px 0; font-size: 13.5px; font-weight: 600; }
-.msgok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 11px 14px; border-radius: 12px; margin: 10px 0; font-size: 13.5px; font-weight: 600; }
+.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 11px 14px; border-radius: 14px; margin: 10px 0; font-size: 13px; font-weight: 700; }
+.msgok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 11px 14px; border-radius: 14px; margin: 10px 0; font-size: 13px; font-weight: 700; }
 
 .cert-box { max-width: 720px; margin: 18px auto; background: linear-gradient(135deg, #fffbeb 0%, #ffffff 50%, #fdf2f8 100%); color: #1e293b; border: 10px double #d97706; border-radius: 18px; padding: 34px 28px; text-align: center; box-shadow: var(--shadow-xl); }
-.cert-box h2 { font-size: 1.65rem; color: #5b21b6; text-transform: uppercase; margin: 10px 0 4px; }
+.cert-box h2 { font-size: 1.65rem; color: #4f46e5; text-transform: uppercase; margin: 10px 0 4px; }
 .cert-name { font-size: 1.8rem; font-weight: 850; color: #b45309; margin: 12px 0; border-bottom: 2px solid #fcd34d; display: inline-block; padding: 0 22px 4px; }
 
-.poll-bar-bg { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; height: 12px; overflow: hidden; margin-top: 5px; }
-.poll-bar-fill { background: linear-gradient(90deg, #7c3aed, #ec4899); height: 100%; border-radius: 999px; }
+.poll-bar-bg { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; height: 11px; overflow: hidden; margin-top: 5px; }
+.poll-bar-fill { background: linear-gradient(90deg, #4f46e5, #ec4899); height: 100%; border-radius: 999px; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 14px; }
-.stat-card { background: var(--surface); border: 2px dashed var(--card-dash); border-radius: 20px; padding: 16px 10px; text-align: center; box-shadow: var(--shadow); }
-.stat-card .num { font-size: 1.9rem; font-weight: 850; line-height: 1.1; margin-bottom: 4px; }
-.stat-card .label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.stat-card { background: var(--surface); border: 1.5px solid var(--glass-border); border-radius: 22px; padding: 18px 12px; text-align: center; box-shadow: var(--shadow); }
+.stat-card .num { font-family: var(--font-display); font-size: 2rem; font-weight: 900; line-height: 1.1; margin-bottom: 4px; }
+.stat-card .label { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.stat-chip { background: var(--surface-solid); border-radius: 14px; padding: 12px 10px; text-align: center; border: 1px solid var(--border); }
-.stat-chip b { display: block; font-size: 1.25rem; font-weight: 800; color: var(--primary); }
-.stat-chip span { font-size: 11px; color: var(--text-muted); font-weight: 600; }
-.form-section { background: var(--surface-soft); border: 1.5px dashed var(--card-dash); border-radius: 16px; padding: 15px 14px 12px; margin: 12px 0; }
-.form-section h4 { font-size: 13px; font-weight: 800; color: var(--primary); margin: 0 0 8px; }
+.stat-chip { background: var(--surface-solid); border-radius: 16px; padding: 12px 10px; text-align: center; border: 1px solid var(--border); }
+.stat-chip b { display: block; font-family: var(--font-display); font-size: 1.3rem; font-weight: 850; color: var(--primary); }
+.stat-chip span { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+.form-section { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 18px; padding: 16px 15px 13px; margin: 12px 0; }
+.form-section h4 { font-size: 13.5px; font-weight: 800; color: var(--primary); margin: 0 0 8px; }
 
-.toast { position: fixed; top: 18px; right: 18px; z-index: 9999; background: #10b981; color: white; padding: 12px 18px; border-radius: 14px; font-weight: 700; font-size: 13.5px; box-shadow: 0 12px 28px rgba(0,0,0,0.25); animation: slideIn 0.3s ease, fadeOut 0.4s ease 3s forwards; }
+.toast { position: fixed; top: 18px; right: 18px; z-index: 9999; background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 12px 18px; border-radius: 14px; font-weight: 750; font-size: 13.5px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); animation: slideIn 0.3s ease, fadeOut 0.4s ease 3s forwards; }
 @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @keyframes fadeOut { to { transform: translateY(-20px); opacity: 0; pointer-events: none; } }
 
 main { flex: 1; display: flex; flex-direction: column; }
-footer { text-align: center; padding: 18px 16px 88px; color: rgba(255,255,255,0.88); font-size: 12px; margin-top: auto; }
-footer a { color: #fef08a; font-weight: 700; }
-
+footer { text-align: center; padding: 18px 16px 92px; color: rgba(255, 255, 255, 0.90); font-size: 12px; margin-top: auto; }
+footer a { color: #fef08a; font-weight: 750; }
 
 /* Excel-Style Inline Editable Student Sheet */
 .excel-toolbar {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-  background: linear-gradient(90deg, #166534 0%, #15803d 55%, #059669 100%);
-  color: #fff; padding: 14px 16px; border-radius: 18px 18px 0 0;
+  background: linear-gradient(120deg, #065f46 0%, #059669 60%, #0d9488 100%);
+  color: #fff; padding: 15px 16px; border-radius: 20px 20px 0 0;
 }
 .excel-toolbar h3 { font-size: 1.05rem; font-weight: 850; margin: 0; color: #fff; }
-.excel-wrap {
-  overflow-x: auto; overflow-y: auto; max-height: 70vh;
-  background: #ffffff; border: 2px solid #166534; border-top: none;
-  border-radius: 0 0 18px 18px;
-}
+.excel-wrap { overflow-x: auto; overflow-y: auto; max-height: 70vh; background: #ffffff; border: 2px solid #059669; border-top: none; border-radius: 0 0 20px 20px; }
 [data-theme="dark"] .excel-wrap { background: #0f172a; border-color: #10b981; }
 .excel-table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.excel-table th {
-  position: sticky; top: 0; z-index: 5;
-  background: #dcfce7; color: #14532d; font-weight: 800; font-size: 11px;
-  text-transform: uppercase; letter-spacing: 0.4px;
-  padding: 9px 8px; border: 1px solid #86efac; white-space: nowrap; text-align: left;
-}
+.excel-table th { position: sticky; top: 0; z-index: 5; background: #d1fae5; color: #065f46; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; padding: 9px 8px; border: 1px solid #6ee7b7; white-space: nowrap; text-align: left; }
 [data-theme="dark"] .excel-table th { background: #064e3b; color: #d1fae5; border-color: #065f46; }
-.excel-table td {
-  padding: 0; border: 1px solid #cbd5e1; background: #ffffff; vertical-align: middle;
-}
+.excel-table td { padding: 0; border: 1px solid #cbd5e1; background: #ffffff; vertical-align: middle; }
 [data-theme="dark"] .excel-table td { background: #1e293b; border-color: #334155; }
 .excel-table tr:nth-child(even) td { background: #f8fafc; }
 [data-theme="dark"] .excel-table tr:nth-child(even) td { background: #172033; }
-.excel-table td.row-num, .excel-table th.row-num {
-  position: sticky; left: 0; z-index: 4; text-align: center;
-  background: #f1f5f9 !important; color: #334155; font-weight: 800;
-  min-width: 38px; padding: 6px 6px; border-right: 2px solid #94a3b8;
-}
-.excel-table th.row-num { z-index: 7; background: #bbf7d0 !important; color: #14532d; }
+.excel-table td.row-num, .excel-table th.row-num { position: sticky; left: 0; z-index: 4; text-align: center; background: #f1f5f9 !important; color: #334155; font-weight: 800; min-width: 38px; padding: 6px; border-right: 2px solid #94a3b8; }
+.excel-table th.row-num { z-index: 7; background: #a7f3d0 !important; color: #065f46; }
 [data-theme="dark"] .excel-table td.row-num { background: #0f172a !important; color: #cbd5e1; }
-.excel-cell {
-  width: 100%; min-width: 90px; border: none !important; border-radius: 0 !important;
-  background: transparent !important; padding: 8px 8px !important;
-  font-size: 12.5px !important; color: var(--text) !important; box-shadow: none !important;
-}
-.excel-cell:focus {
-  background: #ecfdf5 !important; outline: 2px solid #10b981 !important; outline-offset: -2px;
-}
+.excel-cell { width: 100%; min-width: 90px; border: none !important; border-radius: 0 !important; background: transparent !important; padding: 8px !important; font-size: 12.5px !important; color: var(--text) !important; box-shadow: none !important; }
+.excel-cell:focus { background: #ecfdf5 !important; outline: 2px solid #10b981 !important; outline-offset: -2px; }
 [data-theme="dark"] .excel-cell:focus { background: #064e3b !important; }
 .excel-row-dirty td { background: #fef9c3 !important; }
 [data-theme="dark"] .excel-row-dirty td { background: rgba(234, 179, 8, 0.22) !important; }
 .excel-readonly { padding: 7px 9px; font-weight: 800; color: var(--primary); white-space: nowrap; font-size: 12px; }
 
 @media (max-width: 560px) {
-  .hub-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .hub-tile { padding: 13px 6px 11px; min-height: 110px; border-radius: 18px; }
-  .hub-ico-circle { width: 42px; height: 42px; font-size: 20px; }
-  .hub-tile .t-main { font-size: 11.8px; }
-  .hub-tile .t-sub { font-size: 9.8px; }
+  .hub-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
+  .hub-tile { padding: 15px 12px 14px; min-height: 118px; border-radius: 20px; }
+  .hub-ico-circle { width: 42px; height: 42px; font-size: 20px; border-radius: 14px; }
+  .hub-tile .t-main { font-size: 13px; }
+  .hub-tile .t-sub { font-size: 10.5px; }
+  .lang-btn { padding: 5px 8px; font-size: 11px; }
 }
 `;
 
@@ -1083,6 +1330,8 @@ const CLIENT_JS = `
 (function(){
   const t = localStorage.getItem('sm_theme') || 'light';
   document.documentElement.setAttribute('data-theme', t);
+  const bg = localStorage.getItem('sm_bg') || 'aurora';
+  document.documentElement.setAttribute('data-bg', bg);
   const btn = document.getElementById('themeToggle');
   if(btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
 })();
@@ -1093,6 +1342,73 @@ function toggleTheme(){
   const btn = document.getElementById('themeToggle');
   if(btn) btn.textContent = cur === 'dark' ? '☀️' : '🌙';
 }
+const BG_THEMES = ['aurora', 'emerald', 'ocean', 'sunset'];
+function cycleBgTheme(){
+  const cur = localStorage.getItem('sm_bg') || 'aurora';
+  const next = BG_THEMES[(BG_THEMES.indexOf(cur) + 1) % BG_THEMES.length];
+  document.documentElement.setAttribute('data-bg', next);
+  localStorage.setItem('sm_bg', next);
+}
+
+(function(){
+  const lang = document.documentElement.lang || 'en';
+  if (lang === 'en') return;
+  const D = {
+    am: {
+      'Members': 'አባላት', 'Member No': 'የአባልነት ቁጥር', 'Full Name': 'ሙሉ ስም', 'Sex': 'ጾታ',
+      'Student ID': 'የተማሪ ID', 'Campus': 'ካምፓስ', 'College': 'ኮሌጅ', 'Department': 'ትምህርት ክፍል',
+      'Year': 'ዓመት', 'Block': 'ብሎክ', 'Room': 'ክፍል', 'Zone / Woreda': 'ዞን / ወረዳ', 'Phone': 'ስልክ',
+      'Telegram': 'ቴሌግራም', 'Email': 'ኢሜይል', 'Status': 'ሁኔታ', 'Row Actions': 'ተግባራት',
+      'Actions': 'ተግባራት', 'Action': 'ተግባር', 'Delete': 'ሰርዝ', 'Edit': 'አስተካክል', 'Cancel': 'ተወው',
+      'Save': 'አስቀምጥ', 'Publish': 'አትም / ልቀቅ', 'Create': 'ፍጠር', 'Record': 'መዝግብ', 'Generate': 'አዘጋጅ',
+      'Approve': 'አጽድቅ', 'Reject': 'ውድቅ አድርግ', 'Back': 'ተመለስ', 'Reply': 'መልስ ስጥ',
+      'Subject': 'ርዕስ', 'Message': 'መልዕክት', 'Title': 'ርዕስ', 'Date': 'ቀን', 'Amount (ETB)': 'መጠን (ብር)',
+      'Type': 'ዓይነት', 'Note': 'ማስታወሻ', 'Period (YYYY-MM)': 'ወር (ዓ.ም-ወር)', 'Start Balance': 'መነሻ ቀሪ ሂሳብ',
+      'Income': 'ገቢ', 'Expense': 'ወጪ', 'Payment Approvals': 'የክፍያ ማረጋገጫ', 'Record Transaction': 'ገቢ/ወጪ መዝግብ',
+      'Generate Report': 'ሪፖርት አዘጋጅ', 'Create Staff': 'አዲስ ሰራተኛ ፍጠር', 'Submit Anonymous Feedback': 'ሚስጥራዊ አስተያየት ላክ',
+      'Submit Contribution Payment': 'የመዋጮ ክፍያ ላክ', 'My Payment History': 'የክፍያ ታሪኬ',
+      'Post Lost or Found Item': 'የጠፋ ወይም የተገኘ ዕቃ ልጠፍ', 'Scan Attendance Code': 'የስብሰባ ኮድ ያስገቡ',
+      'Active Attendance Sessions': 'ንቁ የስብሰባ ቅኝቶች', 'Register as Graduated Alumni': 'እንደ ምሩቅ ይመዝገቡ',
+      'Graduated Alumni Directory': 'የምሩቃን ዝርዝር', 'Send Request': 'ጥያቄ ላክ', 'Your Inquiries': 'ጥያቄዎችዎ',
+      'Update Profile': 'መረጃ አዘምን', 'Change Password': 'የይለፍ ቃል ቀይር', 'Update Password': 'የይለፍ ቃል አዘምን',
+      'Database Backup': 'የዳታቤዝ ባክአፕ', 'Download Backup': 'ባክአፕ አውርድ',
+      'Send Targeted Broadcast Alert': 'ፈጣን መልዕክት ላክ', 'Broadcast History': 'የተላኩ መልዕክቶች',
+      'Create Attendance Session': 'የስብሰባ ቅኝት ፍጠር', 'Active Sessions': 'ንቁ ስብሰባዎች',
+      'Issue Certificate': 'ሰርተፍኬት ስጥ', 'Record Meeting': 'ስብሰባ መዝግብ'
+    },
+    om: {
+      'Members': 'Miseensota', 'Member No': 'Lakk. Miseensaa', 'Full Name': 'Maqaa Guutuu', 'Sex': 'Saala',
+      'Student ID': 'ID Barataa', 'Campus': 'Kaampasii', 'College': 'Koolleejjii', 'Department': 'Muummee',
+      'Year': 'Waggaa', 'Block': 'Bilookii', 'Room': 'Kutaa', 'Zone / Woreda': 'Godina / Aanaa', 'Phone': 'Bilbila',
+      'Telegram': 'Telegram', 'Email': 'Imeelii', 'Status': 'Haala', 'Row Actions': 'Gochaalee',
+      'Actions': 'Gochaalee', 'Action': 'Gocha', 'Delete': 'Haqi', 'Edit': 'Gulaali', 'Cancel': 'Dhiisi',
+      'Save': 'Olkaa\'i', 'Publish': 'Maxxansi', 'Create': 'Uumi', 'Record': 'Galmeessi', 'Generate': 'Qopheessi',
+      'Approve': 'Mirkaneessi', 'Reject': 'Kuffisi', 'Back': 'Deebi\'i', 'Reply': 'Deebii Kenni',
+      'Subject': 'Mata Duree', 'Message': 'Ergaa', 'Title': 'Mata Duree', 'Date': 'Guyyaa', 'Amount (ETB)': 'Hamma (ETB)',
+      'Type': 'Gosa', 'Note': 'Yaadannoo', 'Period (YYYY-MM)': 'Yeroo (YYYY-MM)', 'Start Balance': 'Hafaa Jalqabaa',
+      'Income': 'Galii', 'Expense': 'Baasii', 'Payment Approvals': 'Mirkaneessa Kaffaltii', 'Record Transaction': 'Galii/Baasii Galmeessi',
+      'Generate Report': 'Gabaasa Qopheessi', 'Create Staff': 'Hojjetaa Haaraa Uumi', 'Submit Anonymous Feedback': 'Yaada Iccitii Ergi',
+      'Submit Contribution Payment': 'Kaffaltii Buusii Ergi', 'My Payment History': 'Seenaa Kaffaltii Koo',
+      'Post Lost or Found Item': 'Meeshaa Bade ykn Argame Maxxansi', 'Scan Attendance Code': 'Koodii Walgahii Galchi',
+      'Active Attendance Sessions': 'Walgahiiwwan Banaa', 'Register as Graduated Alumni': 'Akka Eebbifamaatti Galmaa\'i',
+      'Graduated Alumni Directory': 'Tarree Eebbifamtootaa', 'Send Request': 'Gaaffii Ergi', 'Your Inquiries': 'Gaaffiiwwan Kee',
+      'Update Profile': 'Odeeffannoo Haaromsi', 'Change Password': 'Jecha Darbii Jijjiiri', 'Update Password': 'Jecha Darbii Haaromsi',
+      'Database Backup': 'Kuusaa Daataa (Backup)', 'Download Backup': 'Backup Buufadhu',
+      'Send Targeted Broadcast Alert': 'Ergaa Ariifataa Ergi', 'Broadcast History': 'Seenaa Ergaawwanii',
+      'Create Attendance Session': 'Hirmaannaa Walgahii Uumi', 'Active Sessions': 'Walgahiiwwan Banaa',
+      'Issue Certificate': 'Waraqaa Ragaa Kenni', 'Record Meeting': 'Walgahii Galmeessi'
+    }
+  };
+  const map = D[lang];
+  if (!map) return;
+  document.querySelectorAll('th, h3, h4, label, button, a.btn').forEach(el => {
+    if (el.children.length === 0) {
+      const txt = (el.textContent || '').trim();
+      if (map[txt]) el.textContent = map[txt];
+    }
+  });
+})();
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 document.addEventListener('change', async function(e){
   const input = e.target;
@@ -1114,57 +1430,58 @@ document.addEventListener('change', async function(e){
 </script>
 `;
 
+function langSwitcherHtml(l) {
+  return `
+    <div class="lang-box" aria-label="Language Selector">
+      <a class="lang-btn ${l === 'en' ? 'active' : ''}" href="/lang/en">English</a>
+      <a class="lang-btn ${l === 'am' ? 'active' : ''}" href="/lang/am">አማርኛ</a>
+      <a class="lang-btn ${l === 'om' ? 'active' : ''}" href="/lang/om">Afaan Oromoo</a>
+    </div>
+  `;
+}
+
 function page(req, title, body, opts = {}) {
   req = req || {};
   const sess = req.session || {};
-  const l = (['en', 'am', 'om'].includes(sess.lang) ? sess.lang : 'om');
+  const l = (['en', 'am', 'om'].includes(sess.lang) ? sess.lang : 'en');
   const isMember = !!sess.mid;
   const isStaff = !!sess.sr;
   const ethToday = toEthiopianDate(new Date(), l);
   const showPollsNav = opts.electionOn !== false;
 
-  const langSwitcher = `
-    <div class="lang-box">
-      <a class="lang-btn ${l === 'om' ? 'active' : ''}" href="/lang/om">OM</a>
-      <a class="lang-btn ${l === 'am' ? 'active' : ''}" href="/lang/am">አማ</a>
-      <a class="lang-btn ${l === 'en' ? 'active' : ''}" href="/lang/en">EN</a>
-    </div>
-    <button id="themeToggle" class="theme-btn" onclick="toggleTheme()" title="Switch Theme">🌙</button>
-  `;
-
   let extNav = '';
-  if (isMember) extNav = `<div class="ext-nav"><a class="ext-btn" href="/student-dashboard">🏠 Hub</a><a class="ext-btn login-btn" href="/logout">${h(tr(req, 'logout'))}</a></div>`;
-  else if (isStaff) extNav = `<div class="ext-nav"><a class="ext-btn" href="/admin">⚙️ Admin</a><a class="ext-btn login-btn" href="/logout">${h(tr(req, 'logout'))}</a></div>`;
+  if (isMember) extNav = `<div class="ext-nav"><a class="ext-btn" href="/student-dashboard">🏠 ${h(tr(req, 'hub'))}</a><a class="ext-btn login-btn" href="/logout">${h(tr(req, 'logout'))}</a></div>`;
+  else if (isStaff) extNav = `<div class="ext-nav"><a class="ext-btn" href="/admin">🛡️ ${h(tr(req, 'admin'))}</a><a class="ext-btn login-btn" href="/logout">${h(tr(req, 'logout'))}</a></div>`;
   else extNav = `<div class="ext-nav"><a class="ext-btn" href="/about">${h(tr(req, 'about'))}</a><a class="ext-btn login-btn" href="/login">${h(tr(req, 'login'))}</a></div>`;
 
   const qry = req.query || {};
   const rpath = String(req.path || '');
   let toast = '';
-  if (qry.ok) toast = `<div class="toast">✅ Action completed successfully!</div>`;
-  else if (qry.saved) toast = `<div class="toast">💾 Saved successfully!</div>`;
-  else if (qry.rsvp) toast = `<div class="toast">🎉 RSVP confirmed!</div>`;
-  else if (qry.voted) toast = `<div class="toast">🗳️ Your vote has been recorded!</div>`;
+  if (qry.ok) toast = `<div class="toast">✅ ${h(tr(req, 'toast_ok'))}</div>`;
+  else if (qry.saved) toast = `<div class="toast">💾 ${h(tr(req, 'toast_saved'))}</div>`;
+  else if (qry.rsvp) toast = `<div class="toast">🎉 ${h(tr(req, 'toast_rsvp'))}</div>`;
+  else if (qry.voted) toast = `<div class="toast">🗳️ ${h(tr(req, 'toast_voted'))}</div>`;
 
-  // Floating Dark Pill Bottom Nav (Matching Reference Screenshot)
+  // Floating Glass Bottom Dock (100% Pure Selected Language)
   let floatingNav = '';
   if (isMember) {
     floatingNav = `
       <div class="floating-nav-wrap"><nav class="floating-nav">
-        <a href="/student-dashboard" class="${rpath === '/student-dashboard' ? 'active' : ''}"><span class="ico">🏠</span>Home</a>
-        <a href="/portal/announcements" class="${rpath.includes('announcements') ? 'active' : ''}"><span class="ico">📢</span>News</a>
-        ${showPollsNav ? `<a href="/portal/polls" class="${rpath.includes('polls') ? 'active' : ''}"><span class="ico">🗳️</span>Polls</a>` : `<a href="/portal/leadership" class="${rpath.includes('leadership') ? 'active' : ''}"><span class="ico">👥</span>Leaders</a>`}
-        <a href="/portal/events" class="${rpath.includes('events') ? 'active' : ''}"><span class="ico">📅</span>Events</a>
-        <a href="/portal/profile" class="${rpath.includes('profile') ? 'active' : ''}"><span class="ico">🪪</span>My Profile</a>
+        <a href="/student-dashboard" class="${rpath === '/student-dashboard' ? 'active' : ''}"><span class="ico">🏠</span>${h(tr(req, 'nav_home'))}</a>
+        <a href="/portal/announcements" class="${rpath.includes('announcements') ? 'active' : ''}"><span class="ico">📢</span>${h(tr(req, 'nav_news'))}</a>
+        ${showPollsNav ? `<a href="/portal/polls" class="${rpath.includes('polls') ? 'active' : ''}"><span class="ico">🗳️</span>${h(tr(req, 'nav_polls'))}</a>` : `<a href="/portal/leadership" class="${rpath.includes('leadership') ? 'active' : ''}"><span class="ico">👥</span>${h(tr(req, 'nav_leaders'))}</a>`}
+        <a href="/portal/events" class="${rpath.includes('events') ? 'active' : ''}"><span class="ico">📅</span>${h(tr(req, 'nav_events'))}</a>
+        <a href="/portal/profile" class="${rpath.includes('profile') ? 'active' : ''}"><span class="ico">🪪</span>${h(tr(req, 'nav_profile'))}</a>
       </nav></div>
     `;
   } else if (isStaff) {
     floatingNav = `
       <div class="floating-nav-wrap"><nav class="floating-nav">
-        <a href="/admin" class="${rpath === '/admin' ? 'active' : ''}"><span class="ico">📊</span>Home</a>
-        <a href="/admin/members" class="${rpath.includes('/admin/members') ? 'active' : ''}"><span class="ico">👥</span>Members</a>
-        <a href="/admin/content/announcement" class="${rpath.includes('/admin/content') ? 'active' : ''}"><span class="ico">📢</span>Posts</a>
-        <a href="/admin/polls" class="${rpath.includes('/admin/polls') ? 'active' : ''}"><span class="ico">🗳️</span>Polls</a>
-        <a href="/admin/finance" class="${rpath.includes('/admin/finance') ? 'active' : ''}"><span class="ico">💰</span>Finance</a>
+        <a href="/admin" class="${rpath === '/admin' ? 'active' : ''}"><span class="ico">📊</span>${h(tr(req, 'nav_home'))}</a>
+        <a href="/admin/members" class="${rpath.includes('/admin/members') ? 'active' : ''}"><span class="ico">👥</span>${h(tr(req, 'nav_members'))}</a>
+        <a href="/admin/content/announcement" class="${rpath.includes('/admin/content') ? 'active' : ''}"><span class="ico">📢</span>${h(tr(req, 'nav_posts'))}</a>
+        <a href="/admin/polls" class="${rpath.includes('/admin/polls') ? 'active' : ''}"><span class="ico">🗳️</span>${h(tr(req, 'nav_polls'))}</a>
+        <a href="/admin/finance" class="${rpath.includes('/admin/finance') ? 'active' : ''}"><span class="ico">💰</span>${h(tr(req, 'nav_finance'))}</a>
       </nav></div>
     `;
   }
@@ -1174,11 +1491,12 @@ function page(req, title, body, opts = {}) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#7c3aed">
+  <meta name="theme-color" content="#4f46e5">
   <link rel="manifest" href="/manifest.json">
   <title>${h(title)} · ${h(tr(req, 'site'))}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700;800&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>${CSS}</style>
 </head>
 <body class="${opts.authBg ? 'auth-bg' : ''}">
@@ -1186,7 +1504,15 @@ ${toast}
 ${opts.hideHeader ? '' : `
 <header>
   <div class="in">
-    <div class="header-top">
+    <!-- Top-Left 3-Language Bar + Right Theme/Style Controls -->
+    <div class="header-lang-row">
+      ${langSwitcherHtml(l)}
+      <div class="header-tools">
+        <button class="theme-btn" onclick="cycleBgTheme()" title="${h(tr(req, 'theme_bg'))}">🎨</button>
+        <button id="themeToggle" class="theme-btn" onclick="toggleTheme()" title="Dark / Light">🌙</button>
+      </div>
+    </div>
+    <div class="header-main">
       <a href="/" class="logo-area" style="text-decoration:none">
         <div class="logo-icon"><div class="logo-icon-inner">🌳</div></div>
         <div class="logo-text">
@@ -1194,7 +1520,7 @@ ${opts.hideHeader ? '' : `
           <p>${h(tr(req, 'uni'))} · 📅 ${h(ethToday)}</p>
         </div>
       </a>
-      <div class="nav-group">${langSwitcher}${extNav}</div>
+      ${extNav}
     </div>
   </div>
 </header>`}
@@ -1217,32 +1543,32 @@ ${CLIENT_JS}
 </html>`;
 }
 
-// Clean Sub-page Top Bar (No Pill Menu - Navigation uses the 3D Hub Grid only)
-function portalMenu(activePath, electionOn = true) {
+// Localized Sub-page Top Navigation Bar (100% Pure Selected Language)
+function portalMenu(req, activePath, electionOn = true) {
   const items = [
-    { p: '/student-dashboard', i: '🏠', t: 'Hub' },
-    { p: '/portal/announcements', i: '📢', t: 'News' },
-    { p: '/portal/payments', i: '💳', t: 'Payments' },
-    { p: '/portal/lost-found', i: '🔍', t: 'Lost & Found' },
-    { p: '/portal/freshman-guide', i: '🎓', t: 'Freshman' },
-    { p: '/portal/attendance', i: '📱', t: 'Attendance' },
-    { p: '/portal/alumni', i: '🌟', t: 'Alumni' },
-    { p: '/portal/suggestions', i: '📮', t: 'Suggestions' },
-    { p: '/portal/leadership', i: '👥', t: 'Leadership' },
-    ...(electionOn ? [{ p: '/portal/polls', i: '🗳️', t: 'Polls' }] : []),
-    { p: '/portal/certificates', i: '🏅', t: 'Certificates' },
-    { p: '/portal/forum', i: '💡', t: 'Forum' }
+    { p: '/student-dashboard', i: '🏠', t: tr(req, 'hub') },
+    { p: '/portal/announcements', i: '📢', t: tr(req, 't_ann') },
+    { p: '/portal/payments', i: '💳', t: tr(req, 't_pay') },
+    { p: '/portal/lost-found', i: '🔍', t: tr(req, 't_lf') },
+    { p: '/portal/freshman-guide', i: '🎓', t: tr(req, 't_fresh') },
+    { p: '/portal/attendance', i: '📱', t: tr(req, 't_att') },
+    { p: '/portal/alumni', i: '🌟', t: tr(req, 't_alum') },
+    { p: '/portal/suggestions', i: '📮', t: tr(req, 't_sugg') },
+    { p: '/portal/leadership', i: '👥', t: tr(req, 't_lead') },
+    ...(electionOn ? [{ p: '/portal/polls', i: '🗳️', t: tr(req, 't_poll') }] : []),
+    { p: '/portal/certificates', i: '🏅', t: tr(req, 't_cert') },
+    { p: '/portal/forum', i: '💡', t: tr(req, 't_forum') }
   ];
   return `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-      <a href="/student-dashboard" class="btn secondary" style="padding:7px 14px; font-size:12.5px;">← Back to Hub · ወደ ዋናው ሜኑ</a>
+      <a href="/student-dashboard" class="btn secondary" style="padding:8px 14px; font-size:12.5px;">← ${h(tr(req, 'back_to_hub'))}</a>
       <form class="search-bar" method="GET" action="/portal/search" style="margin:0; flex:1; min-width:200px;">
-        <input name="q" placeholder="🔍 Search portal..." required>
-        <button class="btn" style="padding:5px 12px; font-size:12px;">Search</button>
+        <input name="q" placeholder="🔍 ${h(tr(req, 'search_ph'))}" required>
+        <button class="btn" style="padding:6px 14px; font-size:12px;">${h(tr(req, 'search_btn'))}</button>
       </form>
     </div>
-    <div class="portal-menu" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:14px; background:var(--surface); padding:8px; border-radius:18px; border:2px dashed var(--card-dash);">
-      ${items.map(x => `<a href="${x.p}" class="portal-btn${activePath === x.p ? ' active' : ''}" style="padding:6px 11px; font-size:11.5px; border-radius:999px; background:var(--surface-soft); color:var(--text-2); border:1px solid var(--border); display:inline-flex; align-items:center; gap:4px; ${activePath === x.p ? 'background:linear-gradient(90deg, #7c3aed, #ec4899); color:#fff; border-color:transparent;' : ''}">${x.i} ${x.t}</a>`).join('')}
+    <div class="portal-menu" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; background:var(--surface); padding:9px; border-radius:18px; border:1.5px solid var(--glass-border); box-shadow:var(--shadow);">
+      ${items.map(x => `<a href="${x.p}" style="padding:6px 12px; font-size:11.5px; font-weight:750; border-radius:12px; background:var(--surface-soft); color:var(--text-2); border:1px solid var(--border); display:inline-flex; align-items:center; gap:5px; ${activePath === x.p ? 'background:linear-gradient(135deg, #4f46e5, #ec4899); color:#fff; border-color:transparent; box-shadow:0 4px 12px rgba(79,70,229,0.3);' : ''}">${x.i} ${h(x.t)}</a>`).join('')}
     </div>
   `;
 }
@@ -1322,31 +1648,33 @@ const ROLE_LABELS = {
   member: 'MEMBER'
 };
 function staffRoleBanner(req) {
-  const sr = req.session.sr || 'member';
-  const label = ROLE_LABELS[sr] || sr.replace(/_/g, ' ').toUpperCase();
-  const cmp = req.session.campus ? campusName(req, req.session.campus) : 'Central Executive · All Campuses';
+  const sr = (req && req.session && req.session.sr) || 'member';
+  const l = L(req);
+  const roleMap = (T[l] && T[l].roles) || T.en.roles;
+  const label = roleMap[sr] || sr.replace(/_/g, ' ').toUpperCase();
+  const cmp = (req && req.session && req.session.campus) ? campusName(req, req.session.campus) : tr(req, 'all_campuses');
   const themes = {
-    central_admin: 'linear-gradient(125deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%)',
-    president: 'linear-gradient(125deg, #b45309 0%, #d97706 45%, #f59e0b 100%)',
-    vice_president: 'linear-gradient(125deg, #6d28d9 0%, #9333ea 55%, #c026d3 100%)',
-    finance_secretary: 'linear-gradient(125deg, #047857 0%, #059669 50%, #10b981 100%)',
-    campus_rep: 'linear-gradient(125deg, #1d4ed8 0%, #2563eb 50%, #0ea5e9 100%)',
-    committee_member: 'linear-gradient(125deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%)'
+    central_admin: 'linear-gradient(130deg, #1e3a8a 0%, #4f46e5 50%, #9333ea 100%)',
+    president: 'linear-gradient(130deg, #92400e 0%, #d97706 48%, #f59e0b 100%)',
+    vice_president: 'linear-gradient(130deg, #5b21b6 0%, #7c3aed 55%, #db2777 100%)',
+    finance_secretary: 'linear-gradient(130deg, #065f46 0%, #059669 52%, #0d9488 100%)',
+    campus_rep: 'linear-gradient(130deg, #075985 0%, #0284c7 52%, #2563eb 100%)',
+    committee_member: 'linear-gradient(130deg, #115e59 0%, #0d9488 52%, #059669 100%)'
   };
-  const bg = themes[sr] || 'linear-gradient(125deg, #5b21b6 0%, #7c3aed 55%, #db2777 100%)';
+  const bg = themes[sr] || 'linear-gradient(130deg, #312e81 0%, #4f46e5 55%, #ec4899 100%)';
   const ico = sr === 'president' ? '👑' : (sr === 'central_admin' ? '🛡️' : (sr === 'committee_member' ? '👥' : '🎖️'));
   return `
-    <div style="background:${bg}; color:#fff; border-radius:26px; padding:22px 20px; margin-bottom:16px; border:3px solid rgba(254,240,138,0.85); box-shadow:0 16px 34px rgba(76,29,149,0.35); position:relative; overflow:hidden;">
+    <div style="background:${bg}; color:#fff; border-radius:26px; padding:22px 20px; margin-bottom:16px; border:1.5px solid rgba(255,255,255,0.38); box-shadow:0 20px 42px -12px rgba(15,23,42,0.42); position:relative; overflow:hidden;">
       <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
         <div style="display:flex; align-items:center; gap:14px;">
-          <div style="width:62px; height:62px; border-radius:20px; background:rgba(255,255,255,0.2); backdrop-filter:blur(8px); border:2px solid rgba(255,255,255,0.5); display:grid; place-items:center; font-size:32px; flex-shrink:0;">${ico}</div>
+          <div style="width:60px; height:60px; border-radius:18px; background:rgba(255,255,255,0.18); backdrop-filter:blur(10px); border:1.5px solid rgba(255,255,255,0.45); display:grid; place-items:center; font-size:30px; flex-shrink:0;">${ico}</div>
           <div>
-            <div style="font-size:11px; font-weight:800; letter-spacing:1.4px; opacity:0.9; text-transform:uppercase;">OFFICIAL PORTAL ROLE · የኃላፊነት ድርሻ</div>
-            <div style="font-size:1.65rem; font-weight:900; letter-spacing:0.6px; line-height:1.15; text-shadow:0 2px 6px rgba(0,0,0,0.22); margin:3px 0;">${h(label)}</div>
-            <div style="font-size:13px; font-weight:650; opacity:0.95;">👤 ${h(req.session.sname || 'Officer')} · 📍 ${h(cmp)}</div>
+            <div style="font-size:10.5px; font-weight:800; letter-spacing:1.3px; opacity:0.88; text-transform:uppercase;">${h(tr(req, 'role_badge_lbl'))}</div>
+            <div style="font-family:var(--font-display); font-size:1.55rem; font-weight:900; line-height:1.15; margin:3px 0;">${h(label)}</div>
+            <div style="font-size:13px; font-weight:650; opacity:0.94;">👤 ${h((req.session && req.session.sname) || label)} · 📍 ${h(cmp)}</div>
           </div>
         </div>
-        <span style="background:rgba(255,255,255,0.22); border:1.5px solid rgba(255,255,255,0.55); padding:6px 14px; border-radius:999px; font-size:11.5px; font-weight:800;">📅 ${h(toEthiopianDate(new Date(), L(req)))}</span>
+        <span style="background:rgba(255,255,255,0.20); border:1px solid rgba(255,255,255,0.42); padding:6px 14px; border-radius:999px; font-size:11.5px; font-weight:800;">📅 ${h(toEthiopianDate(new Date(), l))}</span>
       </div>
     </div>
   `;
@@ -1463,40 +1791,48 @@ app.get('/lang/:l', (req, res) => {
 
 // ---------- UNIFIED ALLS-STYLE LOGIN ----------
 function renderAllsLogin(req) {
+  const l = L(req);
   let err = '';
-  if (req.query.e === 'db') {
-    err = `<div class="err">⚠️ Cloud PostgreSQL database is offline right now, so older accounts are temporarily unreachable. Please register a new student account below or reconnect <code>DATABASE_URL</code> in Render.</div>`;
-  } else if (req.query.e) {
-    err = `<div class="err">Invalid ID / Username or Password. Please check your Role, ID, and Password and try again.</div>`;
-  }
+  if (req.query.e === 'db') err = `<div class="err">⚠️ ${h(tr(req, 'err_db_login'))}</div>`;
+  else if (req.query.e) err = `<div class="err">${h(tr(req, 'err_login'))}</div>`;
+
   return page(req, tr(req, 'login'), `
     <div class="alls-login-wrap">
+      <!-- Top-Left 3-Language Switcher right above the Login Card -->
+      <div class="login-top-lang">
+        ${langSwitcherHtml(l)}
+        <div class="header-tools">
+          <button class="theme-btn" onclick="cycleBgTheme()" title="${h(tr(req, 'theme_bg'))}">🎨</button>
+          <button id="themeToggle" class="theme-btn" onclick="toggleTheme()">🌙</button>
+        </div>
+      </div>
+
       <div class="alls-card">
         <div class="alls-top-bar"></div>
         <div class="alls-logo-ring"><div class="alls-logo-core">🌳</div></div>
         <h2 class="alls-title">${h(tr(req, 'site'))}</h2>
-        <div style="text-align:center;"><span class="alls-pill">✦ Official Digital Portal</span></div>
+        <div style="text-align:center;"><span class="alls-pill">✦ ${h(tr(req, 'portal_pill'))}</span></div>
         ${err}
         <form method="POST" action="/login">
           <input type="hidden" name="login_role" id="loginRoleInput" value="student">
-          <span class="alls-label">CHOOSE YOUR ROLE</span>
+          <span class="alls-label">${h(tr(req, 'choose_role'))}</span>
           <div class="alls-role-grid">
-            <div class="alls-role-card active" onclick="pickRole(this,'student')"><span class="r-check">✓</span><span class="r-ico">🎓</span><span class="r-txt">Student</span></div>
-            <div class="alls-role-card" onclick="pickRole(this,'campus_rep')"><span class="r-check">✓</span><span class="r-ico">🏛️</span><span class="r-txt">Campus Rep</span></div>
-            <div class="alls-role-card" onclick="pickRole(this,'committee')"><span class="r-check">✓</span><span class="r-ico">👥</span><span class="r-txt">Committee</span></div>
-            <div class="alls-role-card" onclick="pickRole(this,'admin')"><span class="r-check">✓</span><span class="r-ico">🛡️</span><span class="r-txt">Admin</span></div>
+            <div class="alls-role-card active" onclick="pickRole(this,'student')"><span class="r-check">✓</span><span class="r-ico">🎓</span><span class="r-txt">${h(tr(req, 'role_student'))}</span></div>
+            <div class="alls-role-card" onclick="pickRole(this,'campus_rep')"><span class="r-check">✓</span><span class="r-ico">🏛️</span><span class="r-txt">${h(tr(req, 'role_campus_rep'))}</span></div>
+            <div class="alls-role-card" onclick="pickRole(this,'committee')"><span class="r-check">✓</span><span class="r-ico">👥</span><span class="r-txt">${h(tr(req, 'role_committee'))}</span></div>
+            <div class="alls-role-card" onclick="pickRole(this,'admin')"><span class="r-check">✓</span><span class="r-ico">🛡️</span><span class="r-txt">${h(tr(req, 'role_admin'))}</span></div>
           </div>
-          <span class="alls-label">ID / USERNAME</span>
-          <div class="input-ico-wrap"><span class="ico">🪪</span><input name="u" id="loginUserInput" required placeholder="SM-ROB-2026-0001 or Student ID" autocomplete="username"></div>
-          <span class="alls-label">PASSWORD / PIN</span>
-          <div class="input-ico-wrap"><span class="ico">🔒</span><input name="p" type="password" required placeholder="Enter password" autocomplete="current-password"></div>
-          <button type="submit" class="btn-alls-primary">Sign In to Portal</button>
+          <span class="alls-label">${h(tr(req, 'id_or_user'))}</span>
+          <div class="input-ico-wrap"><span class="ico">🪪</span><input name="u" id="loginUserInput" required placeholder="${h(tr(req, 'ph_student_id'))}" autocomplete="username"></div>
+          <span class="alls-label">${h(tr(req, 'pass_or_pin'))}</span>
+          <div class="input-ico-wrap"><span class="ico">🔒</span><input name="p" type="password" required placeholder="${h(tr(req, 'ph_pass'))}" autocomplete="current-password"></div>
+          <button type="submit" class="btn-alls-primary">${h(tr(req, 'sign_in_btn'))}</button>
         </form>
-        <a href="/sikkoo-mandoo-register" class="btn-alls-green">📝 New Student Registration</a>
-        <a href="/forgot-password" class="btn-alls-forgot">🔑 Forgot Password?</a>
-        <div style="display:flex; justify-content:center; gap:14px; margin-top:16px; font-size:12px; font-weight:700;">
-          <a href="/about">🏛️ About</a><a href="/campuses">📍 Campuses</a>
-          <a href="/lang/om">OM</a><a href="/lang/am">አማ</a><a href="/lang/en">EN</a>
+        <a href="/sikkoo-mandoo-register" class="btn-alls-green">📝 ${h(tr(req, 'new_student_reg'))}</a>
+        <a href="/forgot-password" class="btn-alls-forgot">🔑 ${h(tr(req, 'forgot_pass'))}</a>
+        <div style="display:flex; justify-content:center; gap:16px; margin-top:16px; font-size:12.5px; font-weight:750;">
+          <a href="/about">🏛️ ${h(tr(req, 'about'))}</a>
+          <a href="/campuses">📍 ${h(tr(req, 'campuses'))}</a>
         </div>
       </div>
     </div>
@@ -1505,7 +1841,7 @@ function renderAllsLogin(req) {
         document.querySelectorAll('.alls-role-card').forEach(c => c.classList.remove('active'));
         el.classList.add('active');
         document.getElementById('loginRoleInput').value = role;
-        document.getElementById('loginUserInput').placeholder = role === 'student' ? 'SM-ROB-2026-0001 or Student ID' : 'Staff / Admin Username';
+        document.getElementById('loginUserInput').placeholder = role === 'student' ? ${JSON.stringify(tr(req, 'ph_student_id'))} : ${JSON.stringify(tr(req, 'ph_staff_user'))};
       }
     </script>
   `, { authBg: true, hideHeader: true, hideFooter: true });
@@ -1708,35 +2044,35 @@ app.get('/student-dashboard', needMember, async (req, res) => {
   </svg>`;
 
   const tiles = [
-    { href: '/portal/announcements', cls: 'purple', ico: '📢', t: 'Announcements', sub: 'ማስታወቂያ', n: annCnt.c },
-    { href: '/portal/payments', cls: 'green', ico: '💳', t: 'Pay & Receipt', sub: 'መዋጮ ክፍያ', n: 0 },
-    { href: '/portal/lost-found', cls: 'orange', ico: '🔍', t: 'Lost & Found', sub: 'የጠፉ ዕቃዎች', n: 0 },
-    { href: '/portal/freshman-guide', cls: 'sky', ico: '🎓', t: 'Freshman Guide', sub: 'አዲስ ገቢዎች', n: 0 },
-    { href: '/portal/attendance', cls: 'pink', ico: '📱', t: 'QR Attendance', sub: 'ስብሰባ ቅኝት', n: 0 },
-    { href: '/portal/alumni', cls: 'indigo', ico: '🌟', t: 'Alumni Network', sub: 'ምሩቃን መረብ', n: 0 },
-    { href: '/portal/suggestions', cls: 'teal', ico: '📮', t: 'Suggestion Box', sub: 'ምስጢር ሳጥን', n: 0 },
-    { href: '/portal/leadership', cls: 'yellow', ico: '👥', t: 'Leadership', sub: 'አመራሮች', n: 0 },
-    { href: '/portal/events', cls: 'orange', ico: '📅', t: 'Events', sub: 'ፕሮግራሞች', n: evCnt.c },
-    ...(electionActive ? [{ href: '/portal/polls', cls: 'pink', ico: '🗳️', t: 'Polls & Vote', sub: 'ምርጫ / ድምጽ', n: pollCnt.c }] : []),
-    { href: '/portal/certificates', cls: 'green', ico: '🏅', t: 'Certificates', sub: 'ሰርተፍኬት', n: certCnt.c },
-    { href: '/portal/forum', cls: 'blue', ico: '💡', t: 'Q&A Forum', sub: 'መወያያ', n: forumCnt.c }
+    { href: '/portal/announcements', cls: 'purple', ico: '📢', t: tr(req, 't_ann'), sub: tr(req, 's_ann'), n: annCnt.c },
+    { href: '/portal/payments', cls: 'green', ico: '💳', t: tr(req, 't_pay'), sub: tr(req, 's_pay'), n: 0 },
+    { href: '/portal/lost-found', cls: 'orange', ico: '🔍', t: tr(req, 't_lf'), sub: tr(req, 's_lf'), n: 0 },
+    { href: '/portal/freshman-guide', cls: 'sky', ico: '🎓', t: tr(req, 't_fresh'), sub: tr(req, 's_fresh'), n: 0 },
+    { href: '/portal/attendance', cls: 'pink', ico: '📱', t: tr(req, 't_att'), sub: tr(req, 's_att'), n: 0 },
+    { href: '/portal/alumni', cls: 'indigo', ico: '🌟', t: tr(req, 't_alum'), sub: tr(req, 's_alum'), n: 0 },
+    { href: '/portal/suggestions', cls: 'teal', ico: '📮', t: tr(req, 't_sugg'), sub: tr(req, 's_sugg'), n: 0 },
+    { href: '/portal/leadership', cls: 'yellow', ico: '👥', t: tr(req, 't_lead'), sub: tr(req, 's_lead'), n: 0 },
+    { href: '/portal/events', cls: 'orange', ico: '📅', t: tr(req, 't_ev'), sub: tr(req, 's_ev'), n: evCnt.c },
+    ...(electionActive ? [{ href: '/portal/polls', cls: 'pink', ico: '🗳️', t: tr(req, 't_poll'), sub: tr(req, 's_poll'), n: pollCnt.c }] : []),
+    { href: '/portal/certificates', cls: 'green', ico: '🏅', t: tr(req, 't_cert'), sub: tr(req, 's_cert'), n: certCnt.c },
+    { href: '/portal/forum', cls: 'blue', ico: '💡', t: tr(req, 't_forum'), sub: tr(req, 's_forum'), n: forumCnt.c }
   ];
 
   const html = `
-    <!-- 4a. Emergency Alert Banner -->
-    ${em ? `<a href="/portal/announcements" class="top-pill-banner emergency">🚨 EMERGENCY: ${h(postT(req, em, 'title'))} →</a>`
+    <!-- Emergency / Broadcast Banner -->
+    ${em ? `<a href="/portal/announcements" class="top-pill-banner emergency">🚨 ${h(postT(req, em, 'title'))} →</a>`
          : (myBcast ? `<div class="top-pill-banner">📢 ${h(myBcast.title)}: ${h(String(myBcast.message || '').slice(0, 90))}</div>`
-         : `<a href="/portal/announcements" class="top-pill-banner">🌳 ${h(tr(req, 'site'))} · Student Digital Hub</a>`)}
+         : `<a href="/portal/announcements" class="top-pill-banner">🌳 ${h(tr(req, 'site'))} · ${h(tr(req, 'portal_pill'))}</a>`)}
 
-    <!-- 1. Personal Welcome Hero Banner -->
+    <!-- Personal Welcome Hero Banner -->
     <div class="welcome-hero">
       <img class="welcome-avatar" src="${avatarSrc}" alt="">
       <div class="welcome-info">
-        <h2>ሰላም / Akkam, ${h(m.name.split(' ')[0])}! 👋</h2>
-        <p>${h(campusName(req, m.campus))} · ${h(m.department)} (Year ${h(m.year)})</p>
+        <h2>${h(tr(req, 'greeting'))}, ${h(m.name.split(' ')[0])}! 👋</h2>
+        <p>${h(campusName(req, m.campus))} · ${h(m.department)} (${h(tr(req, 'year'))} ${h(m.year)})</p>
         <div class="welcome-pills">
           <span class="w-pill">🪪 ${h(m.member_no)}</span>
-          <span class="w-pill">${m.status === 'official' ? '✅ Official Member' : '⏳ ' + h(m.status)}</span>
+          <span class="w-pill">${m.status === 'official' ? '✅ ' : '⏳ '}${h(tr(req, m.status))}</span>
           <span class="w-pill">📅 ${h(ethToday)}</span>
         </div>
       </div>
@@ -1744,44 +2080,46 @@ app.get('/student-dashboard', needMember, async (req, res) => {
 
     <!-- Search Bar -->
     <form class="search-bar" method="GET" action="/portal/search">
-      <input name="q" placeholder="🔍 Search announcements, events, education, forum..." required>
-      <button class="btn" style="padding:7px 16px;">Search</button>
+      <input name="q" placeholder="🔍 ${h(tr(req, 'search_ph'))}" required>
+      <button class="btn" style="padding:7px 16px;">${h(tr(req, 'search_btn'))}</button>
     </form>
 
-    <!-- 2. App-Style 3D Hub Card (Exact Match to Reference Screenshot!) -->
+    <!-- Modern Bento Student Portal Hub -->
     <div class="glass-card">
-      <div class="hub-header">🐾 🌳 <span>Student Portal Hub · የተማሪዎች ማዕከል</span></div>
+      <div class="hub-header"><span>🌳 ${h(tr(req, 'student_hub_title'))}</span></div>
       <div class="hub-grid">
         ${tiles.map(t => `
           <a href="${t.href}" class="hub-tile ${t.cls}">
             ${t.n > 0 ? `<span class="notif-badge">${t.n}</span>` : ''}
             <div class="hub-ico-circle">${t.ico}</div>
-            <div class="t-main">${t.t}</div>
-            <div class="t-sub">${t.sub}</div>
+            <div class="hub-tile-text">
+              <div class="t-main">${h(t.t)}</div>
+              <div class="t-sub">${h(t.sub)}</div>
+            </div>
           </a>
         `).join('')}
       </div>
 
-      <!-- 4b. Next Event Countdown Card -->
+      <!-- Next Event Card -->
       ${nextEv ? `
         <div class="event-highlight">
           <div>
-            <span class="badge pending" data-countdown="${h(nextEv.event_date || '')}">📅 ${h(nextEv.event_date || 'Upcoming')}</span>
+            <span class="badge pending" data-countdown="${h(nextEv.event_date || '')}">📅 ${h(nextEv.event_date || '')}</span>
             <h4 style="margin:6px 0 2px; font-size:1rem;">${h(postT(req, nextEv, 'title'))}</h4>
             <small style="color:var(--text-muted);">${h(postT(req, nextEv, 'body')).slice(0, 90)}...</small>
           </div>
           <form method="POST" action="/portal/events/${nextEv.id}/rsvp">
             <button class="btn ${joinedNextEv ? 'g' : ''}" style="padding:9px 16px; font-size:12.5px;">
-              ${joinedNextEv ? '✔ Going' : '✋ I will attend'} (${nextEvRsvps})
+              ${joinedNextEv ? h(tr(req, 'going_btn')) : '✋ ' + h(tr(req, 'attend_btn'))} (${nextEvRsvps})
             </button>
           </form>
         </div>
       ` : ''}
     </div>
 
-    <!-- 3. 3D Flip Digital ID Card (Tap to Flip Front & Back) -->
+    <!-- 3D Flip Digital ID Card -->
     <div class="glass-card">
-      <div class="hub-header">🪪 <span>Digital Membership Card · ካርዱን ሲነኩ ይገለበጣል (Tap to Flip)</span></div>
+      <div class="hub-header"><span>🪪 ${h(tr(req, 'card'))}</span><small style="font-size:11.5px; color:var(--text-muted); font-weight:650;">${h(tr(req, 'id_tap_flip'))}</small></div>
       <div id="flipCard" class="flip-wrap" onclick="this.classList.toggle('flipped')">
         <div class="flip-inner">
           <!-- FRONT -->
@@ -1796,14 +2134,14 @@ app.get('/student-dashboard', needMember, async (req, res) => {
               <div>
                 <b style="font-size:16px; color:#0f172a; font-weight:850">${h(m.name)}</b><br>
                 <small style="color:#64748b; font-size:11px">${h(tr(req, 'no'))}</small><br>
-                <b style="color:#7c3aed; font-size:14.5px;">${h(m.member_no)}</b><br>
+                <b style="color:#4f46e5; font-size:14.5px;">${h(m.member_no)}</b><br>
                 <small style="color:#475569; font-weight:650; font-size:11.5px">${h(campusName(req, m.campus))} · ${h(m.department)} · Y${h(m.year)}</small><br>
                 <small style="color:#64748b; font-size:11px">🏠 ${h(m.block_no || '-')} / ${h(m.room_no || '-')} · 📍 ${h(m.zone_woreda || 'Bale')}</small>
               </div>
             </div>
             <div style="padding:10px 16px 14px; display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid #f1f5f9;">
               <div>
-                <small style="font-weight:700; color:#64748b; font-size:11px">Student ID: <span style="color:#0f172a">${h(m.student_id)}</span></small><br>
+                <small style="font-weight:700; color:#64748b; font-size:11px">${h(tr(req, 'sid'))}: <span style="color:#0f172a">${h(m.student_id)}</span></small><br>
                 <small style="color:#0d9488; font-weight:750; font-size:11px">📅 ${h(ethRenewal)}</small>
               </div>
               <div id="qrFront" style="background:#fff; padding:3px; border-radius:8px; border:1px solid #e2e8f0;"></div>
@@ -1812,43 +2150,42 @@ app.get('/student-dashboard', needMember, async (req, res) => {
 
           <!-- BACK -->
           <div id="idCardBack" class="flip-face flip-back">
-            <div class="id-hd" style="background:linear-gradient(90deg, #1e293b 0%, #4c1d95 100%);">
-              <span>MWU · SIIKKOO-MANDOO</span>
-              <span>BACK SIDE</span>
+            <div class="id-hd" style="background:linear-gradient(120deg, #0f172a 0%, #312e81 100%);">
+              <span>${h(tr(req, 'site'))}</span>
+              <span>MWU</span>
             </div>
             <div style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:14px;">
               <div style="font-size:12px; color:#334155; line-height:1.55;">
-                <b style="color:#6d28d9; font-size:13px;">"Tokkummaa, Barnoota fi Aadaa"</b><br>
-                <span>"አንድነት፣ ትምህርት እና ባህል"</span><br><br>
-                <span>✔ Scan QR to verify official membership.</span><br>
-                <span>📞 Phone: ${h(m.phone || '-')}</span><br>
-                <span>🏠 Dorm: ${h(m.block_no || '-')} · Room ${h(m.room_no || '-')}</span>
+                <b style="color:#4f46e5; font-size:13px;">${h(tr(req, 'uni'))}</b><br><br>
+                <span>📞 ${h(tr(req, 'phone'))}: ${h(m.phone || '-')}</span><br>
+                <span>🏠 ${h(tr(req, 'block_no'))}: ${h(m.block_no || '-')} · ${h(tr(req, 'room_no'))}: ${h(m.room_no || '-')}</span><br>
+                <span>📍 ${h(tr(req, 'zone_woreda'))}: ${h(m.zone_woreda || '-')}</span>
               </div>
-              <div id="qrBack" style="background:#fff; padding:6px; border-radius:10px; border:2px solid #c084fc; flex-shrink:0;"></div>
+              <div id="qrBack" style="background:#fff; padding:6px; border-radius:10px; border:2px solid #818cf8; flex-shrink:0;"></div>
             </div>
-            <div style="padding:8px 16px; background:#f3e8ff; font-size:11px; text-align:center; color:#6d28d9; font-weight:700;">
-              Tap card again to flip back to front ↻
+            <div style="padding:8px 16px; background:#eef2ff; font-size:11px; text-align:center; color:#4f46e5; font-weight:700;">
+              ${h(tr(req, 'id_tap_flip'))} ↻
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Download Option Selector: Pure ID Card Only (PNG or PDF) -->
-      <div style="max-width:430px; margin:16px auto 0; background:var(--surface-soft); border:1.5px dashed var(--card-dash); border-radius:18px; padding:12px 14px; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;">
-        <select id="dlSideMode" style="width:auto; min-width:175px; padding:9px 12px; font-size:12.5px; font-weight:700; border-radius:999px;">
-          <option value="both">🪪 Both Sides (Front & Back)</option>
-          <option value="front">📄 Front Side Only</option>
-          <option value="back">📄 Back Side Only</option>
+      <!-- Pure ID Card Download Bar (PNG or PDF) -->
+      <div style="max-width:430px; margin:16px auto 0; background:var(--surface-soft); border:1.5px solid var(--border); border-radius:18px; padding:12px 14px; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;">
+        <select id="dlSideMode" style="width:auto; min-width:175px; padding:9px 12px; font-size:12.5px; font-weight:700; border-radius:12px;">
+          <option value="both">🪪 ${h(tr(req, 'dl_both'))}</option>
+          <option value="front">📄 ${h(tr(req, 'dl_front'))}</option>
+          <option value="back">📄 ${h(tr(req, 'dl_back'))}</option>
         </select>
-        <select id="dlFileFmt" style="width:auto; min-width:110px; padding:9px 12px; font-size:12.5px; font-weight:700; border-radius:999px;">
+        <select id="dlFileFmt" style="width:auto; min-width:105px; padding:9px 12px; font-size:12.5px; font-weight:700; border-radius:12px;">
           <option value="png">🖼️ PNG</option>
           <option value="pdf">📑 PDF</option>
         </select>
-        <button onclick="downloadID()" class="btn g" style="padding:10px 18px;">📥 Download ID Only</button>
+        <button onclick="downloadID()" class="btn g" style="padding:10px 18px;">📥 ${h(tr(req, 'dl_id_btn'))}</button>
       </div>
 
       <div style="text-align:center; margin-top:12px; display:flex; justify-content:center; gap:9px; flex-wrap:wrap;">
-        <button onclick="document.getElementById('flipCard').classList.toggle('flipped')" class="btn secondary">🔄 Flip Card</button>
+        <button onclick="document.getElementById('flipCard').classList.toggle('flipped')" class="btn secondary">🔄 ${h(tr(req, 'flip_card'))}</button>
         <button onclick="print()" class="btn secondary">🖨️ ${h(tr(req, 'print'))}</button>
         ${m.status === 'registered' ? `<form method="POST" action="/student/upgrade" style="display:inline"><button class="btn">${h(tr(req, 'upgrade'))}</button></form>` : ''}
         <form method="POST" action="/student/renew" style="display:inline"><button class="btn secondary">✨ ${h(tr(req, 'renew'))}</button></form>
@@ -1952,8 +2289,8 @@ app.post('/student/renew', needMember, async (req, res) => { await q(`UPDATE mem
 app.get('/portal/profile', needMember, async (req, res) => {
   const [m] = await q(`SELECT * FROM members WHERE member_no=$1`, [req.session.mid]);
   if (!m) return res.redirect('/logout');
-  res.send(page(req, 'Profile Settings', portalMenu('/portal/profile') + `<div class="glass-card" style="max-width:720px;margin:0 auto;">
-    <div class="hub-header">⚙️ <span>My Profile Settings · የግል መረጃ</span></div>
+  res.send(page(req, 'Profile Settings', portalMenu(req, '/portal/profile') + `<div class="glass-card" style="max-width:720px;margin:0 auto;">
+    <div class="hub-header">⚙️ <span>${h(tr(req, 'nav_profile'))}</span></div>
     ${req.query.pwerr ? `<div class="err">Current password incorrect or new password too short (min 6 chars).</div>` : ''}
     <form method="POST" action="/portal/profile" enctype="multipart/form-data">
       <div class="form-section" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px 14px;">
@@ -1999,7 +2336,7 @@ app.post('/portal/profile/password', needMember, async (req, res) => {
 app.get('/portal/polls', needMember, async (req, res) => {
   const electionActive = await isElectionOn();
   if (!electionActive) {
-    return res.set('Cache-Control', 'no-store').send(page(req, 'Elections & Polls', portalMenu('/portal/polls', false) + `
+    return res.set('Cache-Control', 'no-store').send(page(req, 'Elections & Polls', portalMenu(req, '/portal/polls', false) + `
       <div class="glass-card" style="text-align:center; padding:46px 22px;">
         <div style="font-size:48px; margin-bottom:10px;">🔒</div>
         <h3 style="margin-bottom:6px;">Election Portal is Currently OFF</h3>
@@ -2019,8 +2356,8 @@ app.get('/portal/polls', needMember, async (req, res) => {
   const candMembers = allCandNos.length ? await q(`SELECT member_no, name, campus, college, department, year, zone_woreda, photo_id FROM members WHERE member_no = ANY($1)`, [allCandNos]) : [];
   const candMap = Object.fromEntries(candMembers.map(m => [m.member_no, m]));
 
-  res.send(page(req, 'Elections & Polls', portalMenu('/portal/polls') + `
-    <div class="top-pill-banner">🗳️ Online Elections & Candidate Voting · የኦንላይን ምርጫ</div>
+  res.send(page(req, 'Elections & Polls', portalMenu(req, '/portal/polls') + `
+    <div class="top-pill-banner">🗳️ ${h(tr(req, 't_poll'))}</div>
     ${polls.map(p => {
       const cNos = String(p.candidate_nos || '').split(',').map(x => x.trim()).filter(Boolean);
       const legacyOpts = String(p.options || '').split(/\r?\n|,/).map(x => x.trim()).filter(Boolean);
@@ -2176,7 +2513,7 @@ app.post('/portal/polls/:id/vote', needMember, async (req, res) => {
 
 app.get('/portal/certificates', needMember, async (req, res) => {
   const certs = await q(`SELECT * FROM certificates WHERE member_no=$1 ORDER BY id DESC`, [req.session.mid]);
-  res.send(page(req, 'Certificates', portalMenu('/portal/certificates') + `<div class="top-pill-banner">🏅 My Official Digital Certificates</div>
+  res.send(page(req, 'Certificates', portalMenu(req, '/portal/certificates') + `<div class="top-pill-banner">🏅 My Official Digital Certificates</div>
     ${certs.map(c => {
       const verifyUrl = 'https://' + req.headers.host + '/verify-cert/' + encodeURIComponent(c.cert_code);
       return `<div id="cert_${c.id}" class="cert-box"><div style="font-size:36px;">🌳</div><p style="font-size:12px;font-weight:800;color:#7c3aed;letter-spacing:1.4px;">SIIKKOO-MANDOO STUDENTS ASSOCIATION · MWU</p><h2>${h(c.title)}</h2><p style="font-size:13.5px;color:#475569;margin-top:8px;">Presented to</p><div class="cert-name">${h(c.member_name)}</div><p style="font-size:14px;color:#334155;max-width:520px;margin:8px auto 16px;">${h(c.role_award)}</p><div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;padding-top:12px;"><div style="text-align:left;font-size:12px;"><b>Date:</b> ${h(c.issue_date)} (${toEthiopianDate(c.issue_date, L(req))})<br><b>Code:</b> <span style="color:#7c3aed;font-weight:700;">${h(c.cert_code)}</span></div><div id="cqr_${c.id}" data-url="${h(verifyUrl)}" style="background:#fff;padding:4px;border-radius:8px;border:1px solid #e2e8f0;"></div></div></div><div style="text-align:center;margin-bottom:20px;"><button onclick="dlCert('cert_${c.id}','${h(c.cert_code)}')" class="btn g">📥 Download Certificate (PNG)</button></div>`;
@@ -2192,8 +2529,8 @@ app.get('/verify-cert/:code', async (req, res) => {
 
 app.get('/portal/forum', needMember, async (req, res) => {
   const posts = await q(`SELECT * FROM forum_posts ORDER BY id DESC LIMIT 30`), replies = await q(`SELECT * FROM forum_replies ORDER BY id ASC`);
-  res.send(page(req, 'Q&A Forum', portalMenu('/portal/forum') + `<div class="glass-card">
-    <div class="hub-header">💡 <span>Student Q&A Forum · የተማሪዎች መወያያ</span></div>
+  res.send(page(req, 'Q&A Forum', portalMenu(req, '/portal/forum') + `<div class="glass-card">
+    <div class="hub-header">💡 <span>${h(tr(req, 't_forum'))}</span></div>
     <form method="POST" action="/portal/forum"><div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;"><input name="title" required placeholder="Ask a question..."><select name="category"><option value="academic">📚 Academic</option><option value="freshman">🎓 Freshman</option><option value="exams">📝 Exams</option><option value="campus">🏛️ Campus</option></select></div><textarea name="body" required placeholder="Details..." style="margin-top:8px;"></textarea><p style="margin-top:10px;"><button class="btn">Post Question</button></p></form>
   </div>${posts.map(p => {
     const pr = replies.filter(r => r.post_id === p.id);
@@ -2217,7 +2554,7 @@ app.get('/portal/search', needMember, async (req, res) => {
   const like = '%' + term + '%';
   const posts = await q(`SELECT * FROM posts WHERE title_en ILIKE $1 OR title_om ILIKE $1 OR title_am ILIKE $1 OR body_en ILIKE $1 ORDER BY id DESC LIMIT 25`, [like]);
   const forum = await q(`SELECT * FROM forum_posts WHERE title ILIKE $1 OR body ILIKE $1 ORDER BY id DESC LIMIT 15`, [like]);
-  res.send(page(req, 'Search', portalMenu('') + `<div class="glass-card"><h3>🔍 Results for "${h(term)}"</h3><p style="font-size:13px;color:var(--text-muted);">${posts.length} posts · ${forum.length} forum threads</p></div>${posts.map(p => postCard(req, p)).join('')}${forum.map(f => `<div class="glass-card"><h4>💡 ${h(f.title)}</h4><p style="font-size:13px;">${h(f.body).slice(0, 200)}</p><a href="/portal/forum">Open in Forum →</a></div>`).join('')}`));
+  res.send(page(req, 'Search', portalMenu(req, '') + `<div class="glass-card"><h3>🔍 Results for "${h(term)}"</h3><p style="font-size:13px;color:var(--text-muted);">${posts.length} posts · ${forum.length} forum threads</p></div>${posts.map(p => postCard(req, p)).join('')}${forum.map(f => `<div class="glass-card"><h4>💡 ${h(f.title)}</h4><p style="font-size:13px;">${h(f.body).slice(0, 200)}</p><a href="/portal/forum">Open in Forum →</a></div>`).join('')}`));
 });
 
 // ---------- PORTAL CONTENT ROUTES ----------
@@ -2238,7 +2575,7 @@ TYPES.forEach(tp => {
         return postCard(req, p, `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><span class="badge registered" data-countdown="${h(p.event_date || '')}">📅 ${h(p.event_date || 'Upcoming')}</span><form method="POST" action="/portal/events/${p.id}/rsvp"><button class="btn ${joined ? 'g' : 'secondary'}" style="padding:6px 14px;font-size:12px;">${joined ? '✔ Going' : '✋ I will attend'} (${cnt})</button></form></div>`);
       }).join('') + `<script>document.querySelectorAll('[data-countdown]').forEach(el=>{const d=new Date(el.getAttribute('data-countdown'));if(isNaN(d.getTime()))return;const diff=Math.ceil((d-new Date())/86400000);if(diff>0)el.textContent='⏳ '+diff+' days left ('+el.getAttribute('data-countdown')+')';else if(diff===0)el.textContent='🔥 Happening Today!';});</script>`;
     } else content = rows.map(p => postCard(req, p)).join('');
-    res.send(page(req, tr(req, tp), portalMenu('/portal/' + SLUG[tp]) + (rows.length ? content : `<div class="glass-card" style="text-align:center;padding:42px">${h(tr(req, 'none'))}</div>`)));
+    res.send(page(req, tr(req, tp), portalMenu(req, '/portal/' + SLUG[tp]) + (rows.length ? content : `<div class="glass-card" style="text-align:center;padding:42px">${h(tr(req, 'none'))}</div>`)));
   });
 });
 
@@ -2249,7 +2586,7 @@ app.post('/portal/events/:id/rsvp', needMember, async (req, res) => {
 
 app.get('/portal/meetings', needMember, async (req, res) => {
   const meets = await q(`SELECT * FROM meetings ORDER BY id DESC LIMIT 30`);
-  res.send(page(req, tr(req, 'meetings'), portalMenu('/portal/meetings') + `<div class="glass-card"><div class="hub-header">🤝 <span>Meetings & Minutes</span></div>${meets.map(m => `<div class="form-section"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;"><h4>${h(m.title)}</h4><span class="badge registered">${h(m.meeting_date)} (${toEthiopianDate(m.meeting_date, L(req))})</span></div>${m.agenda ? `<p style="font-size:13px;margin-top:6px"><b>Agenda:</b> ${h(m.agenda)}</p>` : ''}${m.minutes ? `<p style="font-size:13px;margin-top:6px"><b>Minutes:</b> ${h(m.minutes).replace(/\n/g, '<br>')}</p>` : ''}${m.resolutions ? `<p style="font-size:13px;margin-top:6px;color:#10b981"><b>Resolutions:</b> ${h(m.resolutions)}</p>` : ''}${m.file_id ? `<p style="margin-top:8px"><a href="/photo/${m.file_id}?dl=1" class="btn secondary" style="padding:5px 12px;font-size:12px">📥 Download</a></p>` : ''}</div>`).join('') || '<p>No meetings yet.</p>'}</div>`));
+  res.send(page(req, tr(req, 'meetings'), portalMenu(req, '/portal/meetings') + `<div class="glass-card"><div class="hub-header">🤝 <span>Meetings & Minutes</span></div>${meets.map(m => `<div class="form-section"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;"><h4>${h(m.title)}</h4><span class="badge registered">${h(m.meeting_date)} (${toEthiopianDate(m.meeting_date, L(req))})</span></div>${m.agenda ? `<p style="font-size:13px;margin-top:6px"><b>Agenda:</b> ${h(m.agenda)}</p>` : ''}${m.minutes ? `<p style="font-size:13px;margin-top:6px"><b>Minutes:</b> ${h(m.minutes).replace(/\n/g, '<br>')}</p>` : ''}${m.resolutions ? `<p style="font-size:13px;margin-top:6px;color:#10b981"><b>Resolutions:</b> ${h(m.resolutions)}</p>` : ''}${m.file_id ? `<p style="margin-top:8px"><a href="/photo/${m.file_id}?dl=1" class="btn secondary" style="padding:5px 12px;font-size:12px">📥 Download</a></p>` : ''}</div>`).join('') || '<p>No meetings yet.</p>'}</div>`));
 });
 
 app.get('/portal/leadership', needMember, async (req, res) => {
@@ -2290,17 +2627,17 @@ app.get('/portal/leadership', needMember, async (req, res) => {
 
   const grp = (t, list) => list.length ? `<div class="glass-card"><div class="hub-header">👥 <span>${h(t)}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:14px">${list.map(renderLeaderCard).join('')}</div></div>` : '';
   const body = grp('Central Executive Leadership', ls.filter(x => x.level === 'central')) + Object.keys(CAMPUS).map(k => grp(campusName(req, k) + ' Representatives', ls.filter(x => x.level !== 'central' && x.campus === k))).join('');
-  res.send(page(req, tr(req, 'leadership'), portalMenu('/portal/leadership') + (body || `<div class="glass-card" style="text-align:center;padding:42px">${h(tr(req, 'none'))}</div>`)));
+  res.send(page(req, tr(req, 'leadership'), portalMenu(req, '/portal/leadership') + (body || `<div class="glass-card" style="text-align:center;padding:42px">${h(tr(req, 'none'))}</div>`)));
 });
 
 app.get('/portal/finance', needMember, async (req, res) => {
   const rs = await q(`SELECT * FROM finance_reports WHERE approved=1 ORDER BY period DESC, id DESC LIMIT 36`);
-  res.send(page(req, tr(req, 'finance'), portalMenu('/portal/finance') + (rs.map(r => `<div class="glass-card"><h4 style="margin-bottom:12px">${h(r.period)} · ${h(r.campus === 'all' ? 'All Campuses' : campusName(req, r.campus))}</h4><div class="stat-row"><div class="stat-chip"><b>${Number(r.starting_balance || 0).toLocaleString()}</b><span>Starting</span></div><div class="stat-chip"><b style="color:#10b981">${Number(r.income).toLocaleString()}</b><span>Income</span></div><div class="stat-chip"><b style="color:#ef4444">${Number(r.expense).toLocaleString()}</b><span>Expense</span></div><div class="stat-chip"><b>${(Number(r.starting_balance || 0) + Number(r.income) - Number(r.expense)).toLocaleString()}</b><span>Net ETB</span></div></div></div>`).join('') || `<div class="glass-card" style="text-align:center;padding:42px">${h(tr(req, 'none'))}</div>`)));
+  res.send(page(req, tr(req, 'finance'), portalMenu(req, '/portal/finance') + (rs.map(r => `<div class="glass-card"><h4 style="margin-bottom:12px">${h(r.period)} · ${h(r.campus === 'all' ? 'All Campuses' : campusName(req, r.campus))}</h4><div class="stat-row"><div class="stat-chip"><b>${Number(r.starting_balance || 0).toLocaleString()}</b><span>Starting</span></div><div class="stat-chip"><b style="color:#10b981">${Number(r.income).toLocaleString()}</b><span>Income</span></div><div class="stat-chip"><b style="color:#ef4444">${Number(r.expense).toLocaleString()}</b><span>Expense</span></div><div class="stat-chip"><b>${(Number(r.starting_balance || 0) + Number(r.income) - Number(r.expense)).toLocaleString()}</b><span>Net ETB</span></div></div></div>`).join('') || `<div class="glass-card" style="text-align:center;padding:42px">${h(tr(req, 'none'))}</div>`)));
 });
 
 app.get('/portal/support', needMember, async (req, res) => {
   const reqs = await q(`SELECT * FROM support_requests WHERE member_no=$1 ORDER BY id DESC LIMIT 20`, [req.session.mid]);
-  res.send(page(req, tr(req, 'support'), portalMenu('/portal/support') + `<div class="glass-card"><div class="hub-header">💬 <span>Support Desk</span></div><form method="POST" action="/portal/support"><label>Subject</label><input name="subject" required><label>Message</label><textarea name="message" required></textarea><p style="margin-top:12px"><button class="btn">Send Request</button></p></form></div><div class="glass-card"><h4>Your Inquiries</h4>${reqs.map(r => `<div class="form-section"><b>${h(r.subject)}</b> <span class="badge ${r.status === 'closed' ? 'official' : 'pending'}">${h(r.status)}</span><p style="font-size:13px;margin-top:4px">${h(r.message)}</p>${r.reply ? `<div class="msgok"><b>Reply:</b> ${h(r.reply)}</div>` : ''}</div>`).join('') || '<p>No inquiries yet.</p>'}</div>`));
+  res.send(page(req, tr(req, 'support'), portalMenu(req, '/portal/support') + `<div class="glass-card"><div class="hub-header">💬 <span>Support Desk</span></div><form method="POST" action="/portal/support"><label>Subject</label><input name="subject" required><label>Message</label><textarea name="message" required></textarea><p style="margin-top:12px"><button class="btn">Send Request</button></p></form></div><div class="glass-card"><h4>Your Inquiries</h4>${reqs.map(r => `<div class="form-section"><b>${h(r.subject)}</b> <span class="badge ${r.status === 'closed' ? 'official' : 'pending'}">${h(r.status)}</span><p style="font-size:13px;margin-top:4px">${h(r.message)}</p>${r.reply ? `<div class="msgok"><b>Reply:</b> ${h(r.reply)}</div>` : ''}</div>`).join('') || '<p>No inquiries yet.</p>'}</div>`));
 });
 app.post('/portal/support', needMember, async (req, res) => {
   const [m] = await q(`SELECT * FROM members WHERE member_no=$1`, [req.session.mid]);
@@ -2318,8 +2655,8 @@ app.post('/portal/support', needMember, async (req, res) => {
 app.get('/portal/payments', needMember, async (req, res) => {
   const payments = await q(`SELECT * FROM member_payments WHERE member_no=$1 ORDER BY id DESC`, [req.session.mid]);
   const acc = await getPaymentAccounts();
-  res.set('Cache-Control', 'no-store').send(page(req, 'Payment & Receipt', portalMenu('/portal/payments') + `
-    <div class="top-pill-banner">💳 Membership Contribution & Payment Portal</div>
+  res.set('Cache-Control', 'no-store').send(page(req, 'Payment & Receipt', portalMenu(req, '/portal/payments') + `
+    <div class="top-pill-banner">💳 ${h(tr(req, 'pay_portal_title'))}</div>
     <div class="glass-card">
       <h3>Submit Contribution Payment</h3>
       <p style="font-size:13px; color:var(--text-muted);">Transfer via Telebirr (*127#) or Bank Account and upload your receipt screenshot/reference below.</p>
@@ -2371,8 +2708,8 @@ app.post('/portal/payments', needMember, upload.single('receipt'), async (req, r
 /* Feature 4: Lost & Found Board */
 app.get('/portal/lost-found', needMember, async (req, res) => {
   const items = await q(`SELECT * FROM lost_found ORDER BY id DESC LIMIT 40`);
-  res.send(page(req, 'Lost & Found', portalMenu('/portal/lost-found') + `
-    <div class="top-pill-banner">🔍 Lost & Found Campus Board · የጠፉ እና የተገኙ ዕቃዎች</div>
+  res.send(page(req, 'Lost & Found', portalMenu(req, '/portal/lost-found') + `
+    <div class="top-pill-banner">🔍 ${h(tr(req, 't_lf'))}</div>
     <div class="glass-card">
       <h3>Post Lost or Found Item</h3>
       <form method="POST" action="/portal/lost-found" enctype="multipart/form-data">
@@ -2415,7 +2752,7 @@ app.post('/portal/lost-found', needMember, upload.single('image'), async (req, r
 app.get('/portal/freshman-guide', needMember, async (req, res) => {
   const [m] = await q(`SELECT * FROM members WHERE member_no=$1`, [req.session.mid]);
   const [existingMentor] = await q(`SELECT * FROM mentor_requests WHERE freshman_no=$1`, [req.session.mid]);
-  res.send(page(req, 'Freshman Guide', portalMenu('/portal/freshman-guide') + `
+  res.send(page(req, 'Freshman Guide', portalMenu(req, '/portal/freshman-guide') + `
     <div class="top-pill-banner">🎓 Freshman Survival Guide & Senior Mentor Match</div>
     <div class="glass-card">
       <h3>🏛️ Campus Life & Academic Guide for First-Year Students</h3>
@@ -2465,7 +2802,7 @@ app.get('/portal/attendance', needMember, async (req, res) => {
   const myLogs = await q(`SELECT session_id FROM attendance_logs WHERE member_no=$1`, [req.session.mid]);
   const loggedSet = new Set(myLogs.map(l => l.session_id));
 
-  res.send(page(req, 'QR Attendance', portalMenu('/portal/attendance') + `
+  res.send(page(req, 'QR Attendance', portalMenu(req, '/portal/attendance') + `
     <div class="top-pill-banner">📱 QR Code Event & Meeting Attendance</div>
     <div class="glass-card" style="text-align:center; padding:28px;">
       <div style="font-size:42px; margin-bottom:8px;">📷</div>
@@ -2510,7 +2847,7 @@ app.post('/portal/attendance/scan', needMember, async (req, res) => {
 /* Feature 9: Alumni Network Directory */
 app.get('/portal/alumni', needMember, async (req, res) => {
   const alumni = await q(`SELECT * FROM alumni ORDER BY id DESC LIMIT 50`);
-  res.send(page(req, 'Alumni Network', portalMenu('/portal/alumni') + `
+  res.send(page(req, 'Alumni Network', portalMenu(req, '/portal/alumni') + `
     <div class="top-pill-banner">🌟 Alumni Network & Graduated Members Directory</div>
     <div class="glass-card">
       <h3>Register as Graduated Alumni</h3>
@@ -2558,8 +2895,8 @@ app.post('/portal/alumni', needMember, async (req, res) => {
 /* Feature 13: Anonymous Suggestion Box */
 app.get('/portal/suggestions', needMember, async (req, res) => {
   const suggestions = await q(`SELECT * FROM anonymous_suggestions ORDER BY id DESC LIMIT 25`);
-  res.send(page(req, 'Suggestion Box', portalMenu('/portal/suggestions') + `
-    <div class="top-pill-banner">📮 Anonymous Suggestion & Grievance Box · ሚስጥራዊ የአስተያየት ሳጥን</div>
+  res.send(page(req, 'Suggestion Box', portalMenu(req, '/portal/suggestions') + `
+    <div class="top-pill-banner">📮 ${h(tr(req, 'sugg_portal_title'))}</div>
     <div class="glass-card">
       <h3>Submit Anonymous Feedback</h3>
       <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">Your identity is 100% confidential and hidden. Share your constructive suggestions, academic concerns, or union feedback.</p>
@@ -2603,7 +2940,7 @@ app.post('/portal/suggestions', needMember, async (req, res) => {
 /* Feature 14: Heritage & YouTube Media Hub */
 app.get('/portal/media-hub', needMember, async (req, res) => {
   const media = await q(`SELECT * FROM media_hub ORDER BY id DESC LIMIT 30`);
-  res.send(page(req, 'Heritage Media', portalMenu('/portal/media-hub') + `
+  res.send(page(req, 'Heritage Media', portalMenu(req, '/portal/media-hub') + `
     <div class="top-pill-banner">📺 Oromo Heritage & YouTube Media Hub</div>
     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px;">
       ${media.map(m => {
@@ -2676,35 +3013,74 @@ app.get('/terms', (req, res) => res.send(page(req, tr(req, 'terms'), `<div class
 
 // ---------- ADMIN PORTAL (Also Styled with Vibrant Hub Tiles & Dashed Cards!) ----------
 const A = (req, title, body) => {
-  const links = [
-    ['/admin', '📊', 'Overview', 'ማጠቃለያ', null, 'purple'],
-    ['/admin/members', '👥', 'Members', 'አባላት', 'members', 'pink'],
-    ['/admin/polls', '🗳️', 'Elections', 'ምርጫ', 'polls', 'orange'],
-    ['/admin/certificates', '🏅', 'Certificates', 'ሰርተፍኬት', 'certificates', 'yellow'],
-    ['/admin/content/announcement', '📢', 'Announce', 'ማስታወቂያ', 'content', 'sky'],
-    ['/admin/content/news', '📰', 'News', 'ዜና', 'content', 'blue'],
-    ['/admin/content/event', '📅', 'Events', 'ፕሮግራም', 'content', 'green'],
-    ['/admin/meetings', '🤝', 'Meetings', 'ስብሰባ', 'meetings', 'teal'],
-    ['/admin/content/education', '📚', 'Education', 'ትምህርት', 'content', 'indigo'],
-    ['/admin/content/gallery', '🖼️', 'Gallery', 'ፎቶዎች', 'content', 'pink'],
-    ['/admin/leaders', '🎖️', 'Leaders', 'አመራሮች', 'leaders', 'orange'],
-    ['/admin/finance', '💰', 'Finance', 'ፋይናንስ', 'finance', 'green'],
-    ['/admin/support', '💬', 'Support', 'እገዛ', 'support', 'purple'],
-    ['/admin/staff', '🔑', 'Staff', 'ሰራተኞች', 'staff', 'gray'],
-    ['/admin/audit-logs', '📜', 'Audit Logs', 'ታሪክ', 'audit', 'blue'],
-    ['/admin/payments', '💳', 'Payments', 'ክፍያዎች', 'finance', 'green'],
-    ['/admin/suggestions', '📮', 'Suggestions', 'ምስጢር ሳጥን', 'support', 'teal'],
-    ['/admin/attendance', '📱', 'Attendance', 'የስብሰባ ቅኝት', 'meetings', 'purple'],
-    ['/admin/broadcast', '📢', 'Broadcast', 'መልዕክት', 'content', 'orange'],
-    ['/admin/backup', '💾', 'Backup', 'ባክአፕ', 'backup', 'teal']
-  ].filter(x => !x[4] || can(req, x[4]));
+  const categories = [
+    {
+      cat: tr(req, 'cat_core'),
+      items: [
+        ['/admin', '📊', tr(req, 'a_overview'), tr(req, 'as_overview'), null, 'purple'],
+        ['/admin/members', '📗', tr(req, 'a_members'), tr(req, 'as_members'), 'members', 'green'],
+        ['/admin/leaders', '🎖️', tr(req, 'a_leaders'), tr(req, 'as_leaders'), 'leaders', 'yellow'],
+        ['/admin/polls', '🗳️', tr(req, 'a_polls'), tr(req, 'as_polls'), 'polls', 'orange']
+      ]
+    },
+    {
+      cat: tr(req, 'cat_comm'),
+      items: [
+        ['/admin/content/announcement', '📢', tr(req, 'a_ann'), tr(req, 'as_ann'), 'content', 'sky'],
+        ['/admin/content/news', '📰', tr(req, 'a_news'), tr(req, 'as_news'), 'content', 'blue'],
+        ['/admin/content/event', '📅', tr(req, 'a_events'), tr(req, 'as_events'), 'content', 'pink'],
+        ['/admin/broadcast', '🚀', tr(req, 'a_bcast'), tr(req, 'as_bcast'), 'content', 'orange'],
+        ['/admin/content/education', '📚', tr(req, 'a_edu'), tr(req, 'as_edu'), 'content', 'indigo'],
+        ['/admin/content/gallery', '🖼️', tr(req, 'a_gallery'), tr(req, 'as_gallery'), 'content', 'pink']
+      ]
+    },
+    {
+      cat: tr(req, 'cat_ops'),
+      items: [
+        ['/admin/finance', '💰', tr(req, 'a_finance'), tr(req, 'as_finance'), 'finance', 'green'],
+        ['/admin/payments', '💳', tr(req, 'a_payments'), tr(req, 'as_payments'), 'finance', 'teal'],
+        ['/admin/meetings', '🤝', tr(req, 'a_meetings'), tr(req, 'as_meetings'), 'meetings', 'sky'],
+        ['/admin/attendance', '📱', tr(req, 'a_att'), tr(req, 'as_att'), 'meetings', 'purple'],
+        ['/admin/certificates', '🏅', tr(req, 'a_certs'), tr(req, 'as_certs'), 'certificates', 'yellow']
+      ]
+    },
+    {
+      cat: tr(req, 'cat_sys'),
+      items: [
+        ['/admin/support', '💬', tr(req, 'a_support'), tr(req, 'as_support'), 'support', 'purple'],
+        ['/admin/suggestions', '📮', tr(req, 'a_sugg'), tr(req, 'as_sugg'), 'support', 'teal'],
+        ['/admin/staff', '🔑', tr(req, 'a_staff'), tr(req, 'as_staff'), 'staff', 'gray'],
+        ['/admin/audit-logs', '📜', tr(req, 'a_audit'), tr(req, 'as_audit'), 'audit', 'blue'],
+        ['/admin/backup', '💾', tr(req, 'a_backup'), tr(req, 'as_backup'), 'backup', 'indigo']
+      ]
+    }
+  ];
+
+  const renderHubGroups = () => categories.map(g => {
+    const allowed = g.items.filter(x => !x[4] || can(req, x[4]));
+    if (!allowed.length) return '';
+    return `
+      <div class="hub-cat-title">${h(g.cat)}</div>
+      <div class="hub-grid">
+        ${allowed.map(x => `
+          <a href="${x[0]}" class="hub-tile ${x[5]}">
+            <div class="hub-ico-circle">${x[1]}</div>
+            <div class="hub-tile-text">
+              <div class="t-main">${h(x[2])}</div>
+              <div class="t-sub">${h(x[3])}</div>
+            </div>
+          </a>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
 
   const isOverview = req.path === '/admin' || req.path === '/admin/';
   return page(req, title, `
     ${staffRoleBanner(req)}
-    ${isOverview ? `<div class="glass-card"><div class="hub-header">🛡️ <span>Admin Control Hub · የአስተዳደር ማዕከል</span></div><div class="hub-grid">${links.map(x => `<a href="${x[0]}" class="hub-tile ${x[5]}"><div class="hub-ico-circle">${x[1]}</div><div class="t-main">${x[2]}</div><div class="t-sub">${x[3]}</div></a>`).join('')}</div></div>`
+    ${isOverview ? `<div class="glass-card"><div class="hub-header"><span>🛡️ ${h(tr(req, 'admin_hub_title'))}</span></div>${renderHubGroups()}</div>`
     : `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-         <a href="/admin" class="btn secondary" style="padding:8px 16px; font-size:13px;">← Back to Admin Hub · ወደ ዋናው ሜኑ</a>
+         <a href="/admin" class="btn secondary" style="padding:8px 16px; font-size:13px;">← ${h(tr(req, 'back_to_admin'))}</a>
          <span class="badge registered" style="font-size:12px; padding:6px 13px;">🛡️ ${h(title)}</span>
        </div>`}
     ${body}
@@ -2725,38 +3101,38 @@ app.get('/admin', needStaff, async (req, res) => {
   const m = mRows[0] || { n: 0, p: 0, o: 0, r: 0, robe: 0, goba: 0, sha: 0 };
   const electionActive = await isElectionOn();
   const dbNotice = dbOffline ? `
-    <div class="glass-card" style="border-left:5px solid #f59e0b; background:#fffbeb; color:#92400e; margin-top:0;">
-      <b>⚠️ Database Running in Local Safe Mode</b><br>
-      <small>PostgreSQL host could not be reached (${h(dbLastError)}). All portal features work right now, but please update <code>DATABASE_URL</code> in Render Environment Variables with an active Neon or Render PostgreSQL URL for permanent cloud storage.</small>
+    <div class="glass-card" style="border-left:5px solid #f59e0b; margin-top:0;">
+      <b style="color:#b45309;">⚠️ Local Safe Mode</b><br>
+      <small style="color:var(--text-muted);">${h(tr(req, 'err_db_login'))} (${h(dbLastError)})</small>
     </div>
   ` : '';
-  res.set('Cache-Control', 'no-store').send(A(req, 'Admin Dashboard', dbNotice + `
-    <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:5px solid ${electionActive ? '#10b981' : '#ef4444'}; margin-top:0;">
+  res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_overview'), dbNotice + `
+    <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-left:5px solid ${electionActive ? '#10b981' : '#ef4444'}; margin-top:0;">
       <div>
-        <b style="font-size:14.5px;">🗳️ Election Portal Status: ${electionActive ? '<span style="color:#10b981">ON (Students Can Vote)</span>' : '<span style="color:#ef4444">OFF (Hidden from Students)</span>'}</b><br>
-        <small style="color:var(--text-muted);">ምርጫ ሲኖር ON ያድርጉ፤ ሲያልቅ OFF ያድርጉ</small>
+        <b style="font-size:14.5px;">🗳️ ${h(tr(req, 'elec_status'))}: ${electionActive ? `<span style="color:#10b981">${h(tr(req, 'elec_on_lbl'))}</span>` : `<span style="color:#ef4444">${h(tr(req, 'elec_off_lbl'))}</span>`}</b><br>
+        <small style="color:var(--text-muted);">${h(tr(req, 'elec_hint'))}</small>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="/admin/polls/portal-switch" class="btn ${electionActive ? 'danger' : 'g'}" style="padding:8px 16px; font-size:12.5px;">
-          ${electionActive ? '🔴 Turn Election Portal OFF' : '🟢 Turn Election Portal ON'}
+          ${electionActive ? '🔴 ' + h(tr(req, 'elec_turn_off')) : '🟢 ' + h(tr(req, 'elec_turn_on'))}
         </a>
-        <a href="/admin/polls" class="btn secondary" style="padding:8px 14px; font-size:12.5px;">Manage Elections →</a>
+        <a href="/admin/polls" class="btn secondary" style="padding:8px 14px; font-size:12.5px;">${h(tr(req, 'manage_elec'))} →</a>
       </div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="num" style="color:#7c3aed">${m.n || 0}</div><div class="label">Total</div></div>
-      <div class="stat-card"><div class="num" style="color:#10b981">${m.o || 0}</div><div class="label">Official</div></div>
-      <div class="stat-card"><div class="num" style="color:#f59e0b">${m.p || 0}</div><div class="label">Pending</div></div>
-      <div class="stat-card"><div class="num" style="color:#ef4444">${m.r || 0}</div><div class="label">Rejected</div></div>
+      <div class="stat-card"><div class="num" style="color:#4f46e5">${m.n || 0}</div><div class="label">${h(tr(req, 'stat_total'))}</div></div>
+      <div class="stat-card"><div class="num" style="color:#10b981">${m.o || 0}</div><div class="label">${h(tr(req, 'stat_official'))}</div></div>
+      <div class="stat-card"><div class="num" style="color:#f59e0b">${m.p || 0}</div><div class="label">${h(tr(req, 'stat_pending'))}</div></div>
+      <div class="stat-card"><div class="num" style="color:#ef4444">${m.r || 0}</div><div class="label">${h(tr(req, 'stat_rejected'))}</div></div>
     </div>
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
-      <div class="glass-card"><h4>📊 Members by Campus</h4><canvas id="campusChart" height="190"></canvas></div>
-      <div class="glass-card"><h4>📈 Status Breakdown</h4><canvas id="statusChart" height="190"></canvas></div>
+      <div class="glass-card"><h4 style="margin-bottom:10px;">📊 ${h(tr(req, 'chart_campus'))}</h4><canvas id="campusChart" height="190"></canvas></div>
+      <div class="glass-card"><h4 style="margin-bottom:10px;">📈 ${h(tr(req, 'chart_status'))}</h4><canvas id="statusChart" height="190"></canvas></div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-      new Chart(document.getElementById('campusChart'), { type:'bar', data:{ labels:['Robe','Goba','Shashamane'], datasets:[{ data:[${m.robe||0},${m.goba||0},${m.sha||0}], backgroundColor:['#7c3aed','#10b981','#f59e0b'], borderRadius:10 }] }, options:{ plugins:{ legend:{ display:false } } } });
-      new Chart(document.getElementById('statusChart'), { type:'doughnut', data:{ labels:['Official','Pending','Registered','Rejected'], datasets:[{ data:[${m.o||0},${m.p||0},${(m.n||0)-(m.o||0)-(m.p||0)-(m.r||0)},${m.r||0}], backgroundColor:['#10b981','#f59e0b','#7c3aed','#ef4444'] }] } });
+      new Chart(document.getElementById('campusChart'), { type:'bar', data:{ labels:[${JSON.stringify(campusName(req,'robe'))},${JSON.stringify(campusName(req,'goba'))},${JSON.stringify(campusName(req,'shashamane'))}], datasets:[{ data:[${m.robe||0},${m.goba||0},${m.sha||0}], backgroundColor:['#4f46e5','#10b981','#f59e0b'], borderRadius:12 }] }, options:{ plugins:{ legend:{ display:false } } } });
+      new Chart(document.getElementById('statusChart'), { type:'doughnut', data:{ labels:[${JSON.stringify(tr(req,'stat_official'))},${JSON.stringify(tr(req,'stat_pending'))},${JSON.stringify(tr(req,'stat_reg'))},${JSON.stringify(tr(req,'stat_rejected'))}], datasets:[{ data:[${m.o||0},${m.p||0},${(m.n||0)-(m.o||0)-(m.p||0)-(m.r||0)},${m.r||0}], backgroundColor:['#10b981','#f59e0b','#4f46e5','#ef4444'] }] } });
     </script>
   `));
 });
@@ -2773,17 +3149,17 @@ app.get('/admin/polls', guard('polls'), async (req, res) => {
     <!-- Master Election Portal ON / OFF Switch -->
     <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-left:5px solid ${electionActive ? '#10b981' : '#ef4444'};">
       <div>
-        <h3 style="font-size:1.1rem; font-weight:850;">🌐 Election Portal: ${electionActive ? '<span style="color:#10b981">ON (ክፍት ነው)</span>' : '<span style="color:#ef4444">OFF (ተዘግቷል)</span>'}</h3>
-        <p style="font-size:13px; color:var(--text-muted);">ምርጫ በሚደረግበት ቀን ON ያድርጉ፤ ምርጫው ሲያልቅ OFF ሲያደርጉ ከተማሪዎች ፖርታል ላይ ይዘጋል።</p>
+        <h3 style="font-size:1.1rem; font-weight:850;">🌐 ${h(tr(req, 'elec_status'))}: ${electionActive ? `<span style="color:#10b981">${h(tr(req, 'elec_on_lbl'))}</span>` : `<span style="color:#ef4444">${h(tr(req, 'elec_off_lbl'))}</span>`}</h3>
+        <p style="font-size:13px; color:var(--text-muted);">${h(tr(req, 'elec_hint'))}</p>
       </div>
       <a href="/admin/polls/portal-switch" class="btn ${electionActive ? 'danger' : 'g'}" style="padding:11px 20px; font-size:13.5px;">
-        ${electionActive ? '🔴 Turn OFF Election Portal (ዝጋ)' : '🟢 Turn ON Election Portal (ክፈት)'}
+        ${electionActive ? '🔴 ' + h(tr(req, 'elec_turn_off')) : '🟢 ' + h(tr(req, 'elec_turn_on'))}
       </a>
     </div>
 
     <!-- Create Election by Selecting Registered Members as Candidates -->
     <div class="glass-card">
-      <div class="hub-header">🗳️ <span>Create Election & Select Candidates · ከተመዘገቡ አባላት ተወዳዳሪዎችን ይምረጡ</span></div>
+      <div class="hub-header">🗳️ <span>${h(tr(req, 'a_polls'))}</span></div>
       <form method="POST" action="/admin/polls" onsubmit="return validateAdminPoll()">
         <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px;">
           <div><label>Election Title *</label><input name="title" required placeholder="e.g. 2026 Executive Committee Election"></div>
@@ -2819,7 +3195,7 @@ app.get('/admin/polls', guard('polls'), async (req, res) => {
 
     <!-- Active & Closed Elections List with Live Results -->
     <div class="glass-card">
-      <div class="hub-header">📊 <span>Elections & Live Results · የምርጫ ውጤቶች</span></div>
+      <div class="hub-header">📊 <span>${h(tr(req, 'a_polls'))}</span></div>
       ${polls.map(p => {
         const cNos = String(p.candidate_nos || '').split(',').map(x => x.trim()).filter(Boolean);
         const pVotes = voteCounts.filter(v => v.poll_id === p.id);
@@ -2964,27 +3340,27 @@ app.get('/admin/members', guard('members'), async (req, res) => {
   const statusChoiceOpts = [['registered', 'Registered'], ['pending', 'Pending'], ['official', 'Official'], ['rejected', 'Rejected']];
   const genderChoiceOpts = [['M', 'M'], ['F', 'F']];
 
-  res.set('Cache-Control', 'no-store').send(A(req, 'Members Excel Sheet', `
+  res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_members'), `
     <div class="stat-row">
-      <div class="stat-chip"><b>${ms.length}</b><span>Total Shown</span></div>
-      <div class="stat-chip"><b style="color:#10b981">${cntOfficial}</b><span>Official</span></div>
-      <div class="stat-chip"><b style="color:#f59e0b">${cntPending}</b><span>Pending</span></div>
-      <div class="stat-chip"><b style="color:#2563eb">${cntReg}</b><span>Registered</span></div>
+      <div class="stat-chip"><b>${ms.length}</b><span>${h(tr(req, 'stat_total'))}</span></div>
+      <div class="stat-chip"><b style="color:#10b981">${cntOfficial}</b><span>${h(tr(req, 'stat_official'))}</span></div>
+      <div class="stat-chip"><b style="color:#f59e0b">${cntPending}</b><span>${h(tr(req, 'stat_pending'))}</span></div>
+      <div class="stat-chip"><b style="color:#2563eb">${cntReg}</b><span>${h(tr(req, 'stat_reg'))}</span></div>
     </div>
 
     <div class="glass-card" style="padding:14px;">
       <!-- Filter & Sort Bar -->
       <form style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;" method="GET" action="/admin/members">
-        <input id="liveSheetSearch" name="q" value="${h(qs)}" onkeyup="liveFilterSheet()" placeholder="🔍 Search name, ID, dept, phone..." style="flex:1; min-width:170px;">
-        ${sc ? '' : sel('campus', [['', 'All Campuses']].concat(campusOpts(null)), cf)}
-        ${sel('status', [['', 'All Status'], ['official', 'Official'], ['pending', 'Pending'], ['registered', 'Registered'], ['rejected', 'Rejected']], sf)}
-        ${sel('sort', [['order', 'Order: #1, #2, #3 (Reg. Order)'], ['name_asc', 'Order: Name A-Z'], ['newest', 'Order: Newest First'], ['campus', 'Order: By Campus'], ['dept', 'Order: By Department'], ['year', 'Order: By Year']], sortKey)}
-        <button class="btn" style="padding:9px 16px;">Apply</button>
+        <input id="liveSheetSearch" name="q" value="${h(qs)}" onkeyup="liveFilterSheet()" placeholder="🔍 ${h(tr(req, 'search_ph'))}" style="flex:1; min-width:170px;">
+        ${sc ? '' : sel('campus', [['', tr(req, 'all_campuses')]].concat(campusOpts(null)), cf)}
+        ${sel('status', [['', tr(req, 'all_status')], ['official', tr(req, 'official')], ['pending', tr(req, 'pending')], ['registered', tr(req, 'registered')], ['rejected', tr(req, 'rejected')]], sf)}
+        ${sel('sort', [['order', tr(req, 'sort_order')], ['name_asc', tr(req, 'sort_name')], ['newest', tr(req, 'sort_newest')], ['campus', tr(req, 'sort_campus')], ['dept', tr(req, 'sort_dept')], ['year', tr(req, 'sort_year')]], sortKey)}
+        <button class="btn" style="padding:9px 16px;">${h(tr(req, 'apply_btn'))}</button>
       </form>
 
       <!-- Quick Add Student Row (Collapsible) -->
       <details style="margin-bottom:12px; background:var(--surface-soft); border:1.5px dashed #10b981; border-radius:14px; padding:10px 12px;">
-        <summary style="cursor:pointer; font-weight:800; color:#047857; font-size:13px;">➕ Quick Add New Student Row Directly in Sheet · አዲስ ተማሪ በቀጥታ መጨመሪያ</summary>
+        <summary style="cursor:pointer; font-weight:800; color:#047857; font-size:13px;">➕ ${h(tr(req, 'quick_add'))}</summary>
         <form method="POST" action="/admin/members/sheet-add" style="margin-top:10px;">
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
             <input name="name" required placeholder="Full Name *">
@@ -3003,18 +3379,18 @@ app.get('/admin/members', guard('members'), async (req, res) => {
             <select name="status"><option value="registered">Registered</option><option value="official">Official</option><option value="pending">Pending</option></select>
             <input name="password" placeholder="Password (default: 123456)">
           </div>
-          <p style="margin-top:10px;"><button class="btn g" style="padding:8px 16px; font-size:12.5px;">➕ Add Row to Excel Sheet</button></p>
+          <p style="margin-top:10px;"><button class="btn g" style="padding:8px 16px; font-size:12.5px;">➕ ${h(tr(req, 'add_row_btn'))}</button></p>
         </form>
       </details>
 
       <!-- Green Excel Top Bar -->
       <div class="excel-toolbar">
         <div>
-          <h3>📗 Members Excel Sheet (${ms.length}) · የሚስተካከል የአባላት ዝርዝር</h3>
-          <small style="opacity:0.9; font-size:11.5px;">ማንኛውንም ሳጥን (Cell) ነክተህ ቀጥታ አስተካክልና Save All Changes ተጫን</small>
+          <h3>📗 ${h(tr(req, 'excel_title'))} (${ms.length})</h3>
+          <small style="opacity:0.9; font-size:11.5px;">${h(tr(req, 'excel_hint'))}</small>
         </div>
         <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-          <button type="button" id="saveAllBtn" onclick="saveAllEditedRows()" class="btn" style="background:#f59e0b; box-shadow:0 3px 0 #b45309; padding:8px 15px; font-size:12.5px;">💾 Save All Changes (0)</button>
+          <button type="button" id="saveAllBtn" onclick="saveAllEditedRows()" class="btn" style="background:#f59e0b; box-shadow:0 3px 0 #b45309; padding:8px 15px; font-size:12.5px;">💾 ${h(tr(req, 'save_all'))} (0)</button>
           <a class="btn secondary" href="/admin/members/export-xls?${exportQs}" style="padding:8px 13px; font-size:12px;">📗 Excel (.xls)</a>
           <a class="btn secondary" href="/admin/members/export?${exportQs}" style="padding:8px 13px; font-size:12px;">📄 CSV</a>
         </div>
@@ -3066,7 +3442,7 @@ app.get('/admin/members', guard('members'), async (req, res) => {
                 <td><input class="excel-cell" data-f="email" value="${h(m.email || '')}"></td>
                 <td><select class="excel-cell" data-f="status">${optHtml(statusChoiceOpts, m.status || 'registered')}</select></td>
                 <td style="padding:4px 6px; white-space:nowrap;">
-                  <button type="button" onclick="saveSingleRow(this)" class="btn g" style="padding:5px 10px; font-size:11px; box-shadow:none;">💾 Save</button>
+                  <button type="button" onclick="saveSingleRow(this)" class="btn g" style="padding:5px 10px; font-size:11px; box-shadow:none;">💾 ${h(tr(req, 'save_btn'))}</button>
                   <a class="btn edit-btn" href="/admin/members/${m.id}/edit" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Password & Photo">🔑</a>
                   <form method="POST" action="/admin/members/${m.id}/delete" style="display:inline" onsubmit="return confirm('Delete ${h(m.name)} permanently?')">
                     <button class="btn danger" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Delete">🗑️</button>
@@ -3085,7 +3461,7 @@ app.get('/admin/members', guard('members'), async (req, res) => {
       function updateSaveBtn(){
         const btn = document.getElementById('saveAllBtn');
         if (!btn) return;
-        btn.textContent = '💾 Save All Changes (' + dirtyRowIds.size + ')';
+        btn.textContent = '💾 ' + ${JSON.stringify(tr(req, 'save_all'))} + ' (' + dirtyRowIds.size + ')';
         btn.style.background = dirtyRowIds.size > 0 ? '#10b981' : '#f59e0b';
       }
 
@@ -3281,7 +3657,7 @@ app.get('/admin/members/export-xls', guard('members'), async (req, res) => {
 app.get('/admin/members/:id/edit', guard('members'), async (req, res) => {
   const [m] = await q(`SELECT * FROM members WHERE id=$1`, [parseInt(req.params.id, 10) || 0]); if (!m) return res.redirect('/admin/members');
   const s = (k, opts) => opts.map(x => `<option value="${h(x[0])}"${String(m[k]) === String(x[0]) ? ' selected' : ''}>${h(x[1])}</option>`).join('');
-  res.send(A(req, 'Edit Member', `<div class="glass-card" style="max-width:780px;margin:0 auto"><h3>✏️ Edit ${h(m.name)}</h3><form method="POST" action="/admin/members/${m.id}/edit" enctype="multipart/form-data"><div class="form-section" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 12px"><div><label>Name</label><input name="name" required value="${h(m.name)}"></div><div><label>Student ID</label><input name="student_id" required value="${h(m.student_id)}"></div><div><label>Phone</label><input name="phone" required value="${h(m.phone)}"></div><div><label>Campus</label><select name="campus">${s('campus', Object.keys(CAMPUS).map(k => [k, CAMPUS[k].n]))}</select></div><div><label>Department</label><input name="department" value="${h(m.department || '')}"></div><div><label>Year</label><select name="year">${s('year', [1,2,3,4,5,6].map(x => [String(x), 'Year '+x]))}</select></div><div><label>Block</label><input name="block_no" value="${h(m.block_no || '')}"></div><div><label>Room</label><input name="room_no" value="${h(m.room_no || '')}"></div><div><label>Status</label><select name="status">${s('status', [['registered','Registered'],['pending','Pending'],['official','Official'],['rejected','Rejected']])}</select></div><div><label>New Password</label><input name="password" type="password" minlength="6"></div></div><button class="btn">💾 Save</button> <a class="btn secondary" href="/admin/members">Back</a></form></div>`));
+  res.send(A(req, 'Edit Member', `<div class="glass-card" style="max-width:780px;margin:0 auto"><h3>✏️ Edit ${h(m.name)}</h3><form method="POST" action="/admin/members/${m.id}/edit" enctype="multipart/form-data"><div class="form-section" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 12px"><div><label>Name</label><input name="name" required value="${h(m.name)}"></div><div><label>Student ID</label><input name="student_id" required value="${h(m.student_id)}"></div><div><label>Phone</label><input name="phone" required value="${h(m.phone)}"></div><div><label>Campus</label><select name="campus">${s('campus', Object.keys(CAMPUS).map(k => [k, CAMPUS[k].n]))}</select></div><div><label>Department</label><input name="department" value="${h(m.department || '')}"></div><div><label>Year</label><select name="year">${s('year', [1,2,3,4,5,6].map(x => [String(x), 'Year '+x]))}</select></div><div><label>Block</label><input name="block_no" value="${h(m.block_no || '')}"></div><div><label>Room</label><input name="room_no" value="${h(m.room_no || '')}"></div><div><label>Status</label><select name="status">${s('status', [['registered','Registered'],['pending','Pending'],['official','Official'],['rejected','Rejected']])}</select></div><div><label>New Password</label><input name="password" type="password" minlength="6"></div></div><button class="btn">💾 ${h(tr(req, 'save_btn'))}</button> <a class="btn secondary" href="/admin/members">Back</a></form></div>`));
 });
 app.post('/admin/members/:id/edit', guard('members'), files6([{ name: 'photo', maxCount: 1 }]), async (req, res) => {
   const id = parseInt(req.params.id, 10) || 0, b = req.body;
@@ -3359,7 +3735,7 @@ app.get('/admin/leaders', guard('leaders'), async (req, res) => {
 
   res.send(A(req, 'Leaders', `
     <div class="glass-card">
-      <div class="hub-header">🎖️ <span>Add Association Leader · አመራር መመዝገቢያ</span></div>
+      <div class="hub-header">🎖️ <span>${h(tr(req, 'a_leaders'))}</span></div>
       <form method="POST" action="/admin/leaders" enctype="multipart/form-data">
         <label>Select from Registered Members (Auto-fills Name, Phone, Dept, Block & Room)</label>
         <select id="leaderMemberPick" name="member_no" onchange="fillLeaderFromMember(this)">
@@ -3452,10 +3828,10 @@ app.post('/admin/leaders', guard('leaders'), files6([{ name: 'photo', maxCount: 
 });
 app.post('/admin/leaders/:id/delete', guard('leaders'), async (req, res) => { await q(`DELETE FROM leaders WHERE id=$1`, [parseInt(req.params.id, 10) || 0]); res.redirect('/admin/leaders?ok=1'); });
 
-function paymentAccountFormHtml(acc, returnTo) {
+function paymentAccountFormHtml(req, acc, returnTo) {
   return `
     <div class="glass-card" style="border-left:5px solid #10b981;">
-      <div class="hub-header">🏦 <span>Payment Account & Telebirr Settings · የመክፈያ አካውንት እና ቴሌብር ማስተካከያ</span></div>
+      <div class="hub-header">🏦 <span>${h(tr(req, 'pay_settings_title'))}</span></div>
       <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">Set the Bank Account Number and Telebirr Number that members will see when paying contributions.</p>
       <form method="POST" action="/admin/finance/payment-accounts">
         <input type="hidden" name="return_to" value="${h(returnTo)}">
@@ -3473,7 +3849,7 @@ function paymentAccountFormHtml(acc, returnTo) {
             <input name="pay_other" value="${h(acc.other)}" placeholder="e.g. Awash / Coop Bank or Min Amount">
           </div>
         </div>
-        <p style="margin-top:12px;"><button class="btn g">💾 Save Payment Accounts (ለአባላት አሳይ)</button></p>
+        <p style="margin-top:12px;"><button class="btn g">💾 ${h(tr(req, 'pay_save_btn'))}</button></p>
       </form>
     </div>
   `;
@@ -3497,7 +3873,7 @@ app.post('/admin/finance/payment-accounts', guard('finance'), async (req, res) =
 app.get('/admin/finance', guard('finance'), async (req, res) => {
   const sc = scopeOf(req), rp = await q(`SELECT * FROM finance_reports ${sc ? 'WHERE campus=$1' : ''} ORDER BY id DESC LIMIT 20`, sc ? [sc] : []);
   const acc = await getPaymentAccounts();
-  res.send(A(req, 'Finance', paymentAccountFormHtml(acc, '/admin/finance') + `<div class="glass-card"><h3>Record Transaction</h3><form method="POST" action="/admin/finance/tx"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><label>Type</label>${sel('kind', KINDS)}</div><div><label>Amount (ETB)</label><input name="amount" type="number" required></div><div><label>Date</label><input name="tdate" type="date" required></div><div><label>Campus</label>${sel('campus', campusOpts(sc, true))}</div></div><label>Note</label><input name="note"><p style="margin-top:12px"><button class="btn">Record</button></p></form></div><div class="glass-card"><h3>Generate Report</h3><form method="POST" action="/admin/finance/report" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><label>Period (YYYY-MM)</label><input name="period" placeholder="2026-11" required></div><div><label>Start Balance</label><input name="starting_balance" type="number" value="0"></div><div><label>Campus</label>${sel('campus', campusOpts(sc, true))}</div><button class="btn secondary">Generate</button></form><div class="tw" style="margin-top:12px"><table><tr><th>Period</th><th>Income</th><th>Expense</th><th>Status</th><th>Action</th></tr>${rp.map(r => `<tr><td>${h(r.period)}</td><td style="color:#10b981">${Number(r.income).toLocaleString()}</td><td style="color:#ef4444">${Number(r.expense).toLocaleString()}</td><td>${r.approved ? 'Published' : 'Draft'}</td><td>${can(req, 'approve') ? `<form method="POST" action="/admin/finance/report/${r.id}/${r.approved ? 'hide' : 'approve'}"><button class="btn g" style="padding:4px 9px;font-size:11px">${r.approved ? 'Hide' : 'Publish'}</button></form>` : ''}</td></tr>`).join('')}</table></div></div>`));
+  res.send(A(req, 'Finance', paymentAccountFormHtml(req, acc, '/admin/finance') + `<div class="glass-card"><h3>Record Transaction</h3><form method="POST" action="/admin/finance/tx"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><label>Type</label>${sel('kind', KINDS)}</div><div><label>Amount (ETB)</label><input name="amount" type="number" required></div><div><label>Date</label><input name="tdate" type="date" required></div><div><label>Campus</label>${sel('campus', campusOpts(sc, true))}</div></div><label>Note</label><input name="note"><p style="margin-top:12px"><button class="btn">Record</button></p></form></div><div class="glass-card"><h3>Generate Report</h3><form method="POST" action="/admin/finance/report" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><label>Period (YYYY-MM)</label><input name="period" placeholder="2026-11" required></div><div><label>Start Balance</label><input name="starting_balance" type="number" value="0"></div><div><label>Campus</label>${sel('campus', campusOpts(sc, true))}</div><button class="btn secondary">Generate</button></form><div class="tw" style="margin-top:12px"><table><tr><th>Period</th><th>Income</th><th>Expense</th><th>Status</th><th>Action</th></tr>${rp.map(r => `<tr><td>${h(r.period)}</td><td style="color:#10b981">${Number(r.income).toLocaleString()}</td><td style="color:#ef4444">${Number(r.expense).toLocaleString()}</td><td>${r.approved ? 'Published' : 'Draft'}</td><td>${can(req, 'approve') ? `<form method="POST" action="/admin/finance/report/${r.id}/${r.approved ? 'hide' : 'approve'}"><button class="btn g" style="padding:4px 9px;font-size:11px">${r.approved ? 'Hide' : 'Publish'}</button></form>` : ''}</td></tr>`).join('')}</table></div></div>`));
 });
 app.post('/admin/finance/tx', guard('finance'), async (req, res) => { const b = req.body; if (num(b.amount) > 0 && b.tdate) await q(`INSERT INTO transactions (kind,amount,tdate,note,campus,created_by) VALUES ($1,$2,$3,$4,$5,$6)`, [b.kind, num(b.amount), b.tdate, b.note || '', scopeOf(req) || b.campus || 'all', req.session.sname || '']); res.redirect('/admin/finance?ok=1'); });
 app.post('/admin/finance/report', guard('finance'), async (req, res) => {
@@ -3532,7 +3908,7 @@ app.get('/admin/audit-logs', guard('audit'), async (req, res) => {
 app.get('/admin/payments', guard('finance'), async (req, res) => {
   const payments = await q(`SELECT * FROM member_payments ORDER BY id DESC LIMIT 100`);
   const acc = await getPaymentAccounts();
-  res.send(A(req, 'Payment Approvals', paymentAccountFormHtml(acc, '/admin/payments') + `
+  res.send(A(req, 'Payment Approvals', paymentAccountFormHtml(req, acc, '/admin/payments') + `
     <div class="glass-card"><div class="tw"><table>
       <tr><th>Ref / ID</th><th>Member</th><th>Campus</th><th>Amount</th><th>Status</th><th>Action</th></tr>
       ${payments.map(p => `<tr>
@@ -3651,7 +4027,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.6 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.0 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
