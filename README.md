@@ -1,8 +1,10 @@
-# Siikkoo-Mandoo Students Association · MWU Digital Portal (v9.6)
+# Siikkoo-Mandoo Students Association · MWU Digital Portal (v9.5)
 
-## What's Fixed & Upgraded in v9.6
-1. **Instant Server-Side Digital ID Download (< 1–2 Seconds on Android APK & Desktop):**
-   - Replaced slow client-side `html2canvas` rendering with a direct server-side PDF 1.4 & Word (`.doc`) CR80 ID generator (`POST /admin/id-cards/export`).
-   - Select any number of **Leaders** (distinct VIP styles) and **Members** (uniform official style) and download a print-ready **A4 Portrait (`210mm × 297mm`)** sheet (**4 Front+Back CR80 IDs `85.6mm × 54mm` per page**) in **under 2 seconds** — zero browser lag and zero `blob:` URI errors.
-2. **Neon PostgreSQL Cold-Start Wake-Up & Permanent Persistence Protection:**
-   - Automatically strips accidental `psql '...'` wrappers or quotes from `DATABASE_URL` and retries Neon cold-start wake-up before every query so student lists, photos, and files are never diverted to temporary Render disk during deployment restarts.
+## What's Fixed & Upgraded in v9.5
+1. **Fixed Android APK / WebView Download Error (`Can only download HTTP/HTTPS URIs: blob:...`):**
+   - Added real server-backed HTTPS file export endpoints (`POST /api/export-file` & `GET /download-export/:token/:filename`).
+   - Every PDF, Word (`.doc`), and PNG download across ID Cards and Certificates now downloads via a real `https://...` URL so Android WebView (`DownloadManager`) and desktop browsers save files cleanly with zero `blob:` errors.
+2. **Multi-Select A4 Print Sheet (PDF & Word `.doc` — 4 CR80 ID Cards per A4 Page):**
+   - Inside `/admin/id-cards`, select any combination of **Leaders** (distinct VIP role colors & styles) and **Members** (uniform official member style) using search & checkboxes.
+   - Automatically lays out **4 people per A4 Portrait page (`210mm × 297mm`)** at true CR80 physical ID card dimensions (**`85.6mm × 54mm`**) with **FRONT on the left** and **BACK on the right** — matching Image B (`MWU-Union-Mixed`).
+   - Export with 1 tap as either **A4 PDF** (`Download A4 ID Sheet (PDF · 4 IDs/Page)`) or **A4 Microsoft Word** (`Download A4 ID Sheet (Word .doc · 4 IDs/Page)`).
