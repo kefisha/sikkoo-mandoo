@@ -2,9 +2,180 @@ require('dotenv').config();
 const express = require('express'), session = require('express-session'), PgStore = require('connect-pg-simple')(session);
 const { Pool } = require('pg'), bcrypt = require('bcryptjs'), multer = require('multer');
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
-pool.on('error', err => console.error('PG Pool error:', err.message));
-const q = (s, p) => pool.query(s, p || []).then(r => r.rows);
+// Resilient PostgreSQL Pool + Automatic Fallback Store if DB DNS/Host is unreachable
+const memDB = {
+  site_settings: [
+    { key: 'election_portal_on', val: '1' },
+    { key: 'pay_cbe_account', val: '1000123456789 (Siikkoo-Mandoo MWU)' },
+    { key: 'pay_telebirr', val: '0916529382' },
+    { key: 'pay_other', val: '' }
+  ],
+  files: [],
+  members: [],
+  posts: [],
+  event_rsvps: [],
+  polls: [],
+  poll_votes: [],
+  certificates: [],
+  forum_posts: [],
+  forum_replies: [],
+  staff: [],
+  leaders: [],
+  meetings: [],
+  support_requests: [],
+  transactions: [],
+  finance_reports: [],
+  audit_logs: [],
+  password_resets: [],
+  member_payments: [],
+  lost_found: [],
+  mentor_requests: [],
+  attendance_sessions: [],
+  attendance_logs: [],
+  alumni: [],
+  anonymous_suggestions: [],
+  media_hub: [],
+  targeted_broadcasts: []
+};
+let dbOffline = false;
+let nextMemId = 100;
+
+function memQuery(sql, params) {
+  const s = String(sql || '').trim();
+  const p = params || [];
+  const up = s.toUpperCase();
+
+  if (up.startsWith('CREATE ') || up.startsWith('ALTER ') || up.startsWith('DROP ')) return [];
+
+  if (up.startsWith('INSERT INTO SITE_SETTINGS')) {
+    const k = p[0], v = p[1];
+    const existing = memDB.site_settings.find(r => r.key === k);
+    if (existing) {
+      if (!up.includes('DO NOTHING')) existing.val = v;
+    } else {
+      memDB.site_settings.push({ key: k, val: v });
+    }
+    return [];
+  }
+
+  if (up.startsWith('SELECT VAL FROM SITE_SETTINGS')) {
+    const m = s.match(/key='([^']+)'/i);
+    if (m) return memDB.site_settings.filter(r => r.key === m[1]);
+    return memDB.site_settings;
+  }
+
+  if (up.startsWith('SELECT KEY, VAL FROM SITE_SETTINGS')) {
+    return memDB.site_settings;
+  }
+
+  if (up.startsWith('INSERT INTO STAFF')) {
+    const [username, name, role, campus, password] = p;
+    const idx = memDB.staff.findIndex(r => String(r.username).toLowerCase() === String(username).toLowerCase());
+    const row = { id: idx >= 0 ? memDB.staff[idx].id : (nextMemId++), username, name, role, campus, password, active: 1, created_at: new Date().toISOString() };
+    if (idx >= 0) memDB.staff[idx] = row;
+    else memDB.staff.push(row);
+    return [row];
+  }
+
+  if (up.includes('FROM STAFF WHERE LOWER(USERNAME)')) {
+    const u = String(p[0] || '').toLowerCase();
+    return memDB.staff.filter(r => String(r.username).toLowerCase() === u && r.active === 1);
+  }
+
+  if (up.startsWith('INSERT INTO MEMBERS')) {
+    const [member_no, name, gender, phone, email, campus, college, department, year, block_no, room_no, zone_woreda, telegram_handle, student_id, photo_id, password, status] = p;
+    if (memDB.members.some(r => String(r.student_id).toUpperCase() === String(student_id).toUpperCase())) {
+      const err = new Error('duplicate key value violates unique constraint "members_student_id_key"');
+      throw err;
+    }
+    const row = {
+      id: nextMemId++, member_no, name, gender, phone, email, campus, college, department,
+      year, block_no, room_no, zone_woreda, telegram_handle, student_id, photo_id, password,
+      status: status || 'registered', role: 'student', renewal_date: new Date().toISOString(), created_at: new Date().toISOString()
+    };
+    memDB.members.push(row);
+    return [row];
+  }
+
+  if (up.includes('FROM MEMBERS WHERE UPPER(MEMBER_NO)=UPPER($1) OR UPPER(STUDENT_ID)=UPPER($1)')) {
+    const u = String(p[0] || '').toUpperCase();
+    return memDB.members.filter(r => String(r.member_no || '').toUpperCase() === u || String(r.student_id || '').toUpperCase() === u);
+  }
+
+  if (up.includes('FROM MEMBERS WHERE MEMBER_NO=$1')) {
+    return memDB.members.filter(r => r.member_no === p[0]);
+  }
+
+  if (up.includes('SELECT 1 FROM MEMBERS WHERE UPPER(STUDENT_ID)')) {
+    const sid = String(p[0] || '').toUpperCase();
+    return memDB.members.some(r => String(r.student_id || '').toUpperCase() === sid) ? [{ '?column?': 1 }] : [];
+  }
+
+  if (up.includes('SELECT COUNT(*)::INT AS N FROM MEMBERS')) {
+    return [{ n: memDB.members.filter(r => r.campus === p[0]).length }];
+  }
+
+  if (up.includes('FROM MEMBERS')) {
+    return memDB.members.slice().reverse();
+  }
+
+  if (up.startsWith('INSERT INTO FILES')) {
+    const row = { id: nextMemId++, mime: p[0], data: p[1], name: p[2] || 'file' };
+    memDB.files.push(row);
+    return [row];
+  }
+
+  if (up.includes('FROM FILES WHERE ID=$1')) {
+    return memDB.files.filter(r => r.id === Number(p[0]));
+  }
+
+  // Generic table insert/select support for fallback mode
+  const insMatch = s.match(/^INSERT INTO\s+([a-z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)/i);
+  if (insMatch) {
+    const tbl = insMatch[1].toLowerCase();
+    const cols = insMatch[2].split(',').map(c => c.trim());
+    if (!memDB[tbl]) memDB[tbl] = [];
+    const row = { id: nextMemId++, created_at: new Date().toISOString() };
+    cols.forEach((c, i) => { row[c] = p[i]; });
+    memDB[tbl].push(row);
+    return [row];
+  }
+
+  const selMatch = s.match(/FROM\s+([a-z0-9_]+)/i);
+  if (selMatch) {
+    const tbl = selMatch[1].toLowerCase();
+    const list = (memDB[tbl] || []).slice().reverse();
+    if (up.includes('COUNT(*)::INT')) return [{ c: list.length, n: 0, p: 0, o: 0, r: 0, robe: 0, goba: 0, sha: 0 }];
+    return list;
+  }
+
+  return [];
+}
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  connectionTimeoutMillis: 3500
+});
+pool.on('error', err => {
+  console.error('PG Pool error:', err.message);
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN/i.test(err.message)) dbOffline = true;
+});
+
+const q = async (s, p) => {
+  if (dbOffline) return memQuery(s, p);
+  try {
+    const res = await pool.query(s, p || []);
+    return res.rows;
+  } catch (err) {
+    if (err && /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|getaddrinfo/i.test(err.message)) {
+      dbOffline = true;
+      console.error('Switching to resilient fallback DB mode due to:', err.message);
+      return memQuery(s, p);
+    }
+    throw err;
+  }
+};
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024 } });
 
 const app = express();
@@ -17,8 +188,12 @@ app.get = (path, ...handlers) => origGet(path, ...handlers.map(wrapAsync));
 app.post = (path, ...handlers) => origPost(path, ...handlers.map(wrapAsync));
 app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true }));
+const pgSessionStore = new PgStore({ pool, createTableIfMissing: true });
+pgSessionStore.on('error', err => {
+  if (err && /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|getaddrinfo/i.test(err.message)) dbOffline = true;
+});
 app.use(session({
-  store: new PgStore({ pool, createTableIfMissing: true }),
+  store: pgSessionStore,
   secret: process.env.SESSION_SECRET || 'sikkoo-mandoo-ultra-secure-key-2026',
   resave: false,
   saveUninitialized: false,
@@ -2756,7 +2931,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.2 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v8.3 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
