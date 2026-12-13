@@ -1,7 +1,5 @@
-# Siikkoo-Mandoo Students Association · MWU Digital Portal (v9.7)
+# Siikkoo-Mandoo Students Association · MWU Digital Portal (v9.8)
 
-## Fast Loading Optimizations in v9.7
-- **Parallel Database Queries (`Promise.all`):** Student dashboard and portal queries execute in parallel instead of waiting one by one.
-- **Zero Artificial Query Delays:** Removed multi-second retry loops on every query so pages respond immediately.
-- **Fast Startup Middleware:** Never blocks page rendering waiting on background schema initialization.
-- **Render Keep-Alive Tip:** In Render Dashboard, set a free UptimeRobot / Cron ping to `/healthz` every 5 minutes so the free web service stays warm and opens instantaneously even on mobile data.
+## Fixed in v9.8
+1. **Zero Cropping on Mobile ID Card Preview:** Fixed CSS transform origin (`top left` centered via `translateX(-wPx/2) scale(sc)`) so the full 540px ID card—including left logo, QR code, and right border—renders completely inside mobile screens without cutting off.
+2. **Reliable Android Download for PDF & Word (`.doc`):** Wired both Batch and Single ID exports to request an instant server download URL (`GET /download-export/...`) and open it directly so Android browsers and WebViews download both PDF and Word files reliably.

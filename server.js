@@ -2000,9 +2000,9 @@ footer a { color: #fef08a; font-weight: 750; }
   padding: 3px 10px; border-radius: 4px; letter-spacing: 0.7px;
 }
 
-/* Responsive mobile scaler for 540px ID card */
-.vip-responsive-outer { width: 100%; display: flex; justify-content: center; overflow: hidden; }
-.vip-responsive-scale { transform-origin: top center; }
+/* Responsive mobile scaler for 540px ID card (Zero Cropping!) */
+.vip-responsive-outer { width: 100%; position: relative; overflow: hidden; }
+.vip-responsive-scale { position: relative; left: 50%; transform-origin: top left; }
 
 /* ===== IMAGE-A STYLE 5-OPTION EDITABLE CERTIFICATE STUDIO ===== */
 .studio-panel {
@@ -5442,17 +5442,23 @@ app.post('/admin/id-cards/export', guard('members'), async (req, res) => {
     const hostUrl = 'https://' + (req.headers.host || 'sikkoo-mandoo.onrender.com') + '/verify/';
     await logAudit(req, 'EXPORT_ID_CARDS', fmt.toUpperCase(), `Exported ${selectedCards.length} CR80 ID cards`);
 
-    if (fmt === 'word') {
-      const docBuf = generateA4IdSheetWord(selectedCards, hostUrl, null);
-      res.set('Content-Type', 'application/msword');
-      res.set('Content-Disposition', `attachment; filename="MWU_Siikkoo_Mandoo_A4_ID_Cards_${selectedCards.length}.doc"`);
-      return res.send(docBuf);
-    } else {
-      const pdfBuf = generateA4IdSheetPdf(selectedCards, hostUrl, null);
-      res.set('Content-Type', 'application/pdf');
-      res.set('Content-Disposition', `attachment; filename="MWU_Siikkoo_Mandoo_A4_ID_Cards_${selectedCards.length}.pdf"`);
-      return res.send(pdfBuf);
+    const outMime = fmt === 'word' ? 'application/msword' : 'application/pdf';
+    const outExt = fmt === 'word' ? 'doc' : 'pdf';
+    const outFile = `MWU_Siikkoo_Mandoo_A4_ID_Cards_${selectedCards.length}.${outExt}`;
+    const outBuf = fmt === 'word'
+      ? generateA4IdSheetWord(selectedCards, hostUrl, null)
+      : generateA4IdSheetPdf(selectedCards, hostUrl, null);
+
+    if (req.query.ajax === '1' || req.headers['x-requested-with'] === 'fetch') {
+      const token = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      exportCache.set(token, { buf: outBuf, mime: outMime, filename: outFile, expires: Date.now() + 10 * 60 * 1000 });
+      return res.json({ ok: true, url: '/download-export/' + token + '/' + encodeURIComponent(outFile) });
     }
+
+    res.set('Content-Type', outMime);
+    res.set('Content-Disposition', `attachment; filename="${outFile}"`);
+    res.set('Content-Length', String(outBuf.length));
+    return res.send(outBuf);
   } catch (err) {
     console.error('ID Export Error:', err && err.stack || err);
     res.status(500).send('ID Export error: ' + (err && err.message));
@@ -5813,16 +5819,42 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         }
       }
 
+      async function runServerIdDownload(formEl, fmt){
+        const fd = new URLSearchParams();
+        for (const el of formEl.elements) {
+          if (!el.name) continue;
+          if (el.type === 'checkbox' || el.type === 'radio') {
+            if (el.checked) fd.append(el.name, el.value);
+          } else {
+            fd.append(el.name, el.value);
+          }
+        }
+        fd.set('format', fmt);
+        try {
+          const r = await fetch('/admin/id-cards/export?ajax=1', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: fd.toString()
+          });
+          const j = await r.json();
+          if (j && j.ok && j.url) {
+            window.location.href = j.url;
+            return;
+          }
+        } catch (e) {}
+        formEl.submit();
+      }
+
       function submitBatchExport(fmt){
         const list = getSelectedPeople();
         if (!list.length) { alert('Please select at least 1 person first!'); return; }
         document.getElementById('batchFormatIn').value = fmt;
-        document.getElementById('batchExportForm').submit();
+        runServerIdDownload(document.getElementById('batchExportForm'), fmt);
       }
 
       function submitSingleExport(fmt){
         document.getElementById('singleFormatIn').value = fmt;
-        document.getElementById('singleExportForm').submit();
+        runServerIdDownload(document.getElementById('singleExportForm'), fmt);
       }
 
       function changeLeaderIdStyle(st){
@@ -5853,10 +5885,13 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         [['admFrontOuter','admFrontScaler'],['admBackOuter','admBackScaler']].forEach(([oid, sid]) => {
           const outer = document.getElementById(oid), scaler = document.getElementById(sid);
           if (!outer || !scaler) return;
-          const avail = Math.min(outer.clientWidth - 4, 540);
+          const avail = Math.max(220, outer.clientWidth - 6);
           const sc = Math.min(1, avail / 540);
-          scaler.style.transform = 'scale(' + sc + ')';
-          outer.style.height = Math.ceil(348 * sc) + 'px';
+          const wPx = 540 * sc;
+          scaler.style.width = '540px';
+          scaler.style.left = '50%';
+          scaler.style.transform = 'translateX(-' + (wPx / 2).toFixed(2) + 'px) scale(' + sc.toFixed(4) + ')';
+          outer.style.height = Math.ceil(346 * sc) + 'px';
         });
       }
 
@@ -6651,7 +6686,7 @@ app.get('/admin/backup', guard('backup'), async (req, res) => {
       </div>
     `));
   }
-  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.7' };
+  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.8' };
   const fileRows = await q(`SELECT id, mime, name, data FROM files ORDER BY id ASC`);
   out.files = fileRows.map(f => ({
     id: f.id,
@@ -6742,7 +6777,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.7 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.8 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
