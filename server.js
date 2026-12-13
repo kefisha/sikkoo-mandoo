@@ -532,8 +532,8 @@ const wrapAsync = fn => (typeof fn === 'function' && fn.length < 4)
 app.get = (path, ...handlers) => origGet(path, ...handlers.map(wrapAsync));
 app.post = (path, ...handlers) => origPost(path, ...handlers.map(wrapAsync));
 app.set('trust proxy', 1);
-app.use(express.urlencoded({ extended: true, limit: '5mb' }));
-app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '35mb' }));
+app.use(express.json({ limit: '35mb' }));
 app.use(session({
   store: new HybridSessionStore(pool),
   secret: process.env.SESSION_SECRET || 'sikkoo-mandoo-ultra-secure-key-2026',
@@ -2140,6 +2140,29 @@ const CLIENT_JS = `
   const btn = document.getElementById('themeToggle');
   if(btn) btn.textContent = t === 'dark' ? '☀️' : '🌙';
 })();
+
+async function triggerHttpDownload(dataUriOrB64, mime, filename){
+  try {
+    const resp = await fetch('/api/export-file', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data_b64: dataUriOrB64, mime: mime, filename: filename })
+    });
+    const res = await resp.json();
+    if (res && res.ok && res.url) {
+      window.location.href = res.url;
+      return;
+    }
+  } catch (e) {}
+  // Fallback if fetch fails
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = dataUriOrB64.startsWith('data:') ? dataUriOrB64 : ('data:' + mime + ';base64,' + dataUriOrB64);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 function toggleTheme(){
   const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', cur);
@@ -2702,6 +2725,42 @@ app.use(async (req, res, next) => {
   if (req.path === '/healthz' || req.path === '/manifest.json' || req.path === '/sw.js' || dbDone) return next();
   await Promise.race([dbReady, new Promise(r => setTimeout(r, 3500))]);
   next();
+});
+
+
+// ---------- UNIVERSAL HTTP/HTTPS EXPORT RELAY (ANDROID WEBVIEW + DESKTOP SAFE) ----------
+const exportCache = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of exportCache.entries()) {
+    if (v.expires < now) exportCache.delete(k);
+  }
+}, 60 * 1000);
+
+app.post('/api/export-file', (req, res) => {
+  try {
+    const b = req.body || {};
+    const b64 = String(b.data_b64 || '');
+    const mime = String(b.mime || 'application/octet-stream').slice(0, 120);
+    const rawName = String(b.filename || 'download.pdf').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 100) || 'download.pdf';
+    if (!b64) return res.status(400).json({ ok: false, error: 'Missing file data' });
+    const cleanB64 = b64.includes(',') ? b64.split(',').pop() : b64;
+    const buf = Buffer.from(cleanB64, 'base64');
+    const token = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    exportCache.set(token, { buf, mime, filename: rawName, expires: Date.now() + 10 * 60 * 1000 });
+    res.json({ ok: true, url: '/download-export/' + token + '/' + encodeURIComponent(rawName) });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: (err && err.message) || 'Export error' });
+  }
+});
+
+app.get('/download-export/:token/:filename', (req, res) => {
+  const item = exportCache.get(String(req.params.token || ''));
+  if (!item) return res.status(404).send('Download link expired. Please click Download again.');
+  res.set('Content-Type', item.mime);
+  res.set('Content-Disposition', `attachment; filename="${item.filename}"`);
+  res.set('Content-Length', String(item.buf.length));
+  res.send(item.buf);
 });
 
 app.get('/healthz', (req, res) => res.status(200).send('OK'));
@@ -3481,9 +3540,9 @@ app.get('/portal/certificates', needMember, async (req, res) => {
           const { jsPDF } = window.jspdf;
           const d = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
           d.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
-          d.save(code + '.pdf');
+          await triggerHttpDownload(d.output('datauristring'), 'application/pdf', code + '.pdf');
         } else {
-          const a = document.createElement('a'); a.download = code + '.png'; a.href = c.toDataURL('image/png'); a.click();
+          await triggerHttpDownload(c.toDataURL('image/png'), 'image/png', code + '.png');
         }
       }
     </script>
@@ -4510,15 +4569,12 @@ app.get('/admin/certificates', guard('certificates'), async (req, res) => {
         const doc = new jsPDF({ orientation: 'l', unit: 'mm', format: 'a4' });
         doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 297, 210);
         const fname = (document.getElementById('c_name').value || 'Certificate').replace(/[^a-z0-9]+/gi, '_');
-        doc.save('Siikkoo_Mandoo_Certificate_' + fname + '.pdf');
+        await triggerHttpDownload(doc.output('datauristring'), 'application/pdf', 'Siikkoo_Mandoo_Certificate_' + fname + '.pdf');
       }
       async function dlCertPng(){
         const canvas = await captureExactCert();
-        const a = document.createElement('a');
         const fname = (document.getElementById('c_name').value || 'Certificate').replace(/[^a-z0-9]+/gi, '_');
-        a.download = 'Siikkoo_Mandoo_Certificate_' + fname + '.png';
-        a.href = canvas.toDataURL('image/png');
-        a.click();
+        await triggerHttpDownload(canvas.toDataURL('image/png'), 'image/png', 'Siikkoo_Mandoo_Certificate_' + fname + '.png');
       }
       function printCertOnly(){
         captureExactCert().then(cv => {
@@ -4567,10 +4623,10 @@ app.post('/admin/certificates/:id/delete', guard('certificates'), async (req, re
   res.redirect('/admin/certificates?ok=1');
 });
 
-// ========== ADMIN-ONLY DIGITAL ID CARD STUDIO (IMAGE B STYLE: DISTINCT LEADERS vs UNIFORM MEMBERS) ==========
+// ========== ADMIN-ONLY DIGITAL ID CARD STUDIO (SINGLE + MULTI-SELECT A4 PDF & WORD EXPORT) ==========
 app.get('/admin/id-cards', guard('members'), async (req, res) => {
   const sc = scopeOf(req);
-  const mode = req.query.mode === 'leader' ? 'leader' : 'member';
+  const mode = req.query.mode === 'leader' ? 'leader' : (req.query.mode === 'member' ? 'member' : 'batch');
   const leaders = await q(`SELECT * FROM leaders ${sc ? 'WHERE campus=$1' : ''} ORDER BY (level='central') DESC, ord, id`, sc ? [sc] : []);
   const members = await q(`SELECT * FROM members ${sc ? 'WHERE campus=$1' : ''} ORDER BY id ASC LIMIT 2000`, sc ? [sc] : []);
   const mByNo = Object.fromEntries(members.map(m => [m.member_no, m]));
@@ -4581,7 +4637,58 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
   const nextYr = new Date(); nextYr.setFullYear(nextYr.getFullYear() + 1);
   const nextStr = nextYr.toLocaleDateString('en-GB');
 
-  let activeCard = {
+  // Build unified directory of all Leaders (distinct VIP styles) + Members (uniform official style) for Multi-Select A4 Sheet
+  const leaderMemberNos = new Set();
+  const leaderNames = new Set();
+  const directoryList = [];
+
+  leaders.forEach(l => {
+    const m = (l.member_no && mByNo[l.member_no]) || mByName[String(l.name || '').toLowerCase().trim()] || {};
+    if (l.member_no) leaderMemberNos.add(String(l.member_no).toUpperCase());
+    if (m.member_no) leaderMemberNos.add(String(m.member_no).toUpperCase());
+    leaderNames.add(String(l.name || '').toLowerCase().trim());
+    const pId = l.photo_id || m.photo_id;
+    const roleStr = l.position_en || l.position_om || l.position_am || 'EXECUTIVE LEADER';
+    directoryList.push({
+      uid: 'L_' + l.id,
+      isLeader: true,
+      style: LEADER_CARD_STYLES[l.card_style] ? l.card_style : autoLeaderStyle(roleStr),
+      roleTitle: roleStr.toUpperCase(),
+      name: l.name,
+      idNo: l.member_no || m.member_no || ('SM-LEAD-' + String(l.id).padStart(4, '0')),
+      phone: l.phone || m.phone || '-',
+      department: (l.department || m.department || '-') + (l.year || m.year ? ' · Y' + (l.year || m.year) : ''),
+      campusLabel: CAMPUS[l.campus] ? CAMPUS[l.campus].c : (CAMPUS[m.campus] ? CAMPUS[m.campus].c : 'MWU'),
+      studentId: m.student_id || ('MWU-' + l.id),
+      dorm: (l.block_no || m.block_no || '-') + '/' + (l.room_no || m.room_no || '-'),
+      photoUrl: pId ? `/photo/${pId}` : defaultAvatar,
+      validFrom: nowStr,
+      validTo: nextStr
+    });
+  });
+
+  members.forEach(m => {
+    if (leaderMemberNos.has(String(m.member_no || '').toUpperCase()) || leaderNames.has(String(m.name || '').toLowerCase().trim())) return;
+    directoryList.push({
+      uid: 'M_' + m.id,
+      isLeader: false,
+      style: 'member_uniform',
+      roleTitle: (m.status === 'official' ? 'OFFICIAL MEMBER' : 'REGISTERED MEMBER'),
+      name: m.name,
+      idNo: m.member_no,
+      phone: m.phone || '-',
+      department: (m.department || '-') + ' · Y' + (m.year || '1'),
+      campusLabel: CAMPUS[m.campus] ? CAMPUS[m.campus].c : m.campus,
+      studentId: m.student_id || '-',
+      dorm: (m.block_no || '-') + '/' + (m.room_no || '-'),
+      photoUrl: m.photo_id ? `/photo/${m.photo_id}` : defaultAvatar,
+      validFrom: nowStr,
+      validTo: nextStr
+    });
+  });
+
+  // Single-card active model (for Single Leader / Single Member preview)
+  let activeCard = directoryList[0] || {
     isLeader: mode === 'leader',
     style: mode === 'leader' ? 'crimson_gold' : 'member_uniform',
     roleTitle: mode === 'leader' ? 'ASSOCIATION PRESIDENT' : 'OFFICIAL MEMBER',
@@ -4598,49 +4705,12 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
   };
 
   if (mode === 'leader') {
-    const selLeader = leaders.find(l => String(l.id) === String(req.query.lid)) || leaders[0];
-    if (selLeader) {
-      const m = (selLeader.member_no && mByNo[selLeader.member_no]) || mByName[String(selLeader.name || '').toLowerCase().trim()] || {};
-      const pId = selLeader.photo_id || m.photo_id;
-      const roleStr = selLeader.position_en || selLeader.position_om || selLeader.position_am || 'EXECUTIVE LEADER';
-      activeCard = {
-        isLeader: true,
-        style: LEADER_CARD_STYLES[req.query.style] ? req.query.style : (selLeader.card_style || autoLeaderStyle(roleStr)),
-        roleTitle: roleStr.toUpperCase(),
-        name: selLeader.name,
-        idNo: selLeader.member_no || ('SM-LEAD-' + String(selLeader.id).padStart(4, '0')),
-        phone: selLeader.phone || m.phone || '-',
-        department: (selLeader.department || m.department || '-') + (selLeader.year || m.year ? ' · Y' + (selLeader.year || m.year) : ''),
-        campusLabel: CAMPUS[selLeader.campus] ? CAMPUS[selLeader.campus].c : (CAMPUS[m.campus] ? CAMPUS[m.campus].c : 'MWU'),
-        studentId: m.student_id || ('MWU-' + selLeader.id),
-        dorm: (selLeader.block_no || m.block_no || '-') + '/' + (selLeader.room_no || m.room_no || '-'),
-        photoUrl: pId ? `/photo/${pId}` : defaultAvatar,
-        validFrom: nowStr,
-        validTo: nextStr
-      };
-    }
-  } else {
-    const selMember = members.find(m => String(m.member_no).toUpperCase() === String(req.query.no || '').toUpperCase()) || members[0];
-    if (selMember) {
-      activeCard = {
-        isLeader: false,
-        style: 'member_uniform',
-        roleTitle: (selMember.status === 'official' ? 'OFFICIAL MEMBER' : 'REGISTERED MEMBER'),
-        name: selMember.name,
-        idNo: selMember.member_no,
-        phone: selMember.phone || '-',
-        department: (selMember.department || '-') + ' · Y' + (selMember.year || '1'),
-        campusLabel: CAMPUS[selMember.campus] ? CAMPUS[selMember.campus].c : selMember.campus,
-        studentId: selMember.student_id || '-',
-        dorm: (selMember.block_no || '-') + '/' + (selMember.room_no || '-'),
-        photoUrl: selMember.photo_id ? `/photo/${selMember.photo_id}` : defaultAvatar,
-        validFrom: nowStr,
-        validTo: nextStr
-      };
-    }
+    const found = directoryList.find(d => d.uid === 'L_' + req.query.lid) || directoryList.find(d => d.isLeader);
+    if (found) activeCard = Object.assign({}, found, { style: LEADER_CARD_STYLES[req.query.style] ? req.query.style : found.style });
+  } else if (mode === 'member') {
+    const found = directoryList.find(d => !d.isLeader && String(d.idNo).toUpperCase() === String(req.query.no || '').toUpperCase()) || directoryList.find(d => !d.isLeader);
+    if (found) activeCard = found;
   }
-
-  const verifyUrl = 'https://' + req.headers.host + '/verify/' + encodeURIComponent(activeCard.idNo);
 
   res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_idcards'), `
     <div class="studio-panel">
@@ -4649,83 +4719,153 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         <span class="badge official" style="font-size:11px;">🛡️ Admin Exclusive Issuance</span>
       </div>
 
-      <!-- Mode Switcher: Leaders (Distinct Styles) vs Members (Uniform Official Style) -->
+      <!-- Mode Switcher: Multi-Select A4 Print Sheet (PDF & Word) vs Single Leader vs Single Member -->
       <div class="studio-pills">
-        <a href="/admin/id-cards?mode=leader" class="style-pill ${mode === 'leader' ? 'active' : ''}">👑 ${h(tr(req, 'tab_leader_id'))}</a>
-        <a href="/admin/id-cards?mode=member" class="style-pill ${mode === 'member' ? 'active' : ''}">🎓 ${h(tr(req, 'tab_member_id'))}</a>
-      </div>
-
-      ${mode === 'leader' ? `
-        <div class="studio-input-grid">
-          <div>
-            <label>Select Leader (Auto-picks Role Color &amp; Style)</label>
-            <select onchange="location.href='/admin/id-cards?mode=leader&lid='+this.value">
-              ${leaders.map(l => `<option value="${l.id}"${String(l.id) === String(req.query.lid || (leaders[0] && leaders[0].id)) ? ' selected' : ''}>${h(l.name)} — ${h(l.position_en || l.position_om || 'Leader')}</option>`).join('') || '<option value="">No leaders added yet (add in Leaders menu)</option>'}
-            </select>
-          </div>
-          <div>
-            <label>Leader Card Color &amp; Style (5 Executive Themes)</label>
-            <select id="idStyleSel" onchange="changeLeaderIdStyle(this.value)">
-              ${Object.keys(LEADER_CARD_STYLES).map(k => `<option value="${k}"${activeCard.style === k ? ' selected' : ''}>${h(LEADER_CARD_STYLES[k].label)}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-      ` : `
-        <div class="studio-input-grid">
-          <div>
-            <label>Select Registered Member (Uniform Official Member Color &amp; Style)</label>
-            <select onchange="location.href='/admin/id-cards?mode=member&no='+encodeURIComponent(this.value)">
-              ${members.map(m => `<option value="${h(m.member_no)}"${m.member_no === activeCard.idNo ? ' selected' : ''}>${h(m.name)} (${h(m.member_no)} · ${h(m.student_id)})</option>`).join('') || '<option value="">No registered members yet</option>'}
-            </select>
-          </div>
-          <div>
-            <label>Member Card Theme</label>
-            <input type="text" readonly value="🎓 Official Uniform Member Style (MWU Royal Navy-Teal)" style="opacity:0.9;">
-          </div>
-        </div>
-      `}
-
-      <!-- Quick Live Overrides before Downloading -->
-      <div class="studio-input-grid">
-        <div><label>Role / Title Ribbon</label><input type="text" id="id_role_in" value="${h(activeCard.roleTitle)}" oninput="syncIdLive()"></div>
-        <div><label>Full Name</label><input type="text" id="id_name_in" value="${h(activeCard.name)}" oninput="syncIdLive()"></div>
-        <div><label>ID Number</label><input type="text" id="id_no_in" value="${h(activeCard.idNo)}" oninput="syncIdLive()"></div>
-        <div><label>Phone</label><input type="text" id="id_phone_in" value="${h(activeCard.phone)}" oninput="syncIdLive()"></div>
-        <div><label>Valid From</label><input type="text" id="id_vfrom_in" value="${h(activeCard.validFrom)}" oninput="syncIdLive()"></div>
-        <div><label>Valid To</label><input type="text" id="id_vto_in" value="${h(activeCard.validTo)}" oninput="syncIdLive()"></div>
+        <a href="/admin/id-cards?mode=batch" class="style-pill ${mode === 'batch' ? 'active' : ''}">📋 Multi-Select A4 Sheet (PDF &amp; Word)</a>
+        <a href="/admin/id-cards?mode=leader" class="style-pill ${mode === 'leader' ? 'active' : ''}">👑 Single Leader VIP ID</a>
+        <a href="/admin/id-cards?mode=member" class="style-pill ${mode === 'member' ? 'active' : ''}">🎓 Single Member ID</a>
       </div>
 
       <div class="studio-toggles">
-        <label class="studio-upload-btn">🖼️ Upload Logo <input type="file" accept="image/*" style="display:none" onchange="uploadIdLogo(this)"></label>
-        <label class="studio-upload-btn">📷 Override Photo <input type="file" accept="image/*" style="display:none" onchange="uploadIdPhoto(this)"></label>
+        <label class="studio-upload-btn">🖼️ Custom Logo <input type="file" accept="image/*" style="display:none" onchange="uploadIdLogo(this)"></label>
+        ${mode !== 'batch' ? `<label class="studio-upload-btn">📷 Override Photo <input type="file" accept="image/*" style="display:none" onchange="uploadIdPhoto(this)"></label>` : ''}
+        <span style="font-size:12px; color:#fde68a; font-weight:700;">📏 Standard CR80 ID Size: 85.6mm × 54mm (4 Front+Back IDs per A4 Page)</span>
       </div>
 
-      <!-- Admin-Only Export Buttons (PDF + Front PNG + Back PNG + Both PNG + Print) -->
-      <button type="button" onclick="dlVipId('both','pdf')" class="btn g" style="width:100%; padding:13px; font-size:14.5px; margin-bottom:10px;">
-        📑 ${h(tr(req, 'dl_id_pdf'))}
-      </button>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" onclick="dlVipId('both','png')" class="btn" style="flex:1; background:linear-gradient(135deg,#f59e0b,#d97706); padding:10px;">🖼️ Both Sides PNG</button>
-        <button type="button" onclick="dlVipId('front','png')" class="btn secondary" style="padding:10px 14px;">📄 Front PNG</button>
-        <button type="button" onclick="dlVipId('back','png')" class="btn secondary" style="padding:10px 14px;">📄 Back PNG</button>
-        <button type="button" onclick="printVipId()" class="btn edit-btn" style="padding:10px 16px;">🖨️ ${h(tr(req, 'print'))}</button>
-      </div>
+      ${mode === 'batch' ? `
+        <!-- MULTI-SELECT PEOPLE FOR A4 PRINTABLE PDF & WORD (.doc) -->
+        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:14px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span style="font-weight:800; font-size:13.5px; color:#fef3c7;">✅ Select People for A4 Print Sheet (Leaders + Members)</span>
+            <span id="batchCountBadge" class="badge pending" style="font-size:12px; padding:5px 12px;">Selected: 0 (0 A4 Pages)</span>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <input type="text" id="batchSearchIn" onkeyup="filterBatchList()" placeholder="🔍 Search by name, ID, role, campus, or department..." style="flex:1; min-width:200px;">
+            <button type="button" class="style-pill" onclick="filterBatchType('all')">All (${directoryList.length})</button>
+            <button type="button" class="style-pill" onclick="filterBatchType('leader')">👑 Leaders (${directoryList.filter(x => x.isLeader).length})</button>
+            <button type="button" class="style-pill" onclick="filterBatchType('member')">🎓 Members (${directoryList.filter(x => !x.isLeader).length})</button>
+          </div>
+
+          <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px;">
+            <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectFirstN(4)">☑️ Select 4 (1 A4 Page)</button>
+            <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectFirstN(8)">☑️ Select 8 (2 A4 Pages)</button>
+            <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectAllVisible()">☑️ Select All Shown</button>
+            <button type="button" class="btn danger" style="padding:6px 12px; font-size:11.5px;" onclick="clearAllBatch()">✖ Clear</button>
+          </div>
+
+          <div id="batchPeopleGrid" style="max-height:360px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(255px, 1fr)); gap:9px; padding:4px;">
+            ${directoryList.map((p, idx) => `
+              <label class="batch-person-card" data-type="${p.isLeader ? 'leader' : 'member'}" data-search="${h((p.name + ' ' + p.idNo + ' ' + p.roleTitle + ' ' + p.department + ' ' + p.campusLabel + ' ' + p.studentId).toLowerCase())}" style="display:flex; align-items:center; gap:10px; background:#ffffff; color:#0f172a; padding:9px 11px; border-radius:13px; border:2px solid ${idx < 4 ? '#10b981' : '#cbd5e1'}; cursor:pointer; margin:0;">
+                <input type="checkbox" class="batch-chk" value="${h(p.uid)}" ${idx < 4 ? 'checked' : ''} onchange="onBatchCheckChange(this)" style="width:19px; height:19px; flex-shrink:0; accent-color:#059669;">
+                <img src="${h(p.photoUrl)}" style="width:44px; height:52px; border-radius:8px; object-fit:cover; border:1.5px solid ${p.isLeader ? '#d97706' : '#0284c7'}; flex-shrink:0;" alt="">
+                <div style="font-size:11.5px; line-height:1.35; min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                    <span class="badge ${p.isLeader ? 'pending' : 'registered'}" style="font-size:9.5px; padding:2px 7px;">${p.isLeader ? '👑 ' + h(p.roleTitle) : '🎓 Member'}</span>
+                  </div>
+                  <b style="font-size:12.5px; display:block; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h(p.name)}</b>
+                  <span style="color:#4f46e5; font-weight:700;">${h(p.idNo)}</span> · <span style="color:#64748b;">${h(p.department)}</span>
+                </div>
+              </label>
+            `).join('') || '<p style="color:#cbd5e1; padding:14px;">No leaders or members found yet.</p>'}
+          </div>
+        </div>
+
+        <div id="batchProgressBox" style="display:none; background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:12px; font-weight:800; font-size:13px; text-align:center; margin-bottom:10px;"></div>
+
+        <!-- A4 PDF & WORD DOWNLOAD BUTTONS -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+          <button type="button" onclick="exportBatchA4('pdf')" class="btn g" style="padding:14px 16px; font-size:14.5px;">
+            📄 Download A4 ID Sheet (PDF · 4 IDs/Page)
+          </button>
+          <button type="button" onclick="exportBatchA4('word')" class="btn edit-btn" style="padding:14px 16px; font-size:14.5px;">
+            📘 Download A4 ID Sheet (Word .doc · 4 IDs/Page)
+          </button>
+        </div>
+      ` : `
+        ${mode === 'leader' ? `
+          <div class="studio-input-grid">
+            <div>
+              <label>Select Leader (Auto-picks Role Color &amp; Style)</label>
+              <select onchange="location.href='/admin/id-cards?mode=leader&lid='+this.value">
+                ${leaders.map(l => `<option value="${l.id}"${String(l.id) === String(req.query.lid || (leaders[0] && leaders[0].id)) ? ' selected' : ''}>${h(l.name)} — ${h(l.position_en || l.position_om || 'Leader')}</option>`).join('') || '<option value="">No leaders added yet</option>'}
+              </select>
+            </div>
+            <div>
+              <label>Leader Card Color &amp; Style (5 Executive Themes)</label>
+              <select id="idStyleSel" onchange="changeLeaderIdStyle(this.value)">
+                ${Object.keys(LEADER_CARD_STYLES).map(k => `<option value="${k}"${activeCard.style === k ? ' selected' : ''}>${h(LEADER_CARD_STYLES[k].label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        ` : `
+          <div class="studio-input-grid">
+            <div>
+              <label>Select Registered Member (Uniform Official Member Color &amp; Style)</label>
+              <select onchange="location.href='/admin/id-cards?mode=member&no='+encodeURIComponent(this.value)">
+                ${members.map(m => `<option value="${h(m.member_no)}"${m.member_no === activeCard.idNo ? ' selected' : ''}>${h(m.name)} (${h(m.member_no)} · ${h(m.student_id)})</option>`).join('') || '<option value="">No registered members yet</option>'}
+              </select>
+            </div>
+            <div>
+              <label>Member Card Theme</label>
+              <input type="text" readonly value="🎓 Official Uniform Member Style (MWU Royal Navy-Teal)" style="opacity:0.9;">
+            </div>
+          </div>
+        `}
+
+        <div class="studio-input-grid">
+          <div><label>Role / Title Ribbon</label><input type="text" id="id_role_in" value="${h(activeCard.roleTitle)}" oninput="syncIdLive()"></div>
+          <div><label>Full Name</label><input type="text" id="id_name_in" value="${h(activeCard.name)}" oninput="syncIdLive()"></div>
+          <div><label>ID Number</label><input type="text" id="id_no_in" value="${h(activeCard.idNo)}" oninput="syncIdLive()"></div>
+          <div><label>Phone</label><input type="text" id="id_phone_in" value="${h(activeCard.phone)}" oninput="syncIdLive()"></div>
+          <div><label>Valid From</label><input type="text" id="id_vfrom_in" value="${h(activeCard.validFrom)}" oninput="syncIdLive()"></div>
+          <div><label>Valid To</label><input type="text" id="id_vto_in" value="${h(activeCard.validTo)}" oninput="syncIdLive()"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
+          <button type="button" onclick="dlSingleVipId('pdf')" class="btn g" style="padding:13px; font-size:14px;">
+            📄 Download A4 ID Card (PDF)
+          </button>
+          <button type="button" onclick="dlSingleVipId('word')" class="btn edit-btn" style="padding:13px; font-size:14px;">
+            📘 Download A4 ID Card (Word .doc)
+          </button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="dlSingleVipId('png_both')" class="btn" style="flex:1; background:linear-gradient(135deg,#f59e0b,#d97706); padding:10px;">🖼️ Both Sides PNG</button>
+          <button type="button" onclick="dlSingleVipId('png_front')" class="btn secondary" style="padding:10px 14px;">📄 Front PNG</button>
+          <button type="button" onclick="dlSingleVipId('png_back')" class="btn secondary" style="padding:10px 14px;">📄 Back PNG</button>
+        </div>
+      `}
     </div>
 
-    <!-- Live Front & Back Preview (Exact Image B Stacked Front & Back Layout) -->
-    <div class="glass-card" style="text-align:center;">
-      <div class="hub-header"><span>FRONT &amp; BACK LIVE PREVIEW</span><span class="badge ${mode === 'leader' ? 'pending' : 'official'}">${mode === 'leader' ? '👑 VIP Leader Badge' : '🎓 Uniform Member Badge'}</span></div>
-      <div class="id-stage-wrap" id="adminIdOuter">
-        <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--text-muted); text-transform:uppercase;">FRONT</div>
-        <div class="vip-responsive-outer" id="admFrontOuter">
-          <div class="vip-responsive-scale" id="admFrontScaler">${renderVipIdFaceHtml(activeCard, 'front', 'adm_id')}</div>
+    ${mode === 'batch' ? `
+      <!-- Live A4 Sheet Preview (Exact Image B Layout: Front Left + Back Right, 4 per A4 Page) -->
+      <div class="glass-card" style="text-align:center;">
+        <div class="hub-header">
+          <span>📄 A4 PRINT SHEET LIVE PREVIEW (4 IDs PER PAGE · 85.6mm × 54mm)</span>
+          <span class="badge official">Front Left · Back Right</span>
         </div>
-        <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--text-muted); text-transform:uppercase; margin-top:6px;">BACK</div>
-        <div class="vip-responsive-outer" id="admBackOuter">
-          <div class="vip-responsive-scale" id="admBackScaler">${renderVipIdFaceHtml(activeCard, 'back', 'adm_id')}</div>
+        <div id="a4PreviewContainer" style="display:flex; flex-direction:column; align-items:center; gap:14px; overflow-x:auto; padding:6px;"></div>
+      </div>
+    ` : `
+      <!-- Single Card Live Front & Back Preview -->
+      <div class="glass-card" style="text-align:center;">
+        <div class="hub-header"><span>FRONT &amp; BACK LIVE PREVIEW</span><span class="badge ${mode === 'leader' ? 'pending' : 'official'}">${mode === 'leader' ? '👑 VIP Leader Badge' : '🎓 Uniform Member Badge'}</span></div>
+        <div class="id-stage-wrap" id="adminIdOuter">
+          <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--text-muted); text-transform:uppercase;">FRONT</div>
+          <div class="vip-responsive-outer" id="admFrontOuter">
+            <div class="vip-responsive-scale" id="admFrontScaler">${renderVipIdFaceHtml(activeCard, 'front', 'adm_id')}</div>
+          </div>
+          <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--text-muted); text-transform:uppercase; margin-top:6px;">BACK</div>
+          <div class="vip-responsive-outer" id="admBackOuter">
+            <div class="vip-responsive-scale" id="admBackScaler">${renderVipIdFaceHtml(activeCard, 'back', 'adm_id')}</div>
+          </div>
         </div>
       </div>
-    </div>
+    `}
+
+    <!-- Hidden Offscreen Render Stage for High-DPI Batch Capture -->
+    <div id="batchRenderStage" style="position:fixed; left:-15000px; top:0; width:540px; background:#ffffff; z-index:-1;"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
@@ -4733,23 +4873,300 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
       const ID_VERIFY_HOST = ${JSON.stringify('https://' + req.headers.host + '/verify/')};
-      function drawIdCodes(idNo){
+      const ALL_DIRECTORY = ${JSON.stringify(directoryList)};
+      const DIR_MAP = Object.fromEntries(ALL_DIRECTORY.map(x => [x.uid, x]));
+      const LEADER_STYLES_META = ${JSON.stringify(LEADER_CARD_STYLES)};
+      let CUSTOM_ID_LOGO = '/logo.png';
+      let batchFilterType = 'all';
+
+      function escHtml(s){
+        return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+
+      function buildVipFaceMarkup(info, side, prefix){
+        const isLeader = !!info.isLeader;
+        const styleKey = isLeader ? (LEADER_STYLES_META[info.style] ? info.style : 'crimson_gold') : 'member_uniform';
+        const meta = isLeader ? LEADER_STYLES_META[styleKey] : { crown: '✦', pill: '★ OFFICIAL MEMBER ★', badge: 'MWU' };
+        const badgeLine = isLeader ? 'SIIKKOO-MANDOO · VIP LEADERSHIP BADGE' : 'SIIKKOO-MANDOO · OFFICIAL MEMBER ID';
+        const subPill = isLeader ? (info.roleTitle || 'LEADERSHIP ID CARD') : 'OFFICIAL STUDENT MEMBERSHIP CARD';
+
+        if (side === 'front') {
+          return '<div id="' + prefix + '_front" class="vip-card style-' + styleKey + '">' +
+            '<div class="vip-card-inner-frame"></div><div class="vip-card-watermark"></div>' +
+            '<div class="vip-hd"><div class="vip-hd-left">' +
+              '<div class="vip-crest" data-id-logo style="padding:2px;"><img crossorigin="anonymous" src="' + escHtml(CUSTOM_ID_LOGO) + '" alt=""></div>' +
+              '<div><div class="vip-org-main">MADDA WALABU UNIVERSITY</div>' +
+              '<div class="vip-org-sub">' + escHtml(badgeLine) + '</div>' +
+              '<div class="vip-org-tiny">OFFICIAL ASSOCIATION IDENTIFICATION</div></div>' +
+            '</div><div class="vip-corner-logo"><span style="font-size:17px;">🏛️</span><span>MWU</span></div></div>' +
+            '<div class="vip-body">' +
+              '<div class="vip-photo-col">' +
+                '<div class="vip-crown">' + meta.crown + '</div>' +
+                '<div class="vip-photo-frame"><img crossorigin="anonymous" src="' + escHtml(info.photoUrl) + '" alt=""></div>' +
+                '<div class="vip-verified-pill">' + escHtml(meta.pill) + '</div>' +
+                '<div class="vip-valid-box"><div>Valid From: <b>' + escHtml(info.validFrom) + '</b></div><div>Valid To: <b>' + escHtml(info.validTo) + '</b></div></div>' +
+              '</div>' +
+              '<div class="vip-info-col"><div>' +
+                '<div class="vip-role-ribbon">' + escHtml(info.roleTitle) + '</div>' +
+                '<div class="vip-lbl">FULL NAME</div>' +
+                '<div class="vip-name">' + escHtml(info.name) + '</div>' +
+                '<div class="vip-row2">' +
+                  '<div><div class="vip-lbl" style="margin-top:0;">ID NUMBER</div><div class="vip-val">' + escHtml(info.idNo) + '</div></div>' +
+                  '<div><div class="vip-lbl" style="margin-top:0;">PHONE NUMBER</div><div class="vip-val">' + escHtml(info.phone) + '</div></div>' +
+                '</div>' +
+                '<div class="vip-box"><div class="vip-box-lbl">DEPARTMENT &amp; CAMPUS</div><div class="vip-box-val">' + escHtml(info.department) + ' · ' + escHtml(info.campusLabel) + '</div></div>' +
+                '<div class="vip-box"><div class="vip-box-lbl">UNIVERSITY STUDENT ID / DORM</div><div class="vip-box-val">' + escHtml(info.studentId) + (info.dorm ? ' · ' + escHtml(info.dorm) : '') + '</div></div>' +
+              '</div></div>' +
+              '<div class="vip-right-col">' +
+                '<div class="vip-medal"><span>' + meta.badge + '</span><span style="font-size:6px;">VERIFIED</span></div>' +
+                '<div class="vip-qr-box"><div id="' + prefix + '_qr_front" style="width:64px;height:64px;"></div><span>VERIFY SCAN</span></div>' +
+              '</div>' +
+            '</div></div>';
+        }
+        return '<div id="' + prefix + '_back" class="vip-card style-' + styleKey + '">' +
+          '<div class="vip-card-inner-frame"></div><div class="vip-card-watermark"></div>' +
+          '<div class="vip-hd"><div class="vip-hd-left">' +
+            '<div class="vip-crest" data-id-logo style="padding:2px;"><img crossorigin="anonymous" src="' + escHtml(CUSTOM_ID_LOGO) + '" alt=""></div>' +
+            '<div><div class="vip-org-main">MADDA WALABU UNIVERSITY</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;margin-top:2px;">' +
+              '<span class="vip-org-sub" style="margin:0;">SIIKKOO-MANDOO</span>' +
+              '<span style="background:rgba(0,0,0,0.3);border:1px solid rgba(251,191,36,0.5);padding:2px 10px;border-radius:999px;font-size:8px;font-weight:800;color:#fef3c7;">' + escHtml(subPill) + '</span>' +
+            '</div></div>' +
+          '</div><div class="vip-corner-logo"><span style="font-size:17px;">🏛️</span><span>MWU</span></div></div>' +
+          '<div class="vip-back-body">' +
+            '<div class="vip-barcode-card">' +
+              '<div style="font-size:8.5px;font-weight:800;color:#64748b;letter-spacing:1px;margin-bottom:4px;">ID NUMBER</div>' +
+              '<div style="width:100%;max-width:192px;overflow:hidden;display:flex;justify-content:center;"><svg id="' + prefix + '_barcode"></svg></div>' +
+              '<div style="font-size:13px;font-weight:900;color:#0f172a;letter-spacing:0.8px;margin-top:3px;">' + escHtml(info.idNo) + '</div>' +
+              '<div style="font-size:9.5px;font-weight:800;color:#475569;text-transform:uppercase;margin-top:1px;">' + escHtml(info.name) + '</div>' +
+            '</div>' +
+            '<div class="vip-terms-col"><h5>TERMS &amp; CONDITIONS</h5><ul>' +
+              '<li>This card is the property of Siikkoo-Mandoo Students Association, Madda Walabu University.</li>' +
+              '<li>It is non-transferable and must be presented at official association assemblies &amp; services.</li>' +
+              '<li>Report a lost or stolen card immediately to the Association Office.</li>' +
+              '<li>If found, please return it to Siikkoo-Mandoo Students Association, MWU.</li>' +
+            '</ul></div>' +
+          '</div>' +
+          '<div class="vip-back-footer">' +
+            '<div class="vip-sig">Cardholder\'s signature</div>' +
+            '<div class="vip-sig">Association President</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<div style="font-size:7.5px;font-weight:800;color:#fde68a;text-align:right;line-height:1.25;">SCAN TO<br>VERIFY</div>' +
+              '<div class="vip-qr-box" style="padding:3px;"><div id="' + prefix + '_qr_back" style="width:52px;height:52px;"></div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="vip-gold-bar">VALID FROM ' + escHtml(info.validFrom) + ' • VALID TO ' + escHtml(info.validTo) + '</div>' +
+        '</div>';
+      }
+
+      function populateCardCodes(prefix, idNo){
         const u = ID_VERIFY_HOST + encodeURIComponent(idNo);
-        const f = document.getElementById('adm_id_qr_front');
-        const b = document.getElementById('adm_id_qr_back');
+        const f = document.getElementById(prefix + '_qr_front');
+        const b = document.getElementById(prefix + '_qr_back');
         if (f) { f.innerHTML = ''; new QRCode(f, { text: u, width: 64, height: 64, colorDark: '#0f172a', colorLight: '#ffffff' }); }
         if (b) { b.innerHTML = ''; new QRCode(b, { text: u, width: 52, height: 52, colorDark: '#0f172a', colorLight: '#ffffff' }); }
         try {
-          JsBarcode('#adm_id_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
-          const bcEl = document.getElementById('adm_id_barcode');
+          JsBarcode('#' + prefix + '_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
+          const bcEl = document.getElementById(prefix + '_barcode');
           if (bcEl) { const w = parseFloat(bcEl.getAttribute('width')) || 190; const ht = parseFloat(bcEl.getAttribute('height')) || 48; bcEl.setAttribute('viewBox', '0 0 ' + w + ' ' + ht); bcEl.setAttribute('width', '190'); bcEl.setAttribute('height', '50'); bcEl.setAttribute('preserveAspectRatio', 'none'); }
         } catch(e){}
       }
+
+      async function captureRenderedPair(info){
+        const stage = document.getElementById('batchRenderStage');
+        stage.innerHTML = buildVipFaceMarkup(info, 'front', 'tmp_id') + buildVipFaceMarkup(info, 'back', 'tmp_id');
+        populateCardCodes('tmp_id', info.idNo);
+        // Wait briefly for images/canvases to settle
+        await new Promise(r => setTimeout(r, 45));
+        ['tmp_id_front', 'tmp_id_back'].forEach(fid => {
+          const box = document.getElementById(fid);
+          if (!box) return;
+          box.querySelectorAll('canvas').forEach(cv => {
+            const im = document.createElement('img');
+            im.src = cv.toDataURL('image/png');
+            im.style.width = cv.width + 'px'; im.style.height = cv.height + 'px'; im.style.display = 'block';
+            cv.parentNode.replaceChild(im, cv);
+          });
+        });
+        const cf = await html2canvas(document.getElementById('tmp_id_front'), { scale: 2.3, useCORS: true, backgroundColor: null, logging: false });
+        const cb = await html2canvas(document.getElementById('tmp_id_back'), { scale: 2.3, useCORS: true, backgroundColor: null, logging: false });
+        stage.innerHTML = '';
+        return { frontImg: cf.toDataURL('image/png'), backImg: cb.toDataURL('image/png') };
+      }
+
+      function uploadIdLogo(input){
+        if (!input.files || !input.files[0]) return;
+        const r = new FileReader();
+        r.onload = e => {
+          CUSTOM_ID_LOGO = e.target.result;
+          document.querySelectorAll('[data-id-logo]').forEach(el => { el.innerHTML = '<img src="' + CUSTOM_ID_LOGO + '" alt="">'; });
+        };
+        r.readAsDataURL(input.files[0]);
+      }
+
+      function uploadIdPhoto(input){
+        if (!input.files || !input.files[0]) return;
+        const r = new FileReader();
+        r.onload = e => {
+          const im = document.querySelector('#adm_id_front .vip-photo-frame img');
+          if (im) im.src = e.target.result;
+        };
+        r.readAsDataURL(input.files[0]);
+      }
+
+      // ===== BATCH MULTI-SELECT A4 FUNCTIONS =====
+      function getSelectedPeople(){
+        return [...document.querySelectorAll('.batch-chk:checked')].map(c => DIR_MAP[c.value]).filter(Boolean);
+      }
+      function updateBatchUI(){
+        const list = getSelectedPeople();
+        const pages = Math.ceil(list.length / 4);
+        const badge = document.getElementById('batchCountBadge');
+        if (badge) badge.textContent = 'Selected: ' + list.length + ' (' + pages + ' A4 Page' + (pages === 1 ? '' : 's') + ')';
+        renderA4Preview(list);
+      }
+      function onBatchCheckChange(chk){
+        const card = chk.closest('.batch-person-card');
+        if (card) card.style.borderColor = chk.checked ? '#10b981' : '#cbd5e1';
+        updateBatchUI();
+      }
+      function filterBatchList(){
+        const q = (document.getElementById('batchSearchIn').value || '').toLowerCase().trim();
+        document.querySelectorAll('.batch-person-card').forEach(el => {
+          const typeOk = batchFilterType === 'all' || el.getAttribute('data-type') === batchFilterType;
+          const textOk = !q || (el.getAttribute('data-search') || '').includes(q);
+          el.style.display = (typeOk && textOk) ? 'flex' : 'none';
+        });
+      }
+      function filterBatchType(tp){
+        batchFilterType = tp;
+        filterBatchList();
+      }
+      function selectFirstN(n){
+        let picked = 0;
+        document.querySelectorAll('.batch-person-card').forEach(el => {
+          const chk = el.querySelector('.batch-chk');
+          if (!chk) return;
+          if (el.style.display !== 'none' && picked < n) {
+            chk.checked = true;
+            el.style.borderColor = '#10b981';
+            picked++;
+          } else {
+            chk.checked = false;
+            el.style.borderColor = '#cbd5e1';
+          }
+        });
+        updateBatchUI();
+      }
+      function selectAllVisible(){
+        document.querySelectorAll('.batch-person-card').forEach(el => {
+          if (el.style.display === 'none') return;
+          const chk = el.querySelector('.batch-chk');
+          if (chk) { chk.checked = true; el.style.borderColor = '#10b981'; }
+        });
+        updateBatchUI();
+      }
+      function clearAllBatch(){
+        document.querySelectorAll('.batch-person-card').forEach(el => {
+          const chk = el.querySelector('.batch-chk');
+          if (chk) { chk.checked = false; el.style.borderColor = '#cbd5e1'; }
+        });
+        updateBatchUI();
+      }
+      function renderA4Preview(list){
+        const cont = document.getElementById('a4PreviewContainer');
+        if (!cont) return;
+        if (!list.length) {
+          cont.innerHTML = '<p style="color:var(--text-muted); padding:24px;">Select 1 or more people above to preview their A4 print sheet.</p>';
+          return;
+        }
+        const availW = Math.min(cont.clientWidth - 16, 620);
+        const cardScale = Math.min(0.52, (availW - 26) / 1080);
+        const cardW = Math.round(540 * cardScale);
+        const cardH = Math.round(340 * cardScale);
+
+        let html = '';
+        for (let i = 0; i < list.length; i += 4) {
+          const chunk = list.slice(i, i + 4);
+          const pageNo = Math.floor(i / 4) + 1;
+          html += '<div style="background:#ffffff; border:1.5px solid #cbd5e1; border-radius:10px; padding:12px; box-shadow:0 10px 26px rgba(15,23,42,0.15);">' +
+            '<div style="font-size:10px; font-weight:800; color:#64748b; text-align:right; margin-bottom:6px;">A4 PAGE ' + pageNo + ' (' + chunk.length + ' / 4 IDs)</div>' +
+            '<div style="display:flex; flex-direction:column; gap:8px;">';
+          chunk.forEach((p, rIdx) => {
+            const pfx = 'pv_' + pageNo + '_' + rIdx;
+            html += '<div style="display:flex; gap:8px; justify-content:center;">' +
+              '<div style="width:' + cardW + 'px; height:' + cardH + 'px; overflow:hidden;"><div style="transform:scale(' + cardScale + '); transform-origin:top left;">' + buildVipFaceMarkup(p, 'front', pfx) + '</div></div>' +
+              '<div style="width:' + cardW + 'px; height:' + cardH + 'px; overflow:hidden;"><div style="transform:scale(' + cardScale + '); transform-origin:top left;">' + buildVipFaceMarkup(p, 'back', pfx) + '</div></div>' +
+            '</div>';
+          });
+          html += '</div></div>';
+        }
+        cont.innerHTML = html;
+        for (let i = 0; i < list.length; i += 4) {
+          const chunk = list.slice(i, i + 4);
+          const pageNo = Math.floor(i / 4) + 1;
+          chunk.forEach((p, rIdx) => populateCardCodes('pv_' + pageNo + '_' + rIdx, p.idNo));
+        }
+      }
+
+      async function exportBatchA4(fmt){
+        const list = getSelectedPeople();
+        if (!list.length) { alert('Please select at least 1 person first!'); return; }
+        const prog = document.getElementById('batchProgressBox');
+        prog.style.display = 'block';
+        const captured = [];
+        for (let i = 0; i < list.length; i++) {
+          prog.textContent = '⏳ Rendering ID Card ' + (i + 1) + ' of ' + list.length + ' (' + list[i].name + ')...';
+          captured.push(await captureRenderedPair(list[i]));
+        }
+        prog.textContent = '📦 Packaging ' + fmt.toUpperCase() + ' file for download...';
+
+        // Standard CR80 ID size on A4 Portrait (210mm x 297mm): 4 Front+Back pairs per A4 page
+        const cardW = 85.6, cardH = 54.0, gapX = 6.0, gapY = 9.0;
+        const marginX = (210 - (cardW * 2 + gapX)) / 2; // 16.4mm
+        const marginY = (297 - (cardH * 4 + gapY * 3)) / 2; // 27mm
+
+        if (fmt === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+          captured.forEach((pair, idx) => {
+            const slot = idx % 4;
+            if (idx > 0 && slot === 0) doc.addPage('a4', 'p');
+            const y = marginY + slot * (cardH + gapY);
+            doc.addImage(pair.frontImg, 'PNG', marginX, y, cardW, cardH);
+            doc.addImage(pair.backImg, 'PNG', marginX + cardW + gapX, y, cardW, cardH);
+          });
+          await triggerHttpDownload(doc.output('datauristring'), 'application/pdf', 'MWU_Siikkoo_Mandoo_A4_ID_Cards_' + captured.length + '.pdf');
+        } else {
+          // Generate Print-Ready A4 Microsoft Word (.doc) with exact 85.6mm x 54mm Front & Back IDs (4 per A4 page)
+          let pagesHtml = '';
+          for (let i = 0; i < captured.length; i += 4) {
+            const chunk = captured.slice(i, i + 4);
+            const brk = (i + 4 < captured.length) ? 'page-break-after:always;' : '';
+            pagesHtml += '<table style="width:177.2mm;border-collapse:collapse;margin:0 auto;' + brk + '">';
+            chunk.forEach(pair => {
+              pagesHtml += '<tr>' +
+                '<td style="width:85.6mm;height:54mm;padding:0 3mm 6mm 0;vertical-align:top;"><img src="' + pair.frontImg + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
+                '<td style="width:85.6mm;height:54mm;padding:0 0 6mm 3mm;vertical-align:top;"><img src="' + pair.backImg + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
+              '</tr>';
+            });
+            pagesHtml += '</table>';
+          }
+          const wordHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+            '<head><meta charset="utf-8"><style>@page Section1 { size: 210mm 297mm; margin: 14mm 16mm 14mm 16mm; } div.Section1 { page: Section1; } body { margin:0; padding:0; }</style></head>' +
+            '<body><div class="Section1">' + pagesHtml + '</div></body></html>';
+          const wordB64 = btoa(unescape(encodeURIComponent('\uFEFF' + wordHtml)));
+          await triggerHttpDownload(wordB64, 'application/msword', 'MWU_Siikkoo_Mandoo_A4_ID_Cards_' + captured.length + '.doc');
+        }
+        prog.textContent = '✅ Download started! Check your Downloads folder.';
+        setTimeout(() => { prog.style.display = 'none'; }, 4000);
+      }
+
+      // ===== SINGLE CARD PREVIEW & DOWNLOAD FUNCTIONS =====
       function changeLeaderIdStyle(st){
         ['adm_id_front', 'adm_id_back'].forEach(id => {
           const el = document.getElementById(id);
-          if (!el) return;
-          el.className = 'vip-card style-' + st;
+          if (el) el.className = 'vip-card style-' + st;
         });
       }
       function syncIdLive(){
@@ -4767,24 +5184,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         if (vb) vb.innerHTML = '<div>Valid From: <b>' + vf + '</b></div><div>Valid To: <b>' + vt + '</b></div>';
         const gb = document.querySelector('#adm_id_back .vip-gold-bar');
         if (gb) gb.textContent = 'VALID FROM ' + vf + ' • VALID TO ' + vt;
-        drawIdCodes(idNo);
-      }
-      function uploadIdLogo(input){
-        if (!input.files || !input.files[0]) return;
-        const r = new FileReader();
-        r.onload = e => {
-          document.querySelectorAll('[data-id-logo]').forEach(el => { el.innerHTML = '<img src="' + e.target.result + '" alt="">'; });
-        };
-        r.readAsDataURL(input.files[0]);
-      }
-      function uploadIdPhoto(input){
-        if (!input.files || !input.files[0]) return;
-        const r = new FileReader();
-        r.onload = e => {
-          const im = document.querySelector('#adm_id_front .vip-photo-frame img');
-          if (im) im.src = e.target.result;
-        };
-        r.readAsDataURL(input.files[0]);
+        populateCardCodes('adm_id', idNo);
       }
       function fitAdminIdPreview(){
         [['admFrontOuter','admFrontScaler'],['admBackOuter','admBackScaler']].forEach(([oid, sid]) => {
@@ -4796,12 +5196,11 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           outer.style.height = Math.ceil(348 * sc) + 'px';
         });
       }
-      async function captureVipFace(elId){
+      async function captureSingleVipFace(elId){
         const orig = document.getElementById(elId);
-        const stage = document.createElement('div');
-        stage.style.cssText = 'position:fixed;left:-12000px;top:0;width:540px;height:340px;background:#ffffff;z-index:-1;';
+        const stage = document.getElementById('batchRenderStage');
+        stage.innerHTML = '';
         const clone = orig.cloneNode(true);
-        // Copy rendered QR canvases to crisp PNG data URLs
         const origCvs = orig.querySelectorAll('canvas');
         const cloneQrBoxes = clone.querySelectorAll('#adm_id_qr_front, #adm_id_qr_back');
         origCvs.forEach((cv, idx) => {
@@ -4814,59 +5213,62 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           }
         });
         stage.appendChild(clone);
-        document.body.appendChild(stage);
         const canvas = await html2canvas(clone, { scale: 3, useCORS: true, backgroundColor: null, logging: false });
-        document.body.removeChild(stage);
+        stage.innerHTML = '';
         return canvas;
       }
-      async function buildVipCanvas(sideMode){
-        if (sideMode === 'front') return await captureVipFace('adm_id_front');
-        if (sideMode === 'back') return await captureVipFace('adm_id_back');
-        const cf = await captureVipFace('adm_id_front');
-        const cb = await captureVipFace('adm_id_back');
-        const pad = 42, gap = 54;
+      async function dlSingleVipId(kind){
+        const safeName = (document.getElementById('id_no_in').value || 'ID').replace(/[^a-z0-9_-]+/gi, '_');
+        if (kind === 'png_front') {
+          const cf = await captureSingleVipFace('adm_id_front');
+          return await triggerHttpDownload(cf.toDataURL('image/png'), 'image/png', safeName + '_FRONT.png');
+        }
+        if (kind === 'png_back') {
+          const cb = await captureSingleVipFace('adm_id_back');
+          return await triggerHttpDownload(cb.toDataURL('image/png'), 'image/png', safeName + '_BACK.png');
+        }
+        const cf = await captureSingleVipFace('adm_id_front');
+        const cb = await captureSingleVipFace('adm_id_back');
+        const fUrl = cf.toDataURL('image/png');
+        const bUrl = cb.toDataURL('image/png');
+
+        if (kind === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+          doc.addImage(fUrl, 'PNG', 16.4, 20, 85.6, 54.0);
+          doc.addImage(bUrl, 'PNG', 108.0, 20, 85.6, 54.0);
+          return await triggerHttpDownload(doc.output('datauristring'), 'application/pdf', safeName + '_A4_ID_Card.pdf');
+        }
+        if (kind === 'word') {
+          const wordHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+            '<head><meta charset="utf-8"><style>@page Section1 { size: 210mm 297mm; margin: 16mm; } div.Section1 { page: Section1; }</style></head>' +
+            '<body><div class="Section1"><table style="width:177.2mm;border-collapse:collapse;margin:0 auto;"><tr>' +
+            '<td style="width:85.6mm;height:54mm;padding-right:3mm;"><img src="' + fUrl + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
+            '<td style="width:85.6mm;height:54mm;padding-left:3mm;"><img src="' + bUrl + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
+            '</tr></table></div></body></html>';
+          const wordB64 = btoa(unescape(encodeURIComponent('\uFEFF' + wordHtml)));
+          return await triggerHttpDownload(wordB64, 'application/msword', safeName + '_A4_ID_Card.doc');
+        }
+        // png_both
+        const pad = 40, gap = 50;
         const out = document.createElement('canvas');
         out.width = cf.width + pad * 2;
         out.height = cf.height + cb.height + pad * 2 + gap;
         const ctx = out.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, out.width, out.height);
-        ctx.fillStyle = '#475569';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.fillText('FRONT', pad, pad - 10);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
         ctx.drawImage(cf, pad, pad);
-        ctx.fillText('BACK', pad, pad + cf.height + gap - 10);
         ctx.drawImage(cb, pad, pad + cf.height + gap);
-        return out;
+        await triggerHttpDownload(out.toDataURL('image/png'), 'image/png', safeName + '_FRONT_AND_BACK.png');
       }
-      async function dlVipId(sideMode, fmt){
-        const cv = await buildVipCanvas(sideMode);
-        const safeName = (document.getElementById('id_no_in').value || 'ID').replace(/[^a-z0-9_-]+/gi, '_');
-        if (fmt === 'pdf') {
-          const { jsPDF } = window.jspdf;
-          const pdfW = sideMode === 'both' ? 110 : 86;
-          const pdfH = (cv.height / cv.width) * pdfW;
-          const doc = new jsPDF({ orientation: pdfH > pdfW ? 'p' : 'l', unit: 'mm', format: [pdfW, pdfH] });
-          doc.addImage(cv.toDataURL('image/png'), 'PNG', 0, 0, pdfW, pdfH);
-          doc.save(safeName + '_Digital_ID_' + sideMode.toUpperCase() + '.pdf');
-        } else {
-          const a = document.createElement('a');
-          a.download = safeName + '_Digital_ID_' + sideMode.toUpperCase() + '.png';
-          a.href = cv.toDataURL('image/png');
-          a.click();
-        }
+
+      if (${JSON.stringify(mode)} === 'batch') {
+        updateBatchUI();
+        window.addEventListener('resize', () => renderA4Preview(getSelectedPeople()));
+      } else {
+        populateCardCodes('adm_id', ${JSON.stringify(activeCard.idNo)});
+        fitAdminIdPreview();
+        window.addEventListener('resize', fitAdminIdPreview);
       }
-      function printVipId(){
-        buildVipCanvas('both').then(cv => {
-          const w = window.open('');
-          if (!w) { window.print(); return; }
-          w.document.write('<html><body style="margin:0;text-align:center;"><img src="' + cv.toDataURL('image/png') + '" style="max-width:460px;height:auto;" onload="window.print()"></body></html>');
-          w.document.close();
-        });
-      }
-      drawIdCodes(${JSON.stringify(activeCard.idNo)});
-      fitAdminIdPreview();
-      window.addEventListener('resize', fitAdminIdPreview);
     </script>
   `));
 });
@@ -5648,7 +6050,7 @@ app.get('/admin/backup', guard('backup'), async (req, res) => {
       </div>
     `));
   }
-  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.4' };
+  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.5' };
   const fileRows = await q(`SELECT id, mime, name, data FROM files ORDER BY id ASC`);
   out.files = fileRows.map(f => ({
     id: f.id,
@@ -5739,7 +6141,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.4 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.5 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
