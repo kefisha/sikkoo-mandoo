@@ -577,9 +577,11 @@ document.addEventListener('change', async function(e){
 `;
 
 function page(req, title, body, opts = {}) {
-  const l = L(req);
-  const isMember = !!req.session.mid;
-  const isStaff = !!req.session.sr;
+  req = req || {};
+  const sess = req.session || {};
+  const l = (['en', 'am', 'om'].includes(sess.lang) ? sess.lang : 'om');
+  const isMember = !!sess.mid;
+  const isStaff = !!sess.sr;
   const ethToday = toEthiopianDate(new Date(), l);
   const showPollsNav = opts.electionOn !== false;
 
@@ -977,8 +979,10 @@ function limited(req, res) {
 }
 
 app.post('/login', async (req, res) => {
+  try {
   const f = limited(req, res); if (!f) return;
-  const roleChoice = String(req.body.login_role || 'student'), u = String(req.body.u || '').trim(), pw = String(req.body.p || '');
+  const body = req.body || {};
+  const roleChoice = String(body.login_role || 'student'), u = String(body.u || '').trim(), pw = String(body.p || '');
   if (roleChoice !== 'student') {
     if ((u.toLowerCase() === 'admin' && pw === 'sikomando123') || (process.env.ADMIN_USER && u === process.env.ADMIN_USER && pw === process.env.ADMIN_PASS)) {
       req.session.mid = null; req.session.sr = 'central_admin'; req.session.sname = 'Central Admin'; req.session.campus = null;
@@ -1000,6 +1004,10 @@ app.post('/login', async (req, res) => {
     }
   }
   f.n++; fails.set(req.ip, f); res.redirect('/login?e=1');
+  } catch (err) {
+    console.error('Login handler error:', err && err.message);
+    if (!res.headersSent) res.redirect('/login?e=1');
+  }
 });
 
 app.get('/logout', (req, res) => req.session.destroy(() => res.redirect('/')));
@@ -1111,8 +1119,11 @@ app.get('/campuses', async (req, res) => {
 
 // ---------- STUDENT DASHBOARD (Items 1-4 + Vibrant Hub UI) ----------
 app.get('/student-dashboard', needMember, async (req, res) => {
-  const [m] = await q(`SELECT * FROM members WHERE member_no=$1`, [req.session.mid]);
-  if (!m) return res.redirect('/logout');
+  const [m] = await q(`SELECT * FROM members WHERE member_no=$1`, [req.session.mid]).catch(() => [null]);
+  if (!m) {
+    if (req.session) req.session.mid = null;
+    return res.redirect('/login');
+  }
 
   const [em] = await q(`SELECT * FROM posts WHERE type='announcement' AND is_emergency=1 AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
   const [nextEv] = await q(`SELECT * FROM posts WHERE type='event' AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
@@ -2745,7 +2756,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.1 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v8.2 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
