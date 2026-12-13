@@ -170,6 +170,13 @@ function memQuery(sql, params) {
     } else if (up.includes('WHERE MEMBER_NO=$9')) {
       const r = memDB.members.find(x => x.member_no === p[8]);
       if (r) Object.assign(r, { phone: p[0], email: p[1], telegram_handle: p[2], year: p[3], block_no: p[4], room_no: p[5], zone_woreda: p[6], photo_id: p[7] });
+    } else if (up.includes('WHERE ID=$15')) {
+      const r = memDB.members.find(x => x.id === Number(p[14]));
+      if (r) Object.assign(r, {
+        name: p[0], gender: p[1], student_id: p[2], campus: p[3], college: p[4],
+        department: p[5], year: p[6], block_no: p[7], room_no: p[8], zone_woreda: p[9],
+        phone: p[10], telegram_handle: p[11], email: p[12], status: p[13]
+      });
     } else if (up.includes('WHERE ID=$10')) {
       const r = memDB.members.find(x => x.id === Number(p[9]));
       if (r) Object.assign(r, { name: p[0], student_id: p[1], phone: p[2], campus: p[3], department: p[4], year: p[5], block_no: p[6], room_no: p[7], status: p[8] });
@@ -238,6 +245,11 @@ function memQuery(sql, params) {
         }
       });
     }
+    if (up.includes('ORDER BY ID ASC')) list.sort((a, b) => (a.id || 0) - (b.id || 0));
+    else if (up.includes('ORDER BY LOWER(NAME) ASC')) list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    else if (up.includes('ORDER BY CAMPUS ASC')) list.sort((a, b) => String(a.campus || '').localeCompare(String(b.campus || '')) || String(a.name || '').localeCompare(String(b.name || '')));
+    else if (up.includes('ORDER BY LOWER(DEPARTMENT) ASC')) list.sort((a, b) => String(a.department || '').localeCompare(String(b.department || '')) || String(a.name || '').localeCompare(String(b.name || '')));
+    else if (up.includes('ORDER BY YEAR ASC')) list.sort((a, b) => Number(a.year || 0) - Number(b.year || 0) || String(a.name || '').localeCompare(String(b.name || '')));
     return list;
   }
 
@@ -493,7 +505,8 @@ const wrapAsync = fn => (typeof fn === 'function' && fn.length < 4)
 app.get = (path, ...handlers) => origGet(path, ...handlers.map(wrapAsync));
 app.post = (path, ...handlers) => origPost(path, ...handlers.map(wrapAsync));
 app.set('trust proxy', 1);
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+app.use(express.json({ limit: '5mb' }));
 app.use(session({
   store: new HybridSessionStore(pool),
   secret: process.env.SESSION_SECRET || 'sikkoo-mandoo-ultra-secure-key-2026',
@@ -1007,6 +1020,54 @@ th { background: var(--surface-soft); font-weight: 750; color: var(--primary); f
 main { flex: 1; display: flex; flex-direction: column; }
 footer { text-align: center; padding: 18px 16px 88px; color: rgba(255,255,255,0.88); font-size: 12px; margin-top: auto; }
 footer a { color: #fef08a; font-weight: 700; }
+
+
+/* Excel-Style Inline Editable Student Sheet */
+.excel-toolbar {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  background: linear-gradient(90deg, #166534 0%, #15803d 55%, #059669 100%);
+  color: #fff; padding: 14px 16px; border-radius: 18px 18px 0 0;
+}
+.excel-toolbar h3 { font-size: 1.05rem; font-weight: 850; margin: 0; color: #fff; }
+.excel-wrap {
+  overflow-x: auto; overflow-y: auto; max-height: 70vh;
+  background: #ffffff; border: 2px solid #166534; border-top: none;
+  border-radius: 0 0 18px 18px;
+}
+[data-theme="dark"] .excel-wrap { background: #0f172a; border-color: #10b981; }
+.excel-table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.excel-table th {
+  position: sticky; top: 0; z-index: 5;
+  background: #dcfce7; color: #14532d; font-weight: 800; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.4px;
+  padding: 9px 8px; border: 1px solid #86efac; white-space: nowrap; text-align: left;
+}
+[data-theme="dark"] .excel-table th { background: #064e3b; color: #d1fae5; border-color: #065f46; }
+.excel-table td {
+  padding: 0; border: 1px solid #cbd5e1; background: #ffffff; vertical-align: middle;
+}
+[data-theme="dark"] .excel-table td { background: #1e293b; border-color: #334155; }
+.excel-table tr:nth-child(even) td { background: #f8fafc; }
+[data-theme="dark"] .excel-table tr:nth-child(even) td { background: #172033; }
+.excel-table td.row-num, .excel-table th.row-num {
+  position: sticky; left: 0; z-index: 4; text-align: center;
+  background: #f1f5f9 !important; color: #334155; font-weight: 800;
+  min-width: 38px; padding: 6px 6px; border-right: 2px solid #94a3b8;
+}
+.excel-table th.row-num { z-index: 7; background: #bbf7d0 !important; color: #14532d; }
+[data-theme="dark"] .excel-table td.row-num { background: #0f172a !important; color: #cbd5e1; }
+.excel-cell {
+  width: 100%; min-width: 90px; border: none !important; border-radius: 0 !important;
+  background: transparent !important; padding: 8px 8px !important;
+  font-size: 12.5px !important; color: var(--text) !important; box-shadow: none !important;
+}
+.excel-cell:focus {
+  background: #ecfdf5 !important; outline: 2px solid #10b981 !important; outline-offset: -2px;
+}
+[data-theme="dark"] .excel-cell:focus { background: #064e3b !important; }
+.excel-row-dirty td { background: #fef9c3 !important; }
+[data-theme="dark"] .excel-row-dirty td { background: rgba(234, 179, 8, 0.22) !important; }
+.excel-readonly { padding: 7px 9px; font-weight: 800; color: var(--primary); white-space: nowrap; font-size: 12px; }
 
 @media (max-width: 560px) {
   .hub-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -2868,25 +2929,353 @@ app.post('/admin/certificates', guard('certificates'), async (req, res) => {
 });
 app.post('/admin/certificates/:id/delete', guard('certificates'), async (req, res) => { await q(`DELETE FROM certificates WHERE id=$1`, [parseInt(req.params.id,10)||0]); res.redirect('/admin/certificates?ok=1'); });
 
+const MEMBER_SORT_MAP = {
+  order: 'id ASC',
+  newest: 'id DESC',
+  name_asc: 'LOWER(name) ASC',
+  campus: 'campus ASC, LOWER(name) ASC',
+  dept: 'LOWER(department) ASC, LOWER(name) ASC',
+  year: 'year ASC, LOWER(name) ASC'
+};
+
 app.get('/admin/members', guard('members'), async (req, res) => {
-  const sc = scopeOf(req), cf = sc || (CAMPUS[req.query.campus] ? req.query.campus : ''), sf = req.query.status || '', qs = String(req.query.q || '').trim().slice(0, 50), pr = [], c = [];
+  const sc = scopeOf(req);
+  const cf = sc || (CAMPUS[req.query.campus] ? req.query.campus : '');
+  const sf = req.query.status || '';
+  const qs = String(req.query.q || '').trim().slice(0, 50);
+  const sortKey = MEMBER_SORT_MAP[req.query.sort] ? req.query.sort : 'order';
+  const orderSql = MEMBER_SORT_MAP[sortKey];
+
+  const pr = [], c = [];
   if (cf) { pr.push(cf); c.push(`campus=$${pr.length}`); }
   if (sf) { pr.push(sf); c.push(`status=$${pr.length}`); }
-  if (qs) { pr.push('%' + qs + '%'); c.push(`(name ILIKE $${pr.length} OR member_no ILIKE $${pr.length} OR student_id ILIKE $${pr.length} OR phone ILIKE $${pr.length})`); }
-  const ms = await q(`SELECT * FROM members ${c.length ? 'WHERE ' + c.join(' AND ') : ''} ORDER BY id DESC LIMIT 400`, pr);
-  const act = (id, a, t, cls) => `<form method="POST" action="/admin/members/${id}/${a}" style="display:inline"><button class="btn ${cls || ''}" style="padding:4px 9px;font-size:11px;box-shadow:none">${t}</button></form>`;
-  const exportQs = new URLSearchParams({ q: qs, campus: cf, status: sf }).toString();
-  res.send(A(req, 'Members', `<div class="glass-card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px"><h3>👥 Members (${ms.length})</h3><a class="btn excel" href="/admin/members/export?${exportQs}">⬇ Excel (CSV)</a></div><form style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" method="GET" action="/admin/members"><input name="q" value="${h(qs)}" placeholder="Search..." style="flex:1;min-width:160px">${sc ? '' : sel('campus', [['', 'All Campuses']].concat(campusOpts(null)), cf)}${sel('status', [['', 'All Status'], ['official', 'Official'], ['pending', 'Pending'], ['registered', 'Registered'], ['rejected', 'Rejected']], sf)}<button class="btn">Filter</button></form><div class="tw"><table><tr><th>No</th><th>Name</th><th>Campus</th><th>Dept</th><th>Phone</th><th>Status</th><th>Actions</th></tr>${ms.map(m => `<tr><td><b>${h(m.member_no)}</b></td><td>${h(m.name)}<br><small>${h(m.student_id)}</small></td><td>${h(campusName(req, m.campus))}</td><td>${h(m.department)} Y${h(m.year)}</td><td>${h(m.phone)}</td><td><span class="badge ${m.status}">${h(m.status)}</span></td><td style="white-space:nowrap"><a class="btn edit-btn" href="/admin/members/${m.id}/edit" style="padding:4px 9px;font-size:11px">✏️</a> ${m.status !== 'official' ? act(m.id, 'approve', 'Approve', 'g') : ''} ${m.status === 'pending' ? act(m.id, 'reject', 'Reject', 'danger') : ''}</td></tr>`).join('')}</table></div></div>`));
+  if (qs) { pr.push('%' + qs + '%'); c.push(`(name ILIKE $${pr.length} OR member_no ILIKE $${pr.length} OR student_id ILIKE $${pr.length} OR phone ILIKE $${pr.length} OR department ILIKE $${pr.length})`); }
+
+  const ms = await q(`SELECT * FROM members ${c.length ? 'WHERE ' + c.join(' AND ') : ''} ORDER BY ${orderSql} LIMIT 5000`, pr);
+  const exportQs = new URLSearchParams({ q: qs, campus: cf, status: sf, sort: sortKey }).toString();
+
+  const cntOfficial = ms.filter(x => x.status === 'official').length;
+  const cntPending = ms.filter(x => x.status === 'pending').length;
+  const cntReg = ms.filter(x => x.status === 'registered').length;
+
+  const optHtml = (opts, cur) => opts.map(o => `<option value="${h(o[0])}"${String(cur || '') === String(o[0]) ? ' selected' : ''}>${h(o[1])}</option>`).join('');
+  const campusChoiceOpts = Object.keys(CAMPUS).map(k => [k, CAMPUS[k].c + ' - ' + CAMPUS[k].n.split(' ')[0]]);
+  const yearChoiceOpts = [1, 2, 3, 4, 5, 6].map(y => [String(y), 'Year ' + y]);
+  const statusChoiceOpts = [['registered', 'Registered'], ['pending', 'Pending'], ['official', 'Official'], ['rejected', 'Rejected']];
+  const genderChoiceOpts = [['M', 'M'], ['F', 'F']];
+
+  res.set('Cache-Control', 'no-store').send(A(req, 'Members Excel Sheet', `
+    <div class="stat-row">
+      <div class="stat-chip"><b>${ms.length}</b><span>Total Shown</span></div>
+      <div class="stat-chip"><b style="color:#10b981">${cntOfficial}</b><span>Official</span></div>
+      <div class="stat-chip"><b style="color:#f59e0b">${cntPending}</b><span>Pending</span></div>
+      <div class="stat-chip"><b style="color:#2563eb">${cntReg}</b><span>Registered</span></div>
+    </div>
+
+    <div class="glass-card" style="padding:14px;">
+      <!-- Filter & Sort Bar -->
+      <form style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;" method="GET" action="/admin/members">
+        <input id="liveSheetSearch" name="q" value="${h(qs)}" onkeyup="liveFilterSheet()" placeholder="🔍 Search name, ID, dept, phone..." style="flex:1; min-width:170px;">
+        ${sc ? '' : sel('campus', [['', 'All Campuses']].concat(campusOpts(null)), cf)}
+        ${sel('status', [['', 'All Status'], ['official', 'Official'], ['pending', 'Pending'], ['registered', 'Registered'], ['rejected', 'Rejected']], sf)}
+        ${sel('sort', [['order', 'Order: #1, #2, #3 (Reg. Order)'], ['name_asc', 'Order: Name A-Z'], ['newest', 'Order: Newest First'], ['campus', 'Order: By Campus'], ['dept', 'Order: By Department'], ['year', 'Order: By Year']], sortKey)}
+        <button class="btn" style="padding:9px 16px;">Apply</button>
+      </form>
+
+      <!-- Quick Add Student Row (Collapsible) -->
+      <details style="margin-bottom:12px; background:var(--surface-soft); border:1.5px dashed #10b981; border-radius:14px; padding:10px 12px;">
+        <summary style="cursor:pointer; font-weight:800; color:#047857; font-size:13px;">➕ Quick Add New Student Row Directly in Sheet · አዲስ ተማሪ በቀጥታ መጨመሪያ</summary>
+        <form method="POST" action="/admin/members/sheet-add" style="margin-top:10px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+            <input name="name" required placeholder="Full Name *">
+            <select name="gender"><option value="M">Male (M)</option><option value="F">Female (F)</option></select>
+            <input name="student_id" required placeholder="Student ID *">
+            ${sel('campus', campusOpts(sc, false))}
+            <input name="college" required placeholder="College *">
+            <input name="department" required placeholder="Department *">
+            <select name="year">${[1,2,3,4,5,6].map(y => `<option value="${y}">Year ${y}</option>`).join('')}</select>
+            <input name="block_no" required placeholder="Block No *">
+            <input name="room_no" required placeholder="Room No *">
+            <input name="zone_woreda" required placeholder="Zone / Woreda *">
+            <input name="phone" required placeholder="Phone *">
+            <input name="telegram_handle" placeholder="Telegram (@...)">
+            <input name="email" placeholder="Email">
+            <select name="status"><option value="registered">Registered</option><option value="official">Official</option><option value="pending">Pending</option></select>
+            <input name="password" placeholder="Password (default: 123456)">
+          </div>
+          <p style="margin-top:10px;"><button class="btn g" style="padding:8px 16px; font-size:12.5px;">➕ Add Row to Excel Sheet</button></p>
+        </form>
+      </details>
+
+      <!-- Green Excel Top Bar -->
+      <div class="excel-toolbar">
+        <div>
+          <h3>📗 Members Excel Sheet (${ms.length}) · የሚስተካከል የአባላት ዝርዝር</h3>
+          <small style="opacity:0.9; font-size:11.5px;">ማንኛውንም ሳጥን (Cell) ነክተህ ቀጥታ አስተካክልና Save All Changes ተጫን</small>
+        </div>
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="saveAllBtn" onclick="saveAllEditedRows()" class="btn" style="background:#f59e0b; box-shadow:0 3px 0 #b45309; padding:8px 15px; font-size:12.5px;">💾 Save All Changes (0)</button>
+          <a class="btn secondary" href="/admin/members/export-xls?${exportQs}" style="padding:8px 13px; font-size:12px;">📗 Excel (.xls)</a>
+          <a class="btn secondary" href="/admin/members/export?${exportQs}" style="padding:8px 13px; font-size:12px;">📄 CSV</a>
+        </div>
+      </div>
+
+      <div id="sheetToast" style="display:none; padding:10px 14px; font-size:13px; font-weight:700; text-align:center;"></div>
+
+      <!-- Editable Excel Grid -->
+      <div class="excel-wrap">
+        <table class="excel-table" id="membersExcelTable">
+          <thead>
+            <tr>
+              <th class="row-num">#</th>
+              <th>Member No</th>
+              <th style="min-width:170px;">Full Name</th>
+              <th style="min-width:65px;">Sex</th>
+              <th style="min-width:130px;">Student ID</th>
+              <th style="min-width:135px;">Campus</th>
+              <th style="min-width:140px;">College</th>
+              <th style="min-width:145px;">Department</th>
+              <th style="min-width:85px;">Year</th>
+              <th style="min-width:85px;">Block</th>
+              <th style="min-width:80px;">Room</th>
+              <th style="min-width:135px;">Zone / Woreda</th>
+              <th style="min-width:120px;">Phone</th>
+              <th style="min-width:115px;">Telegram</th>
+              <th style="min-width:155px;">Email</th>
+              <th style="min-width:115px;">Status</th>
+              <th style="min-width:165px;">Row Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ms.map((m, idx) => `
+              <tr data-id="${m.id}" data-search="${h([m.member_no, m.name, m.student_id, m.campus, m.college, m.department, m.phone, m.block_no, m.room_no, m.zone_woreda, m.status].join(' ').toLowerCase())}">
+                <td class="row-num">${idx + 1}</td>
+                <td><div class="excel-readonly">${h(m.member_no)}</div></td>
+                <td><input class="excel-cell" data-f="name" value="${h(m.name || '')}"></td>
+                <td><select class="excel-cell" data-f="gender" style="min-width:60px;">${optHtml(genderChoiceOpts, m.gender || 'M')}</select></td>
+                <td><input class="excel-cell" data-f="student_id" value="${h(m.student_id || '')}"></td>
+                <td><select class="excel-cell" data-f="campus">${optHtml(campusChoiceOpts, m.campus)}</select></td>
+                <td><input class="excel-cell" data-f="college" value="${h(m.college || '')}"></td>
+                <td><input class="excel-cell" data-f="department" value="${h(m.department || '')}"></td>
+                <td><select class="excel-cell" data-f="year" style="min-width:80px;">${optHtml(yearChoiceOpts, m.year || '1')}</select></td>
+                <td><input class="excel-cell" data-f="block_no" value="${h(m.block_no || '')}" style="min-width:75px;"></td>
+                <td><input class="excel-cell" data-f="room_no" value="${h(m.room_no || '')}" style="min-width:70px;"></td>
+                <td><input class="excel-cell" data-f="zone_woreda" value="${h(m.zone_woreda || '')}"></td>
+                <td><input class="excel-cell" data-f="phone" value="${h(m.phone || '')}"></td>
+                <td><input class="excel-cell" data-f="telegram_handle" value="${h(m.telegram_handle || '')}"></td>
+                <td><input class="excel-cell" data-f="email" value="${h(m.email || '')}"></td>
+                <td><select class="excel-cell" data-f="status">${optHtml(statusChoiceOpts, m.status || 'registered')}</select></td>
+                <td style="padding:4px 6px; white-space:nowrap;">
+                  <button type="button" onclick="saveSingleRow(this)" class="btn g" style="padding:5px 10px; font-size:11px; box-shadow:none;">💾 Save</button>
+                  <a class="btn edit-btn" href="/admin/members/${m.id}/edit" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Password & Photo">🔑</a>
+                  <form method="POST" action="/admin/members/${m.id}/delete" style="display:inline" onsubmit="return confirm('Delete ${h(m.name)} permanently?')">
+                    <button class="btn danger" style="padding:5px 8px; font-size:11px; box-shadow:none;" title="Delete">🗑️</button>
+                  </form>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="17" style="text-align:center; padding:32px; color:var(--text-muted); font-weight:700;">No registered students match this filter yet. Use "➕ Quick Add New Student Row" above or select "All Status".</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      const dirtyRowIds = new Set();
+
+      function updateSaveBtn(){
+        const btn = document.getElementById('saveAllBtn');
+        if (!btn) return;
+        btn.textContent = '💾 Save All Changes (' + dirtyRowIds.size + ')';
+        btn.style.background = dirtyRowIds.size > 0 ? '#10b981' : '#f59e0b';
+      }
+
+      document.querySelectorAll('#membersExcelTable tbody tr[data-id]').forEach(tr => {
+        tr.querySelectorAll('.excel-cell').forEach(el => {
+          el.addEventListener('input', () => {
+            tr.classList.add('excel-row-dirty');
+            dirtyRowIds.add(tr.getAttribute('data-id'));
+            updateSaveBtn();
+          });
+          el.addEventListener('change', () => {
+            tr.classList.add('excel-row-dirty');
+            dirtyRowIds.add(tr.getAttribute('data-id'));
+            updateSaveBtn();
+          });
+        });
+      });
+
+      function extractRowData(tr){
+        const obj = { id: Number(tr.getAttribute('data-id')) };
+        tr.querySelectorAll('.excel-cell[data-f]').forEach(el => {
+          obj[el.getAttribute('data-f')] = el.value;
+        });
+        return obj;
+      }
+
+      function showSheetMsg(msg, isErr){
+        const box = document.getElementById('sheetToast');
+        box.style.display = 'block';
+        box.style.background = isErr ? '#fee2e2' : '#d1fae5';
+        box.style.color = isErr ? '#b91c1c' : '#047857';
+        box.textContent = msg;
+        setTimeout(() => { box.style.display = 'none'; }, 3500);
+      }
+
+      async function saveRowsPayload(rows, trs){
+        try {
+          const resp = await fetch('/admin/members/sheet-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rows })
+          });
+          const data = await resp.json();
+          if (resp.ok && data.ok) {
+            trs.forEach(tr => {
+              tr.classList.remove('excel-row-dirty');
+              dirtyRowIds.delete(tr.getAttribute('data-id'));
+            });
+            updateSaveBtn();
+            showSheetMsg('✅ Saved ' + data.updated + ' student record(s) successfully!', false);
+          } else {
+            showSheetMsg('⚠️ Save failed: ' + (data.error || 'Please try again'), true);
+          }
+        } catch (e) {
+          showSheetMsg('⚠️ Network error while saving.', true);
+        }
+      }
+
+      async function saveSingleRow(btn){
+        const tr = btn.closest('tr[data-id]');
+        if (!tr) return;
+        const origText = btn.textContent;
+        btn.textContent = '⏳...';
+        await saveRowsPayload([extractRowData(tr)], [tr]);
+        btn.textContent = origText;
+      }
+
+      async function saveAllEditedRows(){
+        if (dirtyRowIds.size === 0) {
+          showSheetMsg('ℹ️ Edit any cell in the sheet first, then click Save.', false);
+          return;
+        }
+        const trs = [...dirtyRowIds].map(id => document.querySelector('#membersExcelTable tbody tr[data-id="' + id + '"]')).filter(Boolean);
+        const rows = trs.map(extractRowData);
+        await saveRowsPayload(rows, trs);
+      }
+
+      function liveFilterSheet(){
+        const q = (document.getElementById('liveSheetSearch').value || '').toLowerCase().trim();
+        let num = 1;
+        document.querySelectorAll('#membersExcelTable tbody tr[data-id]').forEach(tr => {
+          const hay = (tr.getAttribute('data-search') || '') + ' ' + [...tr.querySelectorAll('.excel-cell')].map(e => e.value.toLowerCase()).join(' ');
+          const match = !q || hay.includes(q);
+          tr.style.display = match ? '' : 'none';
+          if (match) {
+            const rn = tr.querySelector('.row-num');
+            if (rn) rn.textContent = String(num++);
+          }
+        });
+      }
+    </script>
+  `));
+});
+
+app.post('/admin/members/sheet-save', guard('members'), async (req, res) => {
+  try {
+    const rows = Array.isArray(req.body && req.body.rows) ? req.body.rows : [];
+    const sc = scopeOf(req);
+    let updated = 0;
+    for (const r of rows) {
+      const id = parseInt(r.id, 10) || 0;
+      if (!id) continue;
+      const cmp = sc || (CAMPUS[r.campus] ? r.campus : 'robe');
+      const st = ['registered', 'pending', 'official', 'rejected'].includes(r.status) ? r.status : 'registered';
+      const gnd = r.gender === 'F' ? 'F' : 'M';
+      await q(
+        `UPDATE members SET name=$1, gender=$2, student_id=$3, campus=$4, college=$5, department=$6, year=$7, block_no=$8, room_no=$9, zone_woreda=$10, phone=$11, telegram_handle=$12, email=$13, status=$14 WHERE id=$15`,
+        [
+          String(r.name || '').trim().slice(0, 80),
+          gnd,
+          String(r.student_id || '').trim().slice(0, 40),
+          cmp,
+          String(r.college || '').trim().slice(0, 80),
+          String(r.department || '').trim().slice(0, 80),
+          String(r.year || '1').trim().slice(0, 10),
+          String(r.block_no || '').trim().slice(0, 40),
+          String(r.room_no || '').trim().slice(0, 40),
+          String(r.zone_woreda || '').trim().slice(0, 100),
+          String(r.phone || '').trim().slice(0, 30),
+          String(r.telegram_handle || '').trim().slice(0, 50),
+          String(r.email || '').trim().slice(0, 80),
+          st,
+          id
+        ]
+      );
+      updated++;
+    }
+    await logAudit(req, 'MEMBER_SHEET_EDIT', 'members', `Updated ${updated} row(s) in Excel sheet`);
+    res.json({ ok: true, updated });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: (err && err.message) || 'Update error' });
+  }
+});
+
+app.post('/admin/members/sheet-add', guard('members'), async (req, res) => {
+  const b = req.body || {};
+  const sc = scopeOf(req);
+  const cmpKey = sc || (CAMPUS[b.campus] ? b.campus : 'robe');
+  const c = CAMPUS[cmpKey];
+  if (!b.name || !b.student_id || !b.phone) return res.redirect('/admin/members?e=1');
+  try {
+    const hash = bcrypt.hashSync(String(b.password && b.password.length >= 6 ? b.password : '123456'), 10);
+    const yr = new Date().getFullYear();
+    const st = ['registered', 'pending', 'official', 'rejected'].includes(b.status) ? b.status : 'registered';
+    for (let i = 0; i < 8; i++) {
+      const [{ n }] = await q(`SELECT COUNT(*)::int AS n FROM members WHERE campus=$1`, [cmpKey]);
+      const no = `SM-${c.c}-${yr}-${String(n + 1 + i).padStart(4, '0')}`;
+      try {
+        await q(
+          `INSERT INTO members (member_no, name, gender, phone, email, campus, college, department, year, block_no, room_no, zone_woreda, telegram_handle, student_id, photo_id, password, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+          [
+            no, String(b.name).trim().slice(0, 80), b.gender === 'F' ? 'F' : 'M',
+            String(b.phone).trim().slice(0, 30), String(b.email || '').trim().slice(0, 80),
+            cmpKey, String(b.college || '-').trim().slice(0, 80), String(b.department || '-').trim().slice(0, 80),
+            String(b.year || '1'), String(b.block_no || '-').trim().slice(0, 40), String(b.room_no || '-').trim().slice(0, 40),
+            String(b.zone_woreda || '-').trim().slice(0, 100), String(b.telegram_handle || '').trim().slice(0, 50),
+            String(b.student_id).trim().slice(0, 40), null, hash, st
+          ]
+        );
+        await logAudit(req, 'MEMBER_SHEET_ADD', no, `Added ${b.name}`);
+        return res.redirect('/admin/members?saved=1');
+      } catch (e) { if (!/duplicate|unique/i.test(e.message)) throw e; }
+    }
+  } catch (e) { console.error('Sheet add error:', e && e.message); }
+  res.redirect('/admin/members?ok=1');
 });
 
 app.get('/admin/members/export', guard('members'), async (req, res) => {
-  const sc = scopeOf(req), cf = sc || (CAMPUS[req.query.campus] ? req.query.campus : ''), sf = req.query.status || '', qs = String(req.query.q || '').trim().slice(0, 50), pr = [], c = [];
-  if (cf) { pr.push(cf); c.push(`campus=$${pr.length}`); } if (sf) { pr.push(sf); c.push(`status=$${pr.length}`); }
-  if (qs) { pr.push('%' + qs + '%'); c.push(`(name ILIKE $${pr.length} OR member_no ILIKE $${pr.length})`); }
-  const rows = await q(`SELECT * FROM members ${c.length ? 'WHERE ' + c.join(' AND ') : ''} ORDER BY id DESC LIMIT 5000`, pr);
-  const headers = ['member_no','name','gender','student_id','campus','college','department','year','block_no','room_no','zone_woreda','phone','email','status','created_at'];
-  const lines = [headers.join(',')].concat(rows.map(r => headers.map(k => csvEsc(r[k])).join(',')));
+  const sc = scopeOf(req), cf = sc || (CAMPUS[req.query.campus] ? req.query.campus : ''), sf = req.query.status || '', qs = String(req.query.q || '').trim().slice(0, 50);
+  const sortKey = MEMBER_SORT_MAP[req.query.sort] ? req.query.sort : 'order';
+  const pr = [], c = [];
+  if (cf) { pr.push(cf); c.push(`campus=$${pr.length}`); }
+  if (sf) { pr.push(sf); c.push(`status=$${pr.length}`); }
+  if (qs) { pr.push('%' + qs + '%'); c.push(`(name ILIKE $${pr.length} OR member_no ILIKE $${pr.length} OR student_id ILIKE $${pr.length})`); }
+  const rows = await q(`SELECT * FROM members ${c.length ? 'WHERE ' + c.join(' AND ') : ''} ORDER BY ${MEMBER_SORT_MAP[sortKey]} LIMIT 5000`, pr);
+  const headers = ['no','member_no','name','gender','student_id','campus','college','department','year','block_no','room_no','zone_woreda','phone','telegram_handle','email','status','created_at'];
+  const lines = [headers.join(',')].concat(rows.map((r, i) => [i + 1].concat(headers.slice(1).map(k => csvEsc(r[k]))).join(',')));
   res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="sikkoo-members.csv"').send('\uFEFF' + lines.join('\n'));
+});
+
+app.get('/admin/members/export-xls', guard('members'), async (req, res) => {
+  const sc = scopeOf(req), cf = sc || (CAMPUS[req.query.campus] ? req.query.campus : ''), sf = req.query.status || '', qs = String(req.query.q || '').trim().slice(0, 50);
+  const sortKey = MEMBER_SORT_MAP[req.query.sort] ? req.query.sort : 'order';
+  const pr = [], c = [];
+  if (cf) { pr.push(cf); c.push(`campus=$${pr.length}`); }
+  if (sf) { pr.push(sf); c.push(`status=$${pr.length}`); }
+  if (qs) { pr.push('%' + qs + '%'); c.push(`(name ILIKE $${pr.length} OR member_no ILIKE $${pr.length} OR student_id ILIKE $${pr.length})`); }
+  const rows = await q(`SELECT * FROM members ${c.length ? 'WHERE ' + c.join(' AND ') : ''} ORDER BY ${MEMBER_SORT_MAP[sortKey]} LIMIT 5000`, pr);
+  const htmlExcel = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt;}th{background:#166534;color:#ffffff;font-weight:bold;border:1px solid #94a3b8;padding:6px;}td{border:1px solid #cbd5e1;padding:5px;}</style></head><body><table><tr><th>#</th><th>Member No</th><th>Full Name</th><th>Sex</th><th>Student ID</th><th>Campus</th><th>College</th><th>Department</th><th>Year</th><th>Block</th><th>Room</th><th>Zone/Woreda</th><th>Phone</th><th>Telegram</th><th>Email</th><th>Status</th></tr>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${h(r.member_no)}</td><td>${h(r.name)}</td><td>${h(r.gender)}</td><td>${h(r.student_id)}</td><td>${h(r.campus)}</td><td>${h(r.college)}</td><td>${h(r.department)}</td><td>${h(r.year)}</td><td>${h(r.block_no)}</td><td>${h(r.room_no)}</td><td>${h(r.zone_woreda)}</td><td>${h(r.phone)}</td><td>${h(r.telegram_handle)}</td><td>${h(r.email)}</td><td>${h(r.status)}</td></tr>`).join('')}</table></body></html>`;
+  res.set('Content-Type', 'application/vnd.ms-excel; charset=utf-8').set('Content-Disposition', 'attachment; filename="sikkoo-mandoo-members.xls"').send('\uFEFF' + htmlExcel);
 });
 
 app.get('/admin/members/:id/edit', guard('members'), async (req, res) => {
@@ -2899,6 +3288,10 @@ app.post('/admin/members/:id/edit', guard('members'), files6([{ name: 'photo', m
   await q(`UPDATE members SET name=$1, student_id=$2, phone=$3, campus=$4, department=$5, year=$6, block_no=$7, room_no=$8, status=$9 WHERE id=$10`, [b.name, b.student_id, b.phone, b.campus, b.department, b.year, b.block_no || '', b.room_no || '', b.status, id]);
   if (b.password && String(b.password).length >= 6) await q(`UPDATE members SET password=$1 WHERE id=$2`, [bcrypt.hashSync(String(b.password), 10), id]);
   res.redirect('/admin/members/' + id + '/edit?saved=1');
+});
+app.post('/admin/members/:id/delete', guard('members'), async (req, res) => {
+  await q(`DELETE FROM members WHERE id=$1`, [parseInt(req.params.id, 10) || 0]);
+  res.redirect('/admin/members?ok=1');
 });
 [['approve', 'official'], ['reject', 'rejected'], ['revoke', 'registered']].forEach(([a, st]) => { app.post('/admin/members/:id/' + a, guard('members'), async (req, res) => { await q(`UPDATE members SET status=$1 WHERE id=$2`, [st, parseInt(req.params.id, 10) || 0]); res.redirect('/admin/members?ok=1'); }); });
 
@@ -3258,7 +3651,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.5 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v8.6 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
