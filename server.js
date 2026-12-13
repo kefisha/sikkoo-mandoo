@@ -31,7 +31,17 @@ try {
     const raw = JSON.parse(fs.readFileSync(LOCAL_DB_FILE, 'utf8'));
     if (raw && typeof raw === 'object') {
       for (const k of Object.keys(DEFAULT_MEM_DB)) {
-        if (Array.isArray(raw[k])) memDB[k] = raw[k];
+        if (Array.isArray(raw[k])) {
+          if (k === 'files') {
+            memDB.files = raw.files.map(f => ({
+              id: f.id, mime: f.mime, name: f.name,
+              data_b64: f.data_b64 || '',
+              data: f.data_b64 ? Buffer.from(f.data_b64, 'base64') : Buffer.alloc(0)
+            }));
+          } else {
+            memDB[k] = raw[k];
+          }
+        }
       }
       if (raw.__nextMemId) nextMemId = Number(raw.__nextMemId) || 100;
     }
@@ -169,7 +179,10 @@ function memQuery(sql, params) {
       if (r) r.status = p[0];
     } else if (up.includes('WHERE MEMBER_NO=$9')) {
       const r = memDB.members.find(x => x.member_no === p[8]);
-      if (r) Object.assign(r, { phone: p[0], email: p[1], telegram_handle: p[2], year: p[3], block_no: p[4], room_no: p[5], zone_woreda: p[6], photo_id: p[7] });
+      if (r) Object.assign(r, { phone: p[0], email: p[1], telegram_handle: p[2], year: p[3], block_no: p[4], room_no: p[5], zone_woreda: p[6], photo_id: p[7] || r.photo_id });
+    } else if (up.includes('WHERE ID=$11') && up.includes('PHOTO_ID')) {
+      const r = memDB.members.find(x => x.id === Number(p[10]));
+      if (r) Object.assign(r, { name: p[0], student_id: p[1], phone: p[2], campus: p[3], department: p[4], year: p[5], block_no: p[6], room_no: p[7], status: p[8], photo_id: p[9] || r.photo_id });
     } else if (up.includes('WHERE ID=$15')) {
       const r = memDB.members.find(x => x.id === Number(p[14]));
       if (r) Object.assign(r, {
@@ -284,6 +297,9 @@ function memQuery(sql, params) {
     if (tbl === 'polls' && up.includes('CASE WHEN')) {
       const r = memDB.polls.find(x => x.id === Number(p[0]));
       if (r) r.status = String(r.status || 'open').toLowerCase() === 'open' ? 'closed' : 'open';
+    } else if (tbl === 'posts' && up.includes('WHERE ID=$9')) {
+      const r = memDB.posts.find(x => x.id === Number(p[8]));
+      if (r) Object.assign(r, { title_om: p[0], title_am: p[1], title_en: p[2], body_om: p[3], body_am: p[4], body_en: p[5], image_id: p[6] || r.image_id, file_id: p[7] || r.file_id });
     } else if (tbl === 'posts' && up.includes('WHERE ID=$7')) {
       const r = memDB.posts.find(x => x.id === Number(p[6]));
       if (r) Object.assign(r, { title_om: p[0], title_am: p[1], title_en: p[2], body_om: p[3], body_am: p[4], body_en: p[5] });
@@ -634,232 +650,688 @@ async function logAudit(req, action, target, details) {
 
 // ---------- TRANSLATIONS (100% PURE SINGLE-LANGUAGE: EN / AM / OM) ----------
 const T = {
-  en: {
-    site: 'Siikkoo-Mandoo Students Association', uni: 'Madda Walabu University',
-    portal_pill: 'Official Digital Portal',
-    home: 'Home', hub: 'Hub', reg: 'Register', login: 'Sign In', logout: 'Logout', dash: 'Dashboard', admin: 'Admin',
-    announcement: 'Announcements', news: 'News', event: 'Events', campus: 'Campus', campuses: 'MWU Campuses',
-    members: 'Members', official: 'Official Member', registered: 'Registered', pending: 'Pending', rejected: 'Rejected', none: 'Nothing here yet',
-    name: 'Full Name', gender: 'Gender', male: 'Male', female: 'Female', phone: 'Phone', email: 'Email',
-    college: 'College', dept: 'Department', year: 'Academic Year', sid: 'Student ID',
-    block_no: 'Dorm Block No.', room_no: 'Dorm Room No.', zone_woreda: 'Zone & Woreda', telegram: 'Telegram Username', pass: 'Password', photo: 'Photo',
-    want: 'Apply for Official Membership?', send: 'Submit Registration', card: 'Digital Membership Card', no: 'Membership No.', verify: 'Verify Card',
-    valid: 'This membership card is valid ✔', invalid: 'Membership card not found ✘', upgrade: 'Request Official Status',
-    renew: 'Renew Membership', print: 'Print', leadership: 'Leadership', education: 'Education',
-    document: 'Documents', project: 'Projects', gallery: 'Gallery', finance: 'Finance',
-    support: 'Support', meetings: 'Meetings', heritage: 'Heritage', about: 'About Us',
-    privacy: 'Privacy Policy', terms: 'Terms & Conditions', bad: 'Please fill all required fields properly.', exists: 'This Student ID is already registered.',
-    // Login & Auth
-    choose_role: 'CHOOSE YOUR ROLE', role_student: 'Student', role_campus_rep: 'Campus Rep', role_committee: 'Committee', role_admin: 'Admin',
-    id_or_user: 'ID / USERNAME', pass_or_pin: 'PASSWORD / PIN', sign_in_btn: 'Sign In to Portal',
-    new_student_reg: 'New Student Registration', forgot_pass: 'Forgot Password?',
-    ph_student_id: 'SM-ROB-2026-0001 or Student ID', ph_staff_user: 'Staff / Admin Username', ph_pass: 'Enter your password',
-    err_login: 'Invalid ID / Username or Password. Please check your Role and try again.',
-    err_db_login: 'Cloud PostgreSQL is temporarily offline. Please register below or reconnect DATABASE_URL in Render.',
-    // Navigation & Bars
-    back_to_hub: 'Back to Hub', back_to_admin: 'Back to Admin Hub', search_btn: 'Search', search_ph: 'Search announcements, events, forum...',
-    nav_home: 'Home', nav_news: 'News', nav_polls: 'Polls', nav_leaders: 'Leaders', nav_events: 'Events', nav_profile: 'Profile',
-    nav_members: 'Members', nav_posts: 'Posts', nav_finance: 'Finance',
-    // Student Hub
-    greeting: 'Welcome back', student_hub_title: 'Student Services Hub', id_tap_flip: 'Tap card to flip Front & Back',
-    flip_card: 'Flip Card', dl_both: 'Both Sides (Front & Back)', dl_front: 'Front Side Only', dl_back: 'Back Side Only', dl_id_btn: 'Download ID Only',
-    t_ann: 'Announcements', s_ann: 'Campus updates', t_pay: 'Pay & Receipt', s_pay: 'Contributions',
-    t_lf: 'Lost & Found', s_lf: 'Campus items', t_fresh: 'Freshman Guide', s_fresh: 'New students',
-    t_att: 'QR Attendance', s_att: 'Event check-in', t_alum: 'Alumni Network', s_alum: 'Graduates',
-    t_sugg: 'Suggestion Box', s_sugg: 'Anonymous box', t_lead: 'Leadership', s_lead: 'Union leaders',
-    t_ev: 'Events', s_ev: 'Programs & RSVP', t_poll: 'Elections & Polls', s_poll: 'Cast your vote',
-    t_cert: 'Certificates', s_cert: 'Digital awards', t_forum: 'Q&A Forum', s_forum: 'Discussions',
-    going_btn: 'Going', attend_btn: 'I will attend',
-    // Admin Hub & Categories
-    admin_hub_title: 'Executive Control Hub', role_badge_lbl: 'OFFICIAL PORTAL ROLE',
-    cat_core: 'Core Management', cat_comm: 'Content & Communication', cat_ops: 'Finance & Operations', cat_sys: 'Community & System',
-    a_overview: 'Overview', as_overview: 'Live analytics', a_members: 'Members Sheet', as_members: 'Editable Excel',
-    a_polls: 'Elections', as_polls: 'Polls & voting', a_certs: 'Certificates', as_certs: 'Issue awards',
-    a_ann: 'Announcements', as_ann: 'Alerts & notices', a_news: 'News', as_news: 'Union stories',
-    a_events: 'Events', as_events: 'Programs & RSVP', a_meetings: 'Meetings', as_meetings: 'Minutes & files',
-    a_edu: 'Education', as_edu: 'Study resources', a_gallery: 'Gallery', as_gallery: 'Campus photos',
-    a_leaders: 'Leaders', as_leaders: 'Executive team', a_finance: 'Finance', as_finance: 'Budget & reports',
-    a_support: 'Support Desk', as_support: 'Student tickets', a_staff: 'Staff Accounts', as_staff: 'Role access',
-    a_audit: 'Audit Logs', as_audit: 'Activity trail', a_payments: 'Payments', as_payments: 'Verify receipts',
-    a_sugg: 'Suggestions', as_sugg: 'Anonymous inbox', a_att: 'Attendance', as_att: 'Session codes',
-    a_bcast: 'Broadcast', as_bcast: 'Targeted alerts', a_backup: 'Backup', as_backup: 'Export JSON',
-    // Election Status & Dashboard Cards
-    elec_status: 'Election Portal Status', elec_on_lbl: 'ON (Students Can Vote)', elec_off_lbl: 'OFF (Hidden from Students)',
-    elec_hint: 'Turn ON during election day, and turn OFF when voting ends.',
-    elec_turn_off: 'Turn Election OFF', elec_turn_on: 'Turn Election ON', manage_elec: 'Manage Elections',
-    stat_total: 'Total', stat_official: 'Official', stat_pending: 'Pending', stat_rejected: 'Rejected', stat_reg: 'Registered',
-    chart_campus: 'Members by Campus', chart_status: 'Membership Status',
-    // Excel Members Sheet
-    excel_title: 'Editable Members Spreadsheet', excel_hint: 'Tap any cell to edit directly, then click Save All Changes.',
-    save_all: 'Save All Changes', quick_add: 'Quick Add New Student Row', add_row_btn: 'Add Row to Sheet',
-    apply_btn: 'Apply', save_btn: 'Save', delete_btn: 'Delete', cancel_btn: 'Cancel', all_campuses: 'All Campuses', all_status: 'All Status',
-    sort_order: 'Order: #1, #2, #3 (Registration)', sort_name: 'Order: Name A-Z', sort_newest: 'Order: Newest First',
-    sort_campus: 'Order: By Campus', sort_dept: 'Order: By Department', sort_year: 'Order: By Year',
-    // Payments & Other Common
-    pay_portal_title: 'Membership Contribution & Payments', pay_settings_title: 'Payment Account & Telebirr Settings',
-    pay_save_btn: 'Save Payment Accounts', sugg_portal_title: 'Anonymous Suggestion & Feedback Box',
-    toast_ok: 'Action completed successfully!', toast_saved: 'Saved successfully!', toast_rsvp: 'RSVP confirmed!', toast_voted: 'Your vote has been recorded!',
-    theme_bg: 'Theme Style',
-    roles: {
-      central_admin: 'Central Admin', president: 'President', vice_president: 'Vice President',
-      general_secretary: 'General Secretary', finance_secretary: 'Finance Secretary',
-      academic_secretary: 'Academic Secretary', social_secretary: 'Social Secretary',
-      communication_secretary: 'Communication Secretary', media_secretary: 'Media Secretary',
-      info_secretary: 'Info Secretary', dev_secretary: 'Development Secretary',
-      campus_rep: 'Campus Representative', campus_coordinator: 'Campus Coordinator',
-      committee_member: 'Committee Member', member: 'Member'
+  "en": {
+    "site": "Siikkoo-Mandoo Students Association",
+    "uni": "Madda Walabu University",
+    "portal_pill": "Official Digital Portal",
+    "home": "Home",
+    "hub": "Hub",
+    "reg": "Register",
+    "login": "Sign In",
+    "logout": "Logout",
+    "dash": "Dashboard",
+    "admin": "Admin",
+    "announcement": "Announcements",
+    "news": "News",
+    "event": "Events",
+    "campus": "Campus",
+    "campuses": "MWU Campuses",
+    "members": "Members",
+    "official": "Official Member",
+    "registered": "Registered",
+    "pending": "Pending",
+    "rejected": "Rejected",
+    "none": "Nothing here yet",
+    "name": "Full Name",
+    "gender": "Gender",
+    "male": "Male",
+    "female": "Female",
+    "phone": "Phone",
+    "email": "Email",
+    "college": "College",
+    "dept": "Department",
+    "year": "Academic Year",
+    "sid": "Student ID",
+    "block_no": "Dorm Block No.",
+    "room_no": "Dorm Room No.",
+    "zone_woreda": "Zone & Woreda",
+    "telegram": "Telegram Username",
+    "pass": "Password",
+    "photo": "Photo",
+    "want": "Apply for Official Membership?",
+    "send": "Submit Registration",
+    "card": "Digital Membership Card",
+    "no": "Membership No.",
+    "verify": "Verify Card",
+    "valid": "This membership card is valid ✔",
+    "invalid": "Membership card not found ✘",
+    "upgrade": "Request Official Status",
+    "renew": "Renew Membership",
+    "print": "Print",
+    "leadership": "Leadership",
+    "education": "Education",
+    "document": "Documents",
+    "project": "Projects",
+    "gallery": "Gallery",
+    "finance": "Finance",
+    "support": "Support",
+    "meetings": "Meetings",
+    "heritage": "Heritage",
+    "about": "About Us",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "bad": "Please fill all required fields properly.",
+    "exists": "This Student ID is already registered.",
+    "choose_role": "CHOOSE YOUR ROLE",
+    "role_student": "Student",
+    "role_campus_rep": "Campus Rep",
+    "role_committee": "Committee",
+    "role_admin": "Admin",
+    "id_or_user": "ID / USERNAME",
+    "pass_or_pin": "PASSWORD / PIN",
+    "sign_in_btn": "Sign In to Portal",
+    "new_student_reg": "New Student Registration",
+    "forgot_pass": "Forgot Password?",
+    "ph_student_id": "SM-ROB-2026-0001 or Student ID",
+    "ph_staff_user": "Staff / Admin Username",
+    "ph_pass": "Enter your password",
+    "err_login": "Invalid ID / Username or Password. Please check your Role and try again.",
+    "err_db_login": "Account not found. Please check your ID or register a new student account below.",
+    "back_to_hub": "Back to Hub",
+    "back_to_admin": "Back to Admin Hub",
+    "search_btn": "Search",
+    "search_ph": "Search announcements, events, forum...",
+    "nav_home": "Home",
+    "nav_news": "News",
+    "nav_polls": "Polls",
+    "nav_leaders": "Leaders",
+    "nav_events": "Events",
+    "nav_profile": "Profile",
+    "nav_members": "Members",
+    "nav_posts": "Posts",
+    "nav_finance": "Finance",
+    "greeting": "Welcome back",
+    "student_hub_title": "Student Services Hub",
+    "id_tap_flip": "Tap card to flip Front & Back",
+    "flip_card": "Flip Card",
+    "dl_both": "Both Sides (Front & Back)",
+    "dl_front": "Front Side Only",
+    "dl_back": "Back Side Only",
+    "dl_id_btn": "Download ID Only",
+    "t_ann": "Announcements",
+    "s_ann": "Campus updates",
+    "t_pay": "Pay & Receipt",
+    "s_pay": "Contributions",
+    "t_lf": "Lost & Found",
+    "s_lf": "Campus items",
+    "t_fresh": "Freshman Guide",
+    "s_fresh": "New students",
+    "t_att": "QR Attendance",
+    "s_att": "Event check-in",
+    "t_alum": "Alumni Network",
+    "s_alum": "Graduates",
+    "t_sugg": "Suggestion Box",
+    "s_sugg": "Anonymous box",
+    "t_lead": "Leadership",
+    "s_lead": "Union leaders",
+    "t_ev": "Events",
+    "s_ev": "Programs & RSVP",
+    "t_poll": "Elections & Polls",
+    "s_poll": "Cast your vote",
+    "t_cert": "Certificates",
+    "s_cert": "Digital awards",
+    "t_forum": "Q&A Forum",
+    "s_forum": "Discussions",
+    "going_btn": "Going",
+    "attend_btn": "I will attend",
+    "admin_hub_title": "Executive Control Hub",
+    "role_badge_lbl": "OFFICIAL PORTAL ROLE",
+    "cat_core": "Core Management",
+    "cat_comm": "Content & Communication",
+    "cat_ops": "Finance & Operations",
+    "cat_sys": "Community & System",
+    "a_overview": "Overview",
+    "as_overview": "Live analytics",
+    "a_members": "Members Sheet",
+    "as_members": "Editable Excel",
+    "a_polls": "Elections",
+    "as_polls": "Polls & voting",
+    "a_certs": "Certificates",
+    "as_certs": "Issue awards",
+    "a_ann": "Announcements",
+    "as_ann": "Alerts & notices",
+    "a_news": "News",
+    "as_news": "Union stories",
+    "a_events": "Events",
+    "as_events": "Programs & RSVP",
+    "a_meetings": "Meetings",
+    "as_meetings": "Minutes & files",
+    "a_edu": "Education",
+    "as_edu": "Study resources",
+    "a_gallery": "Gallery",
+    "as_gallery": "Campus photos",
+    "a_leaders": "Leaders",
+    "as_leaders": "Executive team",
+    "a_finance": "Finance",
+    "as_finance": "Budget & reports",
+    "a_support": "Support Desk",
+    "as_support": "Student tickets",
+    "a_staff": "Staff Accounts",
+    "as_staff": "Role access",
+    "a_audit": "Audit Logs",
+    "as_audit": "Activity trail",
+    "a_payments": "Payments",
+    "as_payments": "Verify receipts",
+    "a_sugg": "Suggestions",
+    "as_sugg": "Anonymous inbox",
+    "a_att": "Attendance",
+    "as_att": "Session codes",
+    "a_bcast": "Broadcast",
+    "as_bcast": "Targeted alerts",
+    "a_backup": "Backup",
+    "as_backup": "Export JSON",
+    "elec_status": "Election Portal Status",
+    "elec_on_lbl": "ON (Students Can Vote)",
+    "elec_off_lbl": "OFF (Hidden from Students)",
+    "elec_hint": "Turn ON during election day, and turn OFF when voting ends.",
+    "elec_turn_off": "Turn Election OFF",
+    "elec_turn_on": "Turn Election ON",
+    "manage_elec": "Manage Elections",
+    "stat_total": "Total",
+    "stat_official": "Official",
+    "stat_pending": "Pending",
+    "stat_rejected": "Rejected",
+    "stat_reg": "Registered",
+    "chart_campus": "Members by Campus",
+    "chart_status": "Membership Status",
+    "excel_title": "Editable Members Spreadsheet",
+    "excel_hint": "Tap any cell to edit directly, then click Save All Changes.",
+    "save_all": "Save All Changes",
+    "quick_add": "Quick Add New Student Row",
+    "add_row_btn": "Add Row to Sheet",
+    "apply_btn": "Apply",
+    "save_btn": "Save",
+    "delete_btn": "Delete",
+    "cancel_btn": "Cancel",
+    "all_campuses": "All Campuses",
+    "all_status": "All Status",
+    "sort_order": "Order: #1, #2, #3 (Registration)",
+    "sort_name": "Order: Name A-Z",
+    "sort_newest": "Order: Newest First",
+    "sort_campus": "Order: By Campus",
+    "sort_dept": "Order: By Department",
+    "sort_year": "Order: By Year",
+    "pay_portal_title": "Membership Contribution & Payments",
+    "pay_settings_title": "Payment Account & Telebirr Settings",
+    "pay_save_btn": "Save Payment Accounts",
+    "sugg_portal_title": "Anonymous Suggestion & Feedback Box",
+    "toast_ok": "Action completed successfully!",
+    "toast_saved": "Saved successfully!",
+    "toast_rsvp": "RSVP confirmed!",
+    "toast_voted": "Your vote has been recorded!",
+    "theme_bg": "Theme Style",
+    "roles": {
+      "central_admin": "Central Admin",
+      "president": "President",
+      "vice_president": "Vice President",
+      "general_secretary": "General Secretary",
+      "finance_secretary": "Finance Secretary",
+      "academic_secretary": "Academic Secretary",
+      "social_secretary": "Social Secretary",
+      "communication_secretary": "Communication Secretary",
+      "media_secretary": "Media Secretary",
+      "info_secretary": "Info Secretary",
+      "dev_secretary": "Development Secretary",
+      "campus_rep": "Campus Representative",
+      "campus_coordinator": "Campus Coordinator",
+      "committee_member": "Committee Member",
+      "member": "Member"
     }
   },
-  am: {
-    site: 'የሲቆ-ማንዶ ተማሪዎች ማህበር', uni: 'መደ ወላቡ ዩኒቨርሲቲ',
-    portal_pill: 'ይፋዊ ዲጂታል ፖርታል',
-    home: 'ዋና ገጽ', hub: 'ማዕከል', reg: 'ይመዝገቡ', login: 'ይግቡ', logout: 'ውጣ', dash: 'ዳሽቦርድ', admin: 'አድሚን',
-    announcement: 'ማስታወቂያዎች', news: 'ዜና', event: 'ፕሮግራሞች', campus: 'ካምፓስ', campuses: 'የመደወላቡ ካምፓሶች',
-    members: 'አባላት', official: 'ቋሚ አባል', registered: 'የተመዘገበ', pending: 'በመጠባበቅ ላይ', rejected: 'ውድቅ የተደረገ', none: 'እስካሁን ምንም መረጃ የለም',
-    name: 'ሙሉ ስም', gender: 'ጾታ', male: 'ወንድ', female: 'ሴት', phone: 'ስልክ ቁጥር', email: 'ኢሜይል',
-    college: 'ኮሌጅ', dept: 'ትምህርት ክፍል', year: 'የትምህርት ዓመት', sid: 'የተማሪ መታወቂያ',
-    block_no: 'ብሎክ ቁጥር', room_no: 'ክፍል ቁጥር', zone_woreda: 'ዞን እና ወረዳ', telegram: 'የቴሌግራም መለያ', pass: 'የይለፍ ቃል', photo: 'ፎቶ',
-    want: 'ቋሚ አባል መሆን ይፈልጋሉ?', send: 'ምዝገባ ላክ', card: 'ዲጂታል የአባልነት ካርድ', no: 'የአባልነት ቁጥር', verify: 'ካርድ አረጋግጥ',
-    valid: 'ይህ የአባልነት ካርድ ትክክለኛ ነው ✔', invalid: 'የአባልነት ካርዱ አልተገኘም ✘', upgrade: 'የቋሚ አባልነት ጥያቄ ላክ',
-    renew: 'አባልነት አድስ', print: 'አትም', leadership: 'አመራሮች', education: 'ትምህርት',
-    document: 'ሰነዶች', project: 'ፕሮጀክቶች', gallery: 'ፎቶዎች', finance: 'ፋይናንስ',
-    support: 'እገዛ', meetings: 'ስብሰባዎች', heritage: 'ባህል እና ታሪክ', about: 'ስለ ማህበሩ',
-    privacy: 'የግላዊነት ፖሊሲ', terms: 'ውሎች እና ሁኔታዎች', bad: 'እባክዎ አስፈላጊ መረጃዎችን በትክክል ይሙሉ።', exists: 'ይህ የተማሪ መታወቂያ ቀደም ብሎ ተመዝግቧል።',
-    // Login & Auth
-    choose_role: 'የኃላፊነት ድርሻዎን ይምረጡ', role_student: 'ተማሪ', role_campus_rep: 'የካምፓስ ተወካይ', role_committee: 'ኮሚቴ', role_admin: 'አድሚን',
-    id_or_user: 'መታወቂያ / የተጠቃሚ ስም', pass_or_pin: 'የይለፍ ቃል / ፒን', sign_in_btn: 'ወደ ፖርታል ግባ',
-    new_student_reg: 'አዲስ ተማሪ ምዝገባ', forgot_pass: 'የይለፍ ቃል ረሱ?',
-    ph_student_id: 'SM-ROB-2026-0001 ወይም የተማሪ ID', ph_staff_user: 'የአስተዳደር የተጠቃሚ ስም', ph_pass: 'የይለፍ ቃል ያስገቡ',
-    err_login: 'የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል። እባክዎ ድርሻዎን አረጋግጠው ይሞክሩ።',
-    err_db_login: 'የክላውድ ዳታቤዝ ለጊዜው ተቋርጧል። ከታች አዲስ ይመዝገቡ ወይም ዳታቤዙን ያገናኙ።',
-    // Navigation & Bars
-    back_to_hub: 'ወደ ዋናው ማዕከል', back_to_admin: 'ወደ አስተዳደር ማዕከል', search_btn: 'ፈልግ', search_ph: 'ማስታወቂያ፣ ፕሮግራም፣ ውይይት ፈልግ...',
-    nav_home: 'ዋና ገጽ', nav_news: 'ዜና', nav_polls: 'ምርጫ', nav_leaders: 'አመራር', nav_events: 'ፕሮግራም', nav_profile: 'መገለጫ',
-    nav_members: 'አባላት', nav_posts: 'ልጥፎች', nav_finance: 'ፋይናንስ',
-    // Student Hub
-    greeting: 'እንኳን በደህና መጡ', student_hub_title: 'የተማሪዎች አገልግሎት ማዕከል', id_tap_flip: 'ፊትና ጀርባውን ለማየት ካርዱን ይንኩ',
-    flip_card: 'ካርዱን ገልብጥ', dl_both: 'ሁለቱም ጎኖች (ፊት እና ጀርባ)', dl_front: 'የፊት ጎን ብቻ', dl_back: 'የጀርባ ጎን ብቻ', dl_id_btn: 'መታወቂያውን ብቻ አውርድ',
-    t_ann: 'ማስታወቂያዎች', s_ann: 'አዳዲስ መረጃዎች', t_pay: 'ክፍያ እና ደረሰኝ', s_pay: 'የአባልነት መዋጮ',
-    t_lf: 'የጠፉ እና የተገኙ', s_lf: 'የካምፓስ ዕቃዎች', t_fresh: 'የአዲስ ገቢ መመሪያ', s_fresh: 'ለ1ኛ ዓመት ተማሪዎች',
-    t_att: 'የስብሰባ ቅኝት', s_att: 'በኮድ መፈረሚያ', t_alum: 'የምሩቃን መረብ', s_alum: 'የተመረቁ አባላት',
-    t_sugg: 'ምስጢር ሳጥን', s_sugg: 'የአስተያየት መስጫ', t_lead: 'አመራሮች', s_lead: 'የማህበሩ አመራር',
-    t_ev: 'ፕሮግራሞች', s_ev: 'ዝግጅቶች እና ምዝገባ', t_poll: 'ምርጫ እና ድምጽ', s_poll: 'ድምጽዎን ይስጡ',
-    t_cert: 'ሰርተፍኬቶች', s_cert: 'ዲጂታል ሽልማት', t_forum: 'የውይይት መድረክ', s_forum: 'ጥያቄ እና መልስ',
-    going_btn: 'እገኛለሁ ✔', attend_btn: 'እሳተፋለሁ',
-    // Admin Hub & Categories
-    admin_hub_title: 'የአስተዳደር መቆጣጠሪያ ማዕከል', role_badge_lbl: 'ይፋዊ የኃላፊነት ድርሻ',
-    cat_core: 'ዋና አስተዳደር', cat_comm: 'መረጃ እና ይዘት', cat_ops: 'ፋይናንስ እና ሥራዎች', cat_sys: 'ማህበረሰብ እና ሲስተም',
-    a_overview: 'ማጠቃለያ', as_overview: 'ቀጥታ ስታቲስቲክስ', a_members: 'የአባላት ኤክሴል', as_members: 'የሚስተካከል ዝርዝር',
-    a_polls: 'ምርጫዎች', as_polls: 'ምርጫ ማስተዳደሪያ', a_certs: 'ሰርተፍኬት', as_certs: 'ሽልማት መስጫ',
-    a_ann: 'ማስታወቂያ', as_ann: 'አስቸኳይ መረጃ', a_news: 'ዜና', as_news: 'የማህበሩ ዜናዎች',
-    a_events: 'ፕሮግራሞች', as_events: 'ዝግጅቶች', a_meetings: 'ስብሰባዎች', as_meetings: 'ቃለ ጉባኤ',
-    a_edu: 'ትምህርት', as_edu: 'የጥናት ፋይሎች', a_gallery: 'ፎቶዎች', as_gallery: 'የካምፓስ ምስሎች',
-    a_leaders: 'አመራሮች', as_leaders: 'የስራ አስፈጻሚዎች', a_finance: 'ፋይናንስ', as_finance: 'በጀት እና ሪፖርት',
-    a_support: 'የእገዛ ዴስክ', as_support: 'የተማሪ ጥያቄዎች', a_staff: 'ሰራተኞች', as_staff: 'የአስተዳደር መለያ',
-    a_audit: 'የድርጊት ታሪክ', as_audit: 'የሲስተም መዝገብ', a_payments: 'ክፍያዎች', as_payments: 'ደረሰኝ ማረጋገጫ',
-    a_sugg: 'ምስጢር ሳጥን', as_sugg: 'የተማሪ አስተያየት', a_att: 'የስብሰባ ቅኝት', as_att: 'የመገኘት ኮድ',
-    a_bcast: 'ፈጣን መልዕክት', as_bcast: 'ለተመረጡ ቡድኖች', a_backup: 'ባክአፕ', as_backup: 'መረጃ ማውረጃ',
-    // Election Status & Dashboard Cards
-    elec_status: 'የምርጫ ፖርታል ሁኔታ', elec_on_lbl: 'ክፍት ነው (ተማሪዎች መምረጥ ይችላሉ)', elec_off_lbl: 'ተዘግቷል (ከተማሪዎች ተደብቋል)',
-    elec_hint: 'ምርጫ በሚኖርበት ቀን ክፍት ያድርጉ፤ ሲያልቅ ይዝጉ።',
-    elec_turn_off: 'የምርጫ ፖርታሉን ዝጋ', elec_turn_on: 'የምርጫ ፖርታሉን ክፈት', manage_elec: 'ምርጫዎችን አስተዳድር',
-    stat_total: 'ጠቅላላ', stat_official: 'ቋሚ አባል', stat_pending: 'በመጠባበቅ ላይ', stat_rejected: 'ውድቅ', stat_reg: 'የተመዘገበ',
-    chart_campus: 'አባላት በካምፓስ', chart_status: 'የአባልነት ሁኔታ',
-    // Excel Members Sheet
-    excel_title: 'የሚስተካከል የአባላት ኤክሴል ሠንጠረዥ', excel_hint: 'ማንኛውንም ሳጥን ነክተው ቀጥታ ያስተካክሉና ሁሉንም አስቀምጥ ይጫኑ።',
-    save_all: 'ሁሉንም ለውጦች አስቀምጥ', quick_add: 'አዲስ ተማሪ በቀጥታ ጨምር', add_row_btn: 'ወደ ሠንጠረዡ ጨምር',
-    apply_btn: 'አጣራ', save_btn: 'አስቀምጥ', delete_btn: 'ሰርዝ', cancel_btn: 'ተወው', all_campuses: 'ሁሉም ካምፓሶች', all_status: 'ሁሉም ሁኔታ',
-    sort_order: 'ቅደም ተከተል፡ #1, #2, #3 (ምዝገባ)', sort_name: 'ቅደም ተከተል፡ በስም', sort_newest: 'ቅደም ተከተል፡ አዲስ በቅድሚያ',
-    sort_campus: 'ቅደም ተከተል፡ በካምፓስ', sort_dept: 'ቅደም ተከተል፡ በዲፓርትመንት', sort_year: 'ቅደም ተከተል፡ በዓመት',
-    // Payments & Other Common
-    pay_portal_title: 'የአባልነት መዋጮ እና ክፍያ ፖርታል', pay_settings_title: 'የመክፈያ አካውንት እና ቴሌብር ማስተካከያ',
-    pay_save_btn: 'የመክፈያ አካውንቶችን አስቀምጥ', sugg_portal_title: 'ሚስጥራዊ የአስተያየት መስጫ ሳጥን',
-    toast_ok: 'ተግባሩ በተሳካ ሁኔታ ተጠናቋል!', toast_saved: 'በተሳካ ሁኔታ ተቀምጧል!', toast_rsvp: 'ተሳትፎዎ ተረጋግጧል!', toast_voted: 'ድምጽዎ በትክክል ተመዝግቧል!',
-    theme_bg: 'የገጽ ቀለም',
-    roles: {
-      central_admin: 'ዋና አስተዳዳሪ', president: 'ፕሬዚዳንት', vice_president: 'ምክትል ፕሬዚዳንት',
-      general_secretary: 'ዋና ጸሐፊ', finance_secretary: 'የፋይናንስ ጸሐፊ',
-      academic_secretary: 'የትምህርት ጸሐፊ', social_secretary: 'የማህበራዊ ጉዳይ ጸሐፊ',
-      communication_secretary: 'የግንኙነት ጸሐፊ', media_secretary: 'የሚዲያ ጸሐፊ',
-      info_secretary: 'የመረጃ ጸሐፊ', dev_secretary: 'የልማት ጸሐፊ',
-      campus_rep: 'የካምፓስ ተወካይ', campus_coordinator: 'የካምፓስ አስተባባሪ',
-      committee_member: 'የኮሚቴ አባል', member: 'አባል'
+  "am": {
+    "site": "የሲቆ-ማንዶ ተማሪዎች ማህበር",
+    "uni": "መደ ወላቡ ዩኒቨርሲቲ",
+    "portal_pill": "ይፋዊ ዲጂታል ፖርታል",
+    "home": "ዋና ገጽ",
+    "hub": "ማዕከል",
+    "reg": "ይመዝገቡ",
+    "login": "ይግቡ",
+    "logout": "ውጣ",
+    "dash": "ዳሽቦርድ",
+    "admin": "አድሚን",
+    "announcement": "ማስታወቂያዎች",
+    "news": "ዜና",
+    "event": "ፕሮግራሞች",
+    "campus": "ካምፓስ",
+    "campuses": "የመደወላቡ ካምፓሶች",
+    "members": "አባላት",
+    "official": "ቋሚ አባል",
+    "registered": "የተመዘገበ",
+    "pending": "በመጠባበቅ ላይ",
+    "rejected": "ውድቅ የተደረገ",
+    "none": "እስካሁን ምንም መረጃ የለም",
+    "name": "ሙሉ ስም",
+    "gender": "ጾታ",
+    "male": "ወንድ",
+    "female": "ሴት",
+    "phone": "ስልክ ቁጥር",
+    "email": "ኢሜይል",
+    "college": "ኮሌጅ",
+    "dept": "ትምህርት ክፍል",
+    "year": "የትምህርት ዓመት",
+    "sid": "የተማሪ መታወቂያ",
+    "block_no": "ብሎክ ቁጥር",
+    "room_no": "ክፍል ቁጥር",
+    "zone_woreda": "ዞን እና ወረዳ",
+    "telegram": "የቴሌግራም መለያ",
+    "pass": "የይለፍ ቃል",
+    "photo": "ፎቶ",
+    "want": "ቋሚ አባል መሆን ይፈልጋሉ?",
+    "send": "ምዝገባ ላክ",
+    "card": "ዲጂታል የአባልነት ካርድ",
+    "no": "የአባልነት ቁጥር",
+    "verify": "ካርድ አረጋግጥ",
+    "valid": "ይህ የአባልነት ካርድ ትክክለኛ ነው ✔",
+    "invalid": "የአባልነት ካርዱ አልተገኘም ✘",
+    "upgrade": "የቋሚ አባልነት ጥያቄ ላክ",
+    "renew": "አባልነት አድስ",
+    "print": "አትም",
+    "leadership": "አመራሮች",
+    "education": "ትምህርት",
+    "document": "ሰነዶች",
+    "project": "ፕሮጀክቶች",
+    "gallery": "ፎቶዎች",
+    "finance": "ፋይናንስ",
+    "support": "እገዛ",
+    "meetings": "ስብሰባዎች",
+    "heritage": "ባህል እና ታሪክ",
+    "about": "ስለ ማህበሩ",
+    "privacy": "የግላዊነት ፖሊሲ",
+    "terms": "ውሎች እና ሁኔታዎች",
+    "bad": "እባክዎ አስፈላጊ መረጃዎችን በትክክል ይሙሉ።",
+    "exists": "ይህ የተማሪ መታወቂያ ቀደም ብሎ ተመዝግቧል።",
+    "choose_role": "የኃላፊነት ድርሻዎን ይምረጡ",
+    "role_student": "ተማሪ",
+    "role_campus_rep": "የካምፓስ ተወካይ",
+    "role_committee": "ኮሚቴ",
+    "role_admin": "አድሚን",
+    "id_or_user": "መታወቂያ / የተጠቃሚ ስም",
+    "pass_or_pin": "የይለፍ ቃል / ፒን",
+    "sign_in_btn": "ወደ ፖርታል ግባ",
+    "new_student_reg": "አዲስ ተማሪ ምዝገባ",
+    "forgot_pass": "የይለፍ ቃል ረሱ?",
+    "ph_student_id": "SM-ROB-2026-0001 ወይም የተማሪ ID",
+    "ph_staff_user": "የአስተዳደር የተጠቃሚ ስም",
+    "ph_pass": "የይለፍ ቃል ያስገቡ",
+    "err_login": "የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል። እባክዎ ድርሻዎን አረጋግጠው ይሞክሩ።",
+    "err_db_login": "መለያው አልተገኘም። እባክዎ መታወቂያዎን ያረጋግጡ ወይም ከታች አዲስ ይመዝገቡ።",
+    "back_to_hub": "ወደ ዋናው ማዕከል",
+    "back_to_admin": "ወደ አስተዳደር ማዕከል",
+    "search_btn": "ፈልግ",
+    "search_ph": "ማስታወቂያ፣ ፕሮግራም፣ ውይይት ፈልግ...",
+    "nav_home": "ዋና ገጽ",
+    "nav_news": "ዜና",
+    "nav_polls": "ምርጫ",
+    "nav_leaders": "አመራር",
+    "nav_events": "ፕሮግራም",
+    "nav_profile": "መገለጫ",
+    "nav_members": "አባላት",
+    "nav_posts": "ልጥፎች",
+    "nav_finance": "ፋይናንስ",
+    "greeting": "እንኳን በደህና መጡ",
+    "student_hub_title": "የተማሪዎች አገልግሎት ማዕከል",
+    "id_tap_flip": "ፊትና ጀርባውን ለማየት ካርዱን ይንኩ",
+    "flip_card": "ካርዱን ገልብጥ",
+    "dl_both": "ሁለቱም ጎኖች (ፊት እና ጀርባ)",
+    "dl_front": "የፊት ጎን ብቻ",
+    "dl_back": "የጀርባ ጎን ብቻ",
+    "dl_id_btn": "መታወቂያውን ብቻ አውርድ",
+    "t_ann": "ማስታወቂያዎች",
+    "s_ann": "አዳዲስ መረጃዎች",
+    "t_pay": "ክፍያ እና ደረሰኝ",
+    "s_pay": "የአባልነት መዋጮ",
+    "t_lf": "የጠፉ እና የተገኙ",
+    "s_lf": "የካምፓስ ዕቃዎች",
+    "t_fresh": "የአዲስ ገቢ መመሪያ",
+    "s_fresh": "ለ1ኛ ዓመት ተማሪዎች",
+    "t_att": "የስብሰባ ቅኝት",
+    "s_att": "በኮድ መፈረሚያ",
+    "t_alum": "የምሩቃን መረብ",
+    "s_alum": "የተመረቁ አባላት",
+    "t_sugg": "ምስጢር ሳጥን",
+    "s_sugg": "የአስተያየት መስጫ",
+    "t_lead": "አመራሮች",
+    "s_lead": "የማህበሩ አመራር",
+    "t_ev": "ፕሮግራሞች",
+    "s_ev": "ዝግጅቶች እና ምዝገባ",
+    "t_poll": "ምርጫ እና ድምጽ",
+    "s_poll": "ድምጽዎን ይስጡ",
+    "t_cert": "ሰርተፍኬቶች",
+    "s_cert": "ዲጂታል ሽልማት",
+    "t_forum": "የውይይት መድረክ",
+    "s_forum": "ጥያቄ እና መልስ",
+    "going_btn": "እገኛለሁ ✔",
+    "attend_btn": "እሳተፋለሁ",
+    "admin_hub_title": "የአስተዳደር መቆጣጠሪያ ማዕከል",
+    "role_badge_lbl": "ይፋዊ የኃላፊነት ድርሻ",
+    "cat_core": "ዋና አስተዳደር",
+    "cat_comm": "መረጃ እና ይዘት",
+    "cat_ops": "ፋይናንስ እና ሥራዎች",
+    "cat_sys": "ማህበረሰብ እና ሲስተም",
+    "a_overview": "ማጠቃለያ",
+    "as_overview": "ቀጥታ ስታቲስቲክስ",
+    "a_members": "የአባላት ኤክሴል",
+    "as_members": "የሚስተካከል ዝርዝር",
+    "a_polls": "ምርጫዎች",
+    "as_polls": "ምርጫ ማስተዳደሪያ",
+    "a_certs": "ሰርተፍኬት",
+    "as_certs": "ሽልማት መስጫ",
+    "a_ann": "ማስታወቂያ",
+    "as_ann": "አስቸኳይ መረጃ",
+    "a_news": "ዜና",
+    "as_news": "የማህበሩ ዜናዎች",
+    "a_events": "ፕሮግራሞች",
+    "as_events": "ዝግጅቶች",
+    "a_meetings": "ስብሰባዎች",
+    "as_meetings": "ቃለ ጉባኤ",
+    "a_edu": "ትምህርት",
+    "as_edu": "የጥናት ፋይሎች",
+    "a_gallery": "ፎቶዎች",
+    "as_gallery": "የካምፓስ ምስሎች",
+    "a_leaders": "አመራሮች",
+    "as_leaders": "የስራ አስፈጻሚዎች",
+    "a_finance": "ፋይናንስ",
+    "as_finance": "በጀት እና ሪፖርት",
+    "a_support": "የእገዛ ዴስክ",
+    "as_support": "የተማሪ ጥያቄዎች",
+    "a_staff": "ሰራተኞች",
+    "as_staff": "የአስተዳደር መለያ",
+    "a_audit": "የድርጊት ታሪክ",
+    "as_audit": "የሲስተም መዝገብ",
+    "a_payments": "ክፍያዎች",
+    "as_payments": "ደረሰኝ ማረጋገጫ",
+    "a_sugg": "ምስጢር ሳጥን",
+    "as_sugg": "የተማሪ አስተያየት",
+    "a_att": "የስብሰባ ቅኝት",
+    "as_att": "የመገኘት ኮድ",
+    "a_bcast": "ፈጣን መልዕክት",
+    "as_bcast": "ለተመረጡ ቡድኖች",
+    "a_backup": "ባክአፕ",
+    "as_backup": "መረጃ ማውረጃ",
+    "elec_status": "የምርጫ ፖርታል ሁኔታ",
+    "elec_on_lbl": "ክፍት ነው (ተማሪዎች መምረጥ ይችላሉ)",
+    "elec_off_lbl": "ተዘግቷል (ከተማሪዎች ተደብቋል)",
+    "elec_hint": "ምርጫ በሚኖርበት ቀን ክፍት ያድርጉ፤ ሲያልቅ ይዝጉ።",
+    "elec_turn_off": "የምርጫ ፖርታሉን ዝጋ",
+    "elec_turn_on": "የምርጫ ፖርታሉን ክፈት",
+    "manage_elec": "ምርጫዎችን አስተዳድር",
+    "stat_total": "ጠቅላላ",
+    "stat_official": "ቋሚ አባል",
+    "stat_pending": "በመጠባበቅ ላይ",
+    "stat_rejected": "ውድቅ",
+    "stat_reg": "የተመዘገበ",
+    "chart_campus": "አባላት በካምፓስ",
+    "chart_status": "የአባልነት ሁኔታ",
+    "excel_title": "የሚስተካከል የአባላት ኤክሴል ሠንጠረዥ",
+    "excel_hint": "ማንኛውንም ሳጥን ነክተው ቀጥታ ያስተካክሉና ሁሉንም አስቀምጥ ይጫኑ።",
+    "save_all": "ሁሉንም ለውጦች አስቀምጥ",
+    "quick_add": "አዲስ ተማሪ በቀጥታ ጨምር",
+    "add_row_btn": "ወደ ሠንጠረዡ ጨምር",
+    "apply_btn": "አጣራ",
+    "save_btn": "አስቀምጥ",
+    "delete_btn": "ሰርዝ",
+    "cancel_btn": "ተወው",
+    "all_campuses": "ሁሉም ካምፓሶች",
+    "all_status": "ሁሉም ሁኔታ",
+    "sort_order": "ቅደም ተከተል፡ #1, #2, #3 (ምዝገባ)",
+    "sort_name": "ቅደም ተከተል፡ በስም",
+    "sort_newest": "ቅደም ተከተል፡ አዲስ በቅድሚያ",
+    "sort_campus": "ቅደም ተከተል፡ በካምፓስ",
+    "sort_dept": "ቅደም ተከተል፡ በዲፓርትመንት",
+    "sort_year": "ቅደም ተከተል፡ በዓመት",
+    "pay_portal_title": "የአባልነት መዋጮ እና ክፍያ ፖርታል",
+    "pay_settings_title": "የመክፈያ አካውንት እና ቴሌብር ማስተካከያ",
+    "pay_save_btn": "የመክፈያ አካውንቶችን አስቀምጥ",
+    "sugg_portal_title": "ሚስጥራዊ የአስተያየት መስጫ ሳጥን",
+    "toast_ok": "ተግባሩ በተሳካ ሁኔታ ተጠናቋል!",
+    "toast_saved": "በተሳካ ሁኔታ ተቀምጧል!",
+    "toast_rsvp": "ተሳትፎዎ ተረጋግጧል!",
+    "toast_voted": "ድምጽዎ በትክክል ተመዝግቧል!",
+    "theme_bg": "የገጽ ቀለም",
+    "roles": {
+      "central_admin": "ዋና አስተዳዳሪ",
+      "president": "ፕሬዚዳንት",
+      "vice_president": "ምክትል ፕሬዚዳንት",
+      "general_secretary": "ዋና ጸሐፊ",
+      "finance_secretary": "የፋይናንስ ጸሐፊ",
+      "academic_secretary": "የትምህርት ጸሐፊ",
+      "social_secretary": "የማህበራዊ ጉዳይ ጸሐፊ",
+      "communication_secretary": "የግንኙነት ጸሐፊ",
+      "media_secretary": "የሚዲያ ጸሐፊ",
+      "info_secretary": "የመረጃ ጸሐፊ",
+      "dev_secretary": "የልማት ጸሐፊ",
+      "campus_rep": "የካምፓስ ተወካይ",
+      "campus_coordinator": "የካምፓስ አስተባባሪ",
+      "committee_member": "የኮሚቴ አባል",
+      "member": "አባል"
     }
   },
-  om: {
-    site: 'Gamtaa Barattoota Siikkoo-Mandoo', uni: 'Yuunivarsiitii Madda Walaabuu',
-    portal_pill: 'Poortaalii Dijitaalaa Idilee',
-    home: 'Fuula Jalqabaa', hub: 'Giddugala', reg: "Galmaa'i", login: 'Seeni', logout: "Ba'i", dash: 'Daashboordii', admin: 'Bulchiinsa',
-    announcement: 'Beeksisa', news: 'Oduu', event: 'Taateewwan', campus: 'Kaampasii', campuses: 'Kaampasoota MWU',
-    members: 'Miseensota', official: 'Miseensa Idilee', registered: "Galmaa'e", pending: 'Eeggataa', rejected: 'Kufame', none: 'Ammaaf odeeffannoon hin jiru',
-    name: 'Maqaa Guutuu', gender: 'Saala', male: 'Dhiira', female: 'Dubartii', phone: 'Bilbila', email: 'Imeelii',
-    college: 'Koolleejjii', dept: 'Muummee', year: 'Waggaa Barnootaa', sid: 'ID Barattootaa',
-    block_no: 'Lakk. Bilookii', room_no: 'Lakk. Kutaa', zone_woreda: 'Godina fi Aanaa', telegram: 'Maqaa Telegram', pass: 'Jecha Darbii', photo: 'Suuraa',
-    want: "Miseensa idilee ta'uu barbaaddaa?", send: 'Galmee Ergi', card: 'Kaardii Miseensummaa Dijitaalaa', no: 'Lakk. Miseensaa', verify: 'Kaardii Mirkaneessi',
-    valid: "Kaardiin miseensummaa kun dhugaa dha ✔", invalid: 'Kaardiin kun hin argamne ✘', upgrade: "Gaaffii miseensa idilee ergi",
-    renew: "Miseensummaa Haaressi", print: 'Maxxansi', leadership: 'Geggeessitoota', education: 'Barnoota',
-    document: 'Sanadoota', project: 'Pirojektoota', gallery: 'Suuraawwan', finance: 'Maallaqa',
-    support: 'Deeggarsa', meetings: 'Walgahii', heritage: 'Aadaa fi Seenaa', about: "Waa'ee Gamtaa",
-    privacy: 'Iccitii', terms: 'Waliigaltee', bad: 'Maaloo odeeffannoo barbaachisaa sirriitti guutaa.', exists: 'ID kun duraan galmaa'eera.',
-    // Login & Auth
-    choose_role: 'GAHEE KEE FILADHU', role_student: 'Barataa', role_campus_rep: 'Bakka Bu'aa', role_committee: 'Koree', role_admin: 'Bulchiinsa',
-    id_or_user: 'ID / MAQAA FAYYADAMAA', pass_or_pin: 'JECHA DARBII / PIN', sign_in_btn: 'Poortaalitti Seeni',
-    new_student_reg: 'Galmee Barataa Haaraa', forgot_pass: 'Jecha Darbii Dagattee?',
-    ph_student_id: 'SM-ROB-2026-0001 ykn ID Barataa', ph_staff_user: 'Maqaa Fayyadamaa Bulchiinsaa', ph_pass: 'Jecha darbii galchi',
-    err_login: 'ID ykn Jechi Darbii dogoggora. Maaloo gahee kee mirkaneessii yaali.',
-    err_db_login: 'Kuusaan odeeffannoo yeroof addaan citeera. Gadiin galmaa'i ykn DATABASE_URL sirreessi.',
-    // Navigation & Bars
-    back_to_hub: 'Gara Giddugalaatti', back_to_admin: 'Gara Bulchiinsaatti', search_btn: 'Barbaadi', search_ph: 'Beeksisa, taatee, marii barbaadi...',
-    nav_home: 'Jalqaba', nav_news: 'Oduu', nav_polls: 'Filannoo', nav_leaders: 'Hoggansa', nav_events: 'Taatee', nav_profile: 'Eenyummaa',
-    nav_members: 'Miseensa', nav_posts: 'Maxxansa', nav_finance: 'Maallaqa',
-    // Student Hub
-    greeting: 'Baga nagaan dhuftan', student_hub_title: 'Giddugala Tajaajila Barattootaa', id_tap_flip: 'Fuulduraafi duuba ilaaluuf kaardii tuqi',
-    flip_card: 'Kaardii Garagalchi', dl_both: 'Gama Lamaaniin (Fuuldura & Duuba)', dl_front: 'Fuuldura Qofa', dl_back: 'Duuba Qofa', dl_id_btn: 'Kaardii Qofa Buufadhu',
-    t_ann: 'Beeksisa', s_ann: 'Odeeffannoo haaraa', t_pay: 'Kaffaltii & Nagahee', s_pay: 'Buusii miseensummaa',
-    t_lf: 'Kan Bade & Argame', s_lf: 'Meeshaalee kaampasii', t_fresh: 'Qajeelfama Haaraa', s_fresh: 'Barattoota waggaa 1ffaa',
-    t_att: 'Hirmaannaa QR', s_att: 'Koodii walgahii', t_alum: 'Neetworkii Eebbifamtootaa', s_alum: 'Miseensota duraanii',
-    t_sugg: 'Sanduuqa Yaadaa', s_sugg: 'Yaada iccitii', t_lead: 'Geggeessitoota', s_lead: 'Hoggansa gamtaa',
-    t_ev: 'Taateewwan', s_ev: 'Sagantaalee', t_poll: 'Filannoo & Sagalee', s_poll: 'Sagalee kee kenni',
-    t_cert: 'Waraqaa Ragaa', s_cert: 'Badhaasa dijitaalaa', t_forum: 'Waltajjii Marii', s_forum: 'Gaaffii fi deebii',
-    going_btn: 'Nan hirmaadha ✔', attend_btn: 'Hirmaachuuf',
-    // Admin Hub & Categories
-    admin_hub_title: 'Giddugala To'annoo Bulchiinsaa', role_badge_lbl: 'GAHEE HOJII IDILEE',
-    cat_core: 'Bulchiinsa Ijoo', cat_comm: 'Odeeffannoo fi Quunnamtii', cat_ops: 'Maallaqaa fi Hojiiwwan', cat_sys: 'Hawaasaa fi Siistamaa',
-    a_overview: 'Cuunfaa', as_overview: 'Istaatistiiksii', a_members: 'Ekseelii Miseensotaa', as_members: 'Tarree gulaalamu',
-    a_polls: 'Filannoo', as_polls: 'Bulchiinsa sagalee', a_certs: 'Waraqaa Ragaa', as_certs: 'Badhaasa kenni',
-    a_ann: 'Beeksisa', as_ann: 'Oduu ariifachiisaa', a_news: 'Oduu', as_news: 'Oduu gamtaa',
-    a_events: 'Taateewwan', as_events: 'Sagantaalee', a_meetings: 'Walgahii', as_meetings: 'Qaboo yaa'ii',
-    a_edu: 'Barnoota', as_edu: 'Qabiyyee barnootaa', a_gallery: 'Suuraawwan', as_gallery: 'Suuraa kaampasii',
-    a_leaders: 'Geggeessitoota', as_leaders: 'Koree hojii raawwachiiftuu', a_finance: 'Maallaqa', as_finance: 'Baajataafi gabaasa',
-    a_support: 'Deeggarsa', as_support: 'Gaaffii barattootaa', a_staff: 'Hojjettoota', as_staff: 'Eenyummaa hojii',
-    a_audit: 'Galmee Gochaa', as_audit: 'Seenaa siistamaa', a_payments: 'Kaffaltii', as_payments: 'Nagahee mirkaneessi',
-    a_sugg: 'Sanduuqa Yaadaa', as_sugg: 'Yaada dhokataa', a_att: 'Hirmaannaa', as_att: 'Koodii walgahii',
-    a_bcast: 'Ergaa Ariifataa', as_bcast: 'Gareewwaniif ergi', a_backup: 'Kuusaa (Backup)', as_backup: 'JSON buufadhu',
-    // Election Status & Dashboard Cards
-    elec_status: 'Haala Poortaalii Filannoo', elec_on_lbl: 'BANAADHA (Barattoonni filuu danda'u)', elec_off_lbl: 'CUFAADHA (Barattootarraa dhokfame)',
-    elec_hint: 'Guyyaa filannoo banaa godhi; yeroo xumuramu cufi.',
-    elec_turn_off: 'Filannoo Cufi (OFF)', elec_turn_on: 'Filannoo Bani (ON)', manage_elec: 'Filannoo Bulchi',
-    stat_total: 'Waliigala', stat_official: 'Idilee', stat_pending: 'Eeggataa', stat_rejected: 'Kufame', stat_reg: 'Galmaa'e',
-    chart_campus: 'Miseensota Kaampasiin', chart_status: 'Haala Miseensummaa',
-    // Excel Members Sheet
-    excel_title: 'Tarree Miseensotaa Ekseelii Gulaalamu', excel_hint: 'Saanduqa kamiyyuu tuquun gulaaliitii Hundaa Olkaa'i cuqaasi.',
-    save_all: 'Jijjiirama Hundaa Olkaa'i', quick_add: 'Barataa Haaraa Kallattiin Dabali', add_row_btn: 'Gara Tarreetti Dabali',
-    apply_btn: 'Calaqqisi', save_btn: 'Olkaa'i', delete_btn: 'Haqi', cancel_btn: 'Dhiisi', all_campuses: 'Kaampasoota Hundaa', all_status: 'Haala Hundaa',
-    sort_order: 'Tartiiba: #1, #2, #3 (Galmee)', sort_name: 'Tartiiba: Maqaa A-Z', sort_newest: 'Tartiiba: Haaraa Dura',
-    sort_campus: 'Tartiiba: Kaampasiin', sort_dept: 'Tartiiba: Muummeen', sort_year: 'Tartiiba: Waggaan',
-    // Payments & Other Common
-    pay_portal_title: 'Poortaalii Buusii fi Kaffaltii', pay_settings_title: 'Qindaa'ina Herrega Baankii fi Telebirr',
-    pay_save_btn: 'Herrega Kaffaltii Olkaa'i', sugg_portal_title: 'Sanduuqa Yaada Iccitii Barattootaa',
-    toast_ok: 'Hojiin milkaa'inaan xumurameera!', toast_saved: 'Milkaa'inaan olkaa'ameera!', toast_rsvp: 'Hirmaannaan kee mirkanaa'eera!', toast_voted: 'Sagaleen kee galmaa'eera!',
-    theme_bg: 'Bifa Fuulaa',
-    roles: {
-      central_admin: 'Bulchaa Giddugaleessaa', president: 'Pireezidaantii', vice_president: 'Itti Aanaa Pireezidaantii',
-      general_secretary: 'Barreessaa Waliigalaa', finance_secretary: 'Barreessaa Maallaqaa',
-      academic_secretary: 'Barreessaa Barnootaa', social_secretary: 'Barreessaa Hawaasummaa',
-      communication_secretary: 'Barreessaa Quunnamtii', media_secretary: 'Barreessaa Miidiyaa',
-      info_secretary: 'Barreessaa Odeeffannoo', dev_secretary: 'Barreessaa Misoomaa',
-      campus_rep: 'Bakka Bu'aa Kaampasii', campus_coordinator: 'Qindeessaa Kaampasii',
-      committee_member: 'Miseensa Koree', member: 'Miseensa'
+  "om": {
+    "site": "Gamtaa Barattoota Siikkoo-Mandoo",
+    "uni": "Yuunivarsiitii Madda Walaabuu",
+    "portal_pill": "Poortaalii Dijitaalaa Idilee",
+    "home": "Fuula Jalqabaa",
+    "hub": "Giddugala",
+    "reg": "Galmaa'i",
+    "login": "Seeni",
+    "logout": "Ba'i",
+    "dash": "Daashboordii",
+    "admin": "Bulchiinsa",
+    "announcement": "Beeksisa",
+    "news": "Oduu",
+    "event": "Taateewwan",
+    "campus": "Kaampasii",
+    "campuses": "Kaampasoota MWU",
+    "members": "Miseensota",
+    "official": "Miseensa Idilee",
+    "registered": "Galmaa'e",
+    "pending": "Eeggataa",
+    "rejected": "Kufame",
+    "none": "Ammaaf odeeffannoon hin jiru",
+    "name": "Maqaa Guutuu",
+    "gender": "Saala",
+    "male": "Dhiira",
+    "female": "Dubartii",
+    "phone": "Bilbila",
+    "email": "Imeelii",
+    "college": "Koolleejjii",
+    "dept": "Muummee",
+    "year": "Waggaa Barnootaa",
+    "sid": "ID Barattootaa",
+    "block_no": "Lakk. Bilookii",
+    "room_no": "Lakk. Kutaa",
+    "zone_woreda": "Godina fi Aanaa",
+    "telegram": "Maqaa Telegram",
+    "pass": "Jecha Darbii",
+    "photo": "Suuraa",
+    "want": "Miseensa idilee ta'uu barbaaddaa?",
+    "send": "Galmee Ergi",
+    "card": "Kaardii Miseensummaa Dijitaalaa",
+    "no": "Lakk. Miseensaa",
+    "verify": "Kaardii Mirkaneessi",
+    "valid": "Kaardiin miseensummaa kun dhugaa dha ✔",
+    "invalid": "Kaardiin kun hin argamne ✘",
+    "upgrade": "Gaaffii miseensa idilee ergi",
+    "renew": "Miseensummaa Haaressi",
+    "print": "Maxxansi",
+    "leadership": "Geggeessitoota",
+    "education": "Barnoota",
+    "document": "Sanadoota",
+    "project": "Pirojektoota",
+    "gallery": "Suuraawwan",
+    "finance": "Maallaqa",
+    "support": "Deeggarsa",
+    "meetings": "Walgahii",
+    "heritage": "Aadaa fi Seenaa",
+    "about": "Waa'ee Gamtaa",
+    "privacy": "Iccitii",
+    "terms": "Waliigaltee",
+    "bad": "Maaloo odeeffannoo barbaachisaa sirriitti guutaa.",
+    "exists": "ID kun duraan galmaa'eera.",
+    "choose_role": "GAHEE KEE FILADHU",
+    "role_student": "Barataa",
+    "role_campus_rep": "Bakka Bu'aa",
+    "role_committee": "Koree",
+    "role_admin": "Bulchiinsa",
+    "id_or_user": "ID / MAQAA FAYYADAMAA",
+    "pass_or_pin": "JECHA DARBII / PIN",
+    "sign_in_btn": "Poortaalitti Seeni",
+    "new_student_reg": "Galmee Barataa Haaraa",
+    "forgot_pass": "Jecha Darbii Dagattee?",
+    "ph_student_id": "SM-ROB-2026-0001 ykn ID Barataa",
+    "ph_staff_user": "Maqaa Fayyadamaa Bulchiinsaa",
+    "ph_pass": "Jecha darbii galchi",
+    "err_login": "ID ykn Jechi Darbii dogoggora. Maaloo gahee kee mirkaneessii yaali.",
+    "err_db_login": "Eenyummaan hin argamne. Maaloo ID kee mirkaneessi ykn gadiin galmaa'i.",
+    "back_to_hub": "Gara Giddugalaatti",
+    "back_to_admin": "Gara Bulchiinsaatti",
+    "search_btn": "Barbaadi",
+    "search_ph": "Beeksisa, taatee, marii barbaadi...",
+    "nav_home": "Jalqaba",
+    "nav_news": "Oduu",
+    "nav_polls": "Filannoo",
+    "nav_leaders": "Hoggansa",
+    "nav_events": "Taatee",
+    "nav_profile": "Eenyummaa",
+    "nav_members": "Miseensa",
+    "nav_posts": "Maxxansa",
+    "nav_finance": "Maallaqa",
+    "greeting": "Baga nagaan dhuftan",
+    "student_hub_title": "Giddugala Tajaajila Barattootaa",
+    "id_tap_flip": "Fuulduraafi duuba ilaaluuf kaardii tuqi",
+    "flip_card": "Kaardii Garagalchi",
+    "dl_both": "Gama Lamaaniin (Fuuldura & Duuba)",
+    "dl_front": "Fuuldura Qofa",
+    "dl_back": "Duuba Qofa",
+    "dl_id_btn": "Kaardii Qofa Buufadhu",
+    "t_ann": "Beeksisa",
+    "s_ann": "Odeeffannoo haaraa",
+    "t_pay": "Kaffaltii & Nagahee",
+    "s_pay": "Buusii miseensummaa",
+    "t_lf": "Kan Bade & Argame",
+    "s_lf": "Meeshaalee kaampasii",
+    "t_fresh": "Qajeelfama Haaraa",
+    "s_fresh": "Barattoota waggaa 1ffaa",
+    "t_att": "Hirmaannaa QR",
+    "s_att": "Koodii walgahii",
+    "t_alum": "Neetworkii Eebbifamtootaa",
+    "s_alum": "Miseensota duraanii",
+    "t_sugg": "Sanduuqa Yaadaa",
+    "s_sugg": "Yaada iccitii",
+    "t_lead": "Geggeessitoota",
+    "s_lead": "Hoggansa gamtaa",
+    "t_ev": "Taateewwan",
+    "s_ev": "Sagantaalee",
+    "t_poll": "Filannoo & Sagalee",
+    "s_poll": "Sagalee kee kenni",
+    "t_cert": "Waraqaa Ragaa",
+    "s_cert": "Badhaasa dijitaalaa",
+    "t_forum": "Waltajjii Marii",
+    "s_forum": "Gaaffii fi deebii",
+    "going_btn": "Nan hirmaadha ✔",
+    "attend_btn": "Hirmaachuuf",
+    "admin_hub_title": "Giddugala To'annoo Bulchiinsaa",
+    "role_badge_lbl": "GAHEE HOJII IDILEE",
+    "cat_core": "Bulchiinsa Ijoo",
+    "cat_comm": "Odeeffannoo fi Quunnamtii",
+    "cat_ops": "Maallaqaa fi Hojiiwwan",
+    "cat_sys": "Hawaasaa fi Siistamaa",
+    "a_overview": "Cuunfaa",
+    "as_overview": "Istaatistiiksii",
+    "a_members": "Ekseelii Miseensotaa",
+    "as_members": "Tarree gulaalamu",
+    "a_polls": "Filannoo",
+    "as_polls": "Bulchiinsa sagalee",
+    "a_certs": "Waraqaa Ragaa",
+    "as_certs": "Badhaasa kenni",
+    "a_ann": "Beeksisa",
+    "as_ann": "Oduu ariifachiisaa",
+    "a_news": "Oduu",
+    "as_news": "Oduu gamtaa",
+    "a_events": "Taateewwan",
+    "as_events": "Sagantaalee",
+    "a_meetings": "Walgahii",
+    "as_meetings": "Qaboo yaa'ii",
+    "a_edu": "Barnoota",
+    "as_edu": "Qabiyyee barnootaa",
+    "a_gallery": "Suuraawwan",
+    "as_gallery": "Suuraa kaampasii",
+    "a_leaders": "Geggeessitoota",
+    "as_leaders": "Koree hojii raawwachiiftuu",
+    "a_finance": "Maallaqa",
+    "as_finance": "Baajataafi gabaasa",
+    "a_support": "Deeggarsa",
+    "as_support": "Gaaffii barattootaa",
+    "a_staff": "Hojjettoota",
+    "as_staff": "Eenyummaa hojii",
+    "a_audit": "Galmee Gochaa",
+    "as_audit": "Seenaa siistamaa",
+    "a_payments": "Kaffaltii",
+    "as_payments": "Nagahee mirkaneessi",
+    "a_sugg": "Sanduuqa Yaadaa",
+    "as_sugg": "Yaada dhokataa",
+    "a_att": "Hirmaannaa",
+    "as_att": "Koodii walgahii",
+    "a_bcast": "Ergaa Ariifataa",
+    "as_bcast": "Gareewwaniif ergi",
+    "a_backup": "Kuusaa (Backup)",
+    "as_backup": "JSON buufadhu",
+    "elec_status": "Haala Poortaalii Filannoo",
+    "elec_on_lbl": "BANAADHA (Barattoonni filuu danda'u)",
+    "elec_off_lbl": "CUFAADHA (Barattootarraa dhokfame)",
+    "elec_hint": "Guyyaa filannoo banaa godhi; yeroo xumuramu cufi.",
+    "elec_turn_off": "Filannoo Cufi (OFF)",
+    "elec_turn_on": "Filannoo Bani (ON)",
+    "manage_elec": "Filannoo Bulchi",
+    "stat_total": "Waliigala",
+    "stat_official": "Idilee",
+    "stat_pending": "Eeggataa",
+    "stat_rejected": "Kufame",
+    "stat_reg": "Galmaa'e",
+    "chart_campus": "Miseensota Kaampasiin",
+    "chart_status": "Haala Miseensummaa",
+    "excel_title": "Tarree Miseensotaa Ekseelii Gulaalamu",
+    "excel_hint": "Saanduqa kamiyyuu tuquun gulaaliitii Hundaa Olkaa'i cuqaasi.",
+    "save_all": "Jijjiirama Hundaa Olkaa'i",
+    "quick_add": "Barataa Haaraa Kallattiin Dabali",
+    "add_row_btn": "Gara Tarreetti Dabali",
+    "apply_btn": "Calaqqisi",
+    "save_btn": "Olkaa'i",
+    "delete_btn": "Haqi",
+    "cancel_btn": "Dhiisi",
+    "all_campuses": "Kaampasoota Hundaa",
+    "all_status": "Haala Hundaa",
+    "sort_order": "Tartiiba: #1, #2, #3 (Galmee)",
+    "sort_name": "Tartiiba: Maqaa A-Z",
+    "sort_newest": "Tartiiba: Haaraa Dura",
+    "sort_campus": "Tartiiba: Kaampasiin",
+    "sort_dept": "Tartiiba: Muummeen",
+    "sort_year": "Tartiiba: Waggaan",
+    "pay_portal_title": "Poortaalii Buusii fi Kaffaltii",
+    "pay_settings_title": "Qindaa'ina Herrega Baankii fi Telebirr",
+    "pay_save_btn": "Herrega Kaffaltii Olkaa'i",
+    "sugg_portal_title": "Sanduuqa Yaada Iccitii Barattootaa",
+    "toast_ok": "Hojiin milkaa'inaan xumurameera!",
+    "toast_saved": "Milkaa'inaan olkaa'ameera!",
+    "toast_rsvp": "Hirmaannaan kee mirkanaa'eera!",
+    "toast_voted": "Sagaleen kee galmaa'eera!",
+    "theme_bg": "Bifa Fuulaa",
+    "roles": {
+      "central_admin": "Bulchaa Giddugaleessaa",
+      "president": "Pireezidaantii",
+      "vice_president": "Itti Aanaa Pireezidaantii",
+      "general_secretary": "Barreessaa Waliigalaa",
+      "finance_secretary": "Barreessaa Maallaqaa",
+      "academic_secretary": "Barreessaa Barnootaa",
+      "social_secretary": "Barreessaa Hawaasummaa",
+      "communication_secretary": "Barreessaa Quunnamtii",
+      "media_secretary": "Barreessaa Miidiyaa",
+      "info_secretary": "Barreessaa Odeeffannoo",
+      "dev_secretary": "Barreessaa Misoomaa",
+      "campus_rep": "Bakka Bu'aa Kaampasii",
+      "campus_coordinator": "Qindeessaa Kaampasii",
+      "committee_member": "Miseensa Koree",
+      "member": "Miseensa"
     }
   }
 };
@@ -1353,52 +1825,7 @@ function cycleBgTheme(){
 (function(){
   const lang = document.documentElement.lang || 'en';
   if (lang === 'en') return;
-  const D = {
-    am: {
-      'Members': 'አባላት', 'Member No': 'የአባልነት ቁጥር', 'Full Name': 'ሙሉ ስም', 'Sex': 'ጾታ',
-      'Student ID': 'የተማሪ ID', 'Campus': 'ካምፓስ', 'College': 'ኮሌጅ', 'Department': 'ትምህርት ክፍል',
-      'Year': 'ዓመት', 'Block': 'ብሎክ', 'Room': 'ክፍል', 'Zone / Woreda': 'ዞን / ወረዳ', 'Phone': 'ስልክ',
-      'Telegram': 'ቴሌግራም', 'Email': 'ኢሜይል', 'Status': 'ሁኔታ', 'Row Actions': 'ተግባራት',
-      'Actions': 'ተግባራት', 'Action': 'ተግባር', 'Delete': 'ሰርዝ', 'Edit': 'አስተካክል', 'Cancel': 'ተወው',
-      'Save': 'አስቀምጥ', 'Publish': 'አትም / ልቀቅ', 'Create': 'ፍጠር', 'Record': 'መዝግብ', 'Generate': 'አዘጋጅ',
-      'Approve': 'አጽድቅ', 'Reject': 'ውድቅ አድርግ', 'Back': 'ተመለስ', 'Reply': 'መልስ ስጥ',
-      'Subject': 'ርዕስ', 'Message': 'መልዕክት', 'Title': 'ርዕስ', 'Date': 'ቀን', 'Amount (ETB)': 'መጠን (ብር)',
-      'Type': 'ዓይነት', 'Note': 'ማስታወሻ', 'Period (YYYY-MM)': 'ወር (ዓ.ም-ወር)', 'Start Balance': 'መነሻ ቀሪ ሂሳብ',
-      'Income': 'ገቢ', 'Expense': 'ወጪ', 'Payment Approvals': 'የክፍያ ማረጋገጫ', 'Record Transaction': 'ገቢ/ወጪ መዝግብ',
-      'Generate Report': 'ሪፖርት አዘጋጅ', 'Create Staff': 'አዲስ ሰራተኛ ፍጠር', 'Submit Anonymous Feedback': 'ሚስጥራዊ አስተያየት ላክ',
-      'Submit Contribution Payment': 'የመዋጮ ክፍያ ላክ', 'My Payment History': 'የክፍያ ታሪኬ',
-      'Post Lost or Found Item': 'የጠፋ ወይም የተገኘ ዕቃ ልጠፍ', 'Scan Attendance Code': 'የስብሰባ ኮድ ያስገቡ',
-      'Active Attendance Sessions': 'ንቁ የስብሰባ ቅኝቶች', 'Register as Graduated Alumni': 'እንደ ምሩቅ ይመዝገቡ',
-      'Graduated Alumni Directory': 'የምሩቃን ዝርዝር', 'Send Request': 'ጥያቄ ላክ', 'Your Inquiries': 'ጥያቄዎችዎ',
-      'Update Profile': 'መረጃ አዘምን', 'Change Password': 'የይለፍ ቃል ቀይር', 'Update Password': 'የይለፍ ቃል አዘምን',
-      'Database Backup': 'የዳታቤዝ ባክአፕ', 'Download Backup': 'ባክአፕ አውርድ',
-      'Send Targeted Broadcast Alert': 'ፈጣን መልዕክት ላክ', 'Broadcast History': 'የተላኩ መልዕክቶች',
-      'Create Attendance Session': 'የስብሰባ ቅኝት ፍጠር', 'Active Sessions': 'ንቁ ስብሰባዎች',
-      'Issue Certificate': 'ሰርተፍኬት ስጥ', 'Record Meeting': 'ስብሰባ መዝግብ'
-    },
-    om: {
-      'Members': 'Miseensota', 'Member No': 'Lakk. Miseensaa', 'Full Name': 'Maqaa Guutuu', 'Sex': 'Saala',
-      'Student ID': 'ID Barataa', 'Campus': 'Kaampasii', 'College': 'Koolleejjii', 'Department': 'Muummee',
-      'Year': 'Waggaa', 'Block': 'Bilookii', 'Room': 'Kutaa', 'Zone / Woreda': 'Godina / Aanaa', 'Phone': 'Bilbila',
-      'Telegram': 'Telegram', 'Email': 'Imeelii', 'Status': 'Haala', 'Row Actions': 'Gochaalee',
-      'Actions': 'Gochaalee', 'Action': 'Gocha', 'Delete': 'Haqi', 'Edit': 'Gulaali', 'Cancel': 'Dhiisi',
-      'Save': 'Olkaa\'i', 'Publish': 'Maxxansi', 'Create': 'Uumi', 'Record': 'Galmeessi', 'Generate': 'Qopheessi',
-      'Approve': 'Mirkaneessi', 'Reject': 'Kuffisi', 'Back': 'Deebi\'i', 'Reply': 'Deebii Kenni',
-      'Subject': 'Mata Duree', 'Message': 'Ergaa', 'Title': 'Mata Duree', 'Date': 'Guyyaa', 'Amount (ETB)': 'Hamma (ETB)',
-      'Type': 'Gosa', 'Note': 'Yaadannoo', 'Period (YYYY-MM)': 'Yeroo (YYYY-MM)', 'Start Balance': 'Hafaa Jalqabaa',
-      'Income': 'Galii', 'Expense': 'Baasii', 'Payment Approvals': 'Mirkaneessa Kaffaltii', 'Record Transaction': 'Galii/Baasii Galmeessi',
-      'Generate Report': 'Gabaasa Qopheessi', 'Create Staff': 'Hojjetaa Haaraa Uumi', 'Submit Anonymous Feedback': 'Yaada Iccitii Ergi',
-      'Submit Contribution Payment': 'Kaffaltii Buusii Ergi', 'My Payment History': 'Seenaa Kaffaltii Koo',
-      'Post Lost or Found Item': 'Meeshaa Bade ykn Argame Maxxansi', 'Scan Attendance Code': 'Koodii Walgahii Galchi',
-      'Active Attendance Sessions': 'Walgahiiwwan Banaa', 'Register as Graduated Alumni': 'Akka Eebbifamaatti Galmaa\'i',
-      'Graduated Alumni Directory': 'Tarree Eebbifamtootaa', 'Send Request': 'Gaaffii Ergi', 'Your Inquiries': 'Gaaffiiwwan Kee',
-      'Update Profile': 'Odeeffannoo Haaromsi', 'Change Password': 'Jecha Darbii Jijjiiri', 'Update Password': 'Jecha Darbii Haaromsi',
-      'Database Backup': 'Kuusaa Daataa (Backup)', 'Download Backup': 'Backup Buufadhu',
-      'Send Targeted Broadcast Alert': 'Ergaa Ariifataa Ergi', 'Broadcast History': 'Seenaa Ergaawwanii',
-      'Create Attendance Session': 'Hirmaannaa Walgahii Uumi', 'Active Sessions': 'Walgahiiwwan Banaa',
-      'Issue Certificate': 'Waraqaa Ragaa Kenni', 'Record Meeting': 'Walgahii Galmeessi'
-    }
-  };
+  const D = {"am": {"Members": "አባላት", "Member No": "የአባልነት ቁጥር", "Full Name": "ሙሉ ስም", "Sex": "ጾታ", "Student ID": "የተማሪ ID", "Campus": "ካምፓስ", "College": "ኮሌጅ", "Department": "ትምህርት ክፍል", "Year": "ዓመት", "Block": "ብሎክ", "Room": "ክፍል", "Zone / Woreda": "ዞን / ወረዳ", "Phone": "ስልክ", "Telegram": "ቴሌግራም", "Email": "ኢሜይል", "Status": "ሁኔታ", "Row Actions": "ተግባራት", "Actions": "ተግባራት", "Action": "ተግባር", "Delete": "ሰርዝ", "Edit": "አስተካክል", "Cancel": "ተወው", "Save": "አስቀምጥ", "Publish": "አትም / ልቀቅ", "Create": "ፍጠር", "Record": "መዝግብ", "Generate": "አዘጋጅ", "Approve": "አጽድቅ", "Reject": "ውድቅ አድርግ", "Back": "ተመለስ", "Reply": "መልስ ስጥ", "Subject": "ርዕስ", "Message": "መልዕክት", "Title": "ርዕስ", "Date": "ቀን", "Amount (ETB)": "መጠን (ብር)", "Type": "ዓይነት", "Note": "ማስታወሻ", "Period (YYYY-MM)": "ወር (ዓ.ም-ወር)", "Start Balance": "መነሻ ቀሪ ሂሳብ", "Income": "ገቢ", "Expense": "ወጪ", "Payment Approvals": "የክፍያ ማረጋገጫ", "Record Transaction": "ገቢ/ወጪ መዝግብ", "Generate Report": "ሪፖርት አዘጋጅ", "Create Staff": "አዲስ ሰራተኛ ፍጠር", "Submit Anonymous Feedback": "ሚስጥራዊ አስተያየት ላክ", "Submit Contribution Payment": "የመዋጮ ክፍያ ላክ", "My Payment History": "የክፍያ ታሪኬ", "Post Lost or Found Item": "የጠፋ ወይም የተገኘ ዕቃ ልጠፍ", "Scan Attendance Code": "የስብሰባ ኮድ ያስገቡ", "Active Attendance Sessions": "ንቁ የስብሰባ ቅኝቶች", "Register as Graduated Alumni": "እንደ ምሩቅ ይመዝገቡ", "Graduated Alumni Directory": "የምሩቃን ዝርዝር", "Send Request": "ጥያቄ ላክ", "Your Inquiries": "ጥያቄዎችዎ", "Update Profile": "መረጃ አዘምን", "Change Password": "የይለፍ ቃል ቀይር", "Update Password": "የይለፍ ቃል አዘምን", "Database Backup": "የዳታቤዝ ባክአፕ", "Download Backup": "ባክአፕ አውርድ", "Send Targeted Broadcast Alert": "ፈጣን መልዕክት ላክ", "Broadcast History": "የተላኩ መልዕክቶች", "Create Attendance Session": "የስብሰባ ቅኝት ፍጠር", "Active Sessions": "ንቁ ስብሰባዎች", "Issue Certificate": "ሰርተፍኬት ስጥ", "Record Meeting": "ስብሰባ መዝግብ"}, "om": {"Members": "Miseensota", "Member No": "Lakk. Miseensaa", "Full Name": "Maqaa Guutuu", "Sex": "Saala", "Student ID": "ID Barataa", "Campus": "Kaampasii", "College": "Koolleejjii", "Department": "Muummee", "Year": "Waggaa", "Block": "Bilookii", "Room": "Kutaa", "Zone / Woreda": "Godina / Aanaa", "Phone": "Bilbila", "Telegram": "Telegram", "Email": "Imeelii", "Status": "Haala", "Row Actions": "Gochaalee", "Actions": "Gochaalee", "Action": "Gocha", "Delete": "Haqi", "Edit": "Gulaali", "Cancel": "Dhiisi", "Save": "Olkaa'i", "Publish": "Maxxansi", "Create": "Uumi", "Record": "Galmeessi", "Generate": "Qopheessi", "Approve": "Mirkaneessi", "Reject": "Kuffisi", "Back": "Deebi'i", "Reply": "Deebii Kenni", "Subject": "Mata Duree", "Message": "Ergaa", "Title": "Mata Duree", "Date": "Guyyaa", "Amount (ETB)": "Hamma (ETB)", "Type": "Gosa", "Note": "Yaadannoo", "Period (YYYY-MM)": "Yeroo (YYYY-MM)", "Start Balance": "Hafaa Jalqabaa", "Income": "Galii", "Expense": "Baasii", "Payment Approvals": "Mirkaneessa Kaffaltii", "Record Transaction": "Galii/Baasii Galmeessi", "Generate Report": "Gabaasa Qopheessi", "Create Staff": "Hojjetaa Haaraa Uumi", "Submit Anonymous Feedback": "Yaada Iccitii Ergi", "Submit Contribution Payment": "Kaffaltii Buusii Ergi", "My Payment History": "Seenaa Kaffaltii Koo", "Post Lost or Found Item": "Meeshaa Bade ykn Argame Maxxansi", "Scan Attendance Code": "Koodii Walgahii Galchi", "Active Attendance Sessions": "Walgahiiwwan Banaa", "Register as Graduated Alumni": "Akka Eebbifamaatti Galmaa'i", "Graduated Alumni Directory": "Tarree Eebbifamtootaa", "Send Request": "Gaaffii Ergi", "Your Inquiries": "Gaaffiiwwan Kee", "Update Profile": "Odeeffannoo Haaromsi", "Change Password": "Jecha Darbii Jijjiiri", "Update Password": "Jecha Darbii Haaromsi", "Database Backup": "Kuusaa Daataa (Backup)", "Download Backup": "Backup Buufadhu", "Send Targeted Broadcast Alert": "Ergaa Ariifataa Ergi", "Broadcast History": "Seenaa Ergaawwanii", "Create Attendance Session": "Hirmaannaa Walgahii Uumi", "Active Sessions": "Walgahiiwwan Banaa", "Issue Certificate": "Waraqaa Ragaa Kenni", "Record Meeting": "Walgahii Galmeessi"}};
   const map = D[lang];
   if (!map) return;
   document.querySelectorAll('th, h3, h4, label, button, a.btn').forEach(el => {
@@ -1968,7 +2395,7 @@ app.post('/sikkoo-mandoo-register', upload.single('photo'), async (req, res) => 
   try {
     if ((await q(`SELECT 1 FROM members WHERE UPPER(student_id)=UPPER($1)`, [b.student_id.trim()])).length) return res.send(regForm(req, tr(req, 'exists'), b));
     let pid = null;
-    if (req.file && /^image\/(jpeg|png|webp)$/.test(req.file.mimetype)) pid = (await q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [req.file.mimetype, req.file.buffer, 'profile-photo']))[0].id;
+    if (req.file && /^image\/[a-z0-9.+-]+$/i.test(req.file.mimetype)) pid = (await q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [req.file.mimetype, req.file.buffer, req.file.originalname || 'profile-photo']))[0].id;
     const hash = bcrypt.hashSync(String(b.password), 10), yr = new Date().getFullYear();
     for (let i = 0; i < 6; i++) {
       const [{ n }] = await q(`SELECT COUNT(*)::int AS n FROM members WHERE campus=$1`, [b.campus]);
@@ -2319,10 +2746,14 @@ app.get('/portal/profile', needMember, async (req, res) => {
 
 app.post('/portal/profile', needMember, upload.single('photo'), async (req, res) => {
   const [m] = await q(`SELECT * FROM members WHERE member_no=$1`, [req.session.mid]); if (!m) return res.redirect('/logout');
-  let pid = m.photo_id;
-  if (req.file && /^image\/(jpeg|png|webp)$/.test(req.file.mimetype)) pid = (await q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [req.file.mimetype, req.file.buffer, 'profile-photo']))[0].id;
+  let newPid = null;
+  if (req.file && /^image\/[a-z0-9.+-]+$/i.test(req.file.mimetype)) {
+    const saved = await q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [req.file.mimetype, req.file.buffer, req.file.originalname || 'profile-photo']);
+    if (saved && saved[0]) newPid = saved[0].id;
+  }
+  const pid = newPid || m.photo_id;
   const b = req.body;
-  await q(`UPDATE members SET phone=$1, email=$2, telegram_handle=$3, year=$4, block_no=$5, room_no=$6, zone_woreda=$7, photo_id=$8 WHERE member_no=$9`, [String(b.phone || m.phone).slice(0, 30), String(b.email || '').slice(0, 80), String(b.telegram_handle || '').slice(0, 50), String(b.year || m.year), String(b.block_no || m.block_no || '').slice(0, 40), String(b.room_no || m.room_no || '').slice(0, 40), String(b.zone_woreda || '').slice(0, 100), pid, req.session.mid]);
+  await q(`UPDATE members SET phone=$1, email=$2, telegram_handle=$3, year=$4, block_no=$5, room_no=$6, zone_woreda=$7, photo_id=COALESCE($8, photo_id) WHERE member_no=$9`, [String(b.phone || m.phone).slice(0, 30), String(b.email || '').slice(0, 80), String(b.telegram_handle || '').slice(0, 50), String(b.year || m.year), String(b.block_no || m.block_no || '').slice(0, 40), String(b.room_no || m.room_no || '').slice(0, 40), String(b.zone_woreda || '').slice(0, 100), pid, req.session.mid]);
   res.redirect('/portal/profile?saved=1');
 });
 
@@ -3100,13 +3531,7 @@ app.get('/admin', needStaff, async (req, res) => {
   const mRows = await q(`SELECT COUNT(*)::int n, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END)::int p, SUM(CASE WHEN status='official' THEN 1 ELSE 0 END)::int o, SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END)::int r, SUM(CASE WHEN campus='robe' THEN 1 ELSE 0 END)::int robe, SUM(CASE WHEN campus='goba' THEN 1 ELSE 0 END)::int goba, SUM(CASE WHEN campus='shashamane' THEN 1 ELSE 0 END)::int sha FROM members${w}`, pr);
   const m = mRows[0] || { n: 0, p: 0, o: 0, r: 0, robe: 0, goba: 0, sha: 0 };
   const electionActive = await isElectionOn();
-  const dbNotice = dbOffline ? `
-    <div class="glass-card" style="border-left:5px solid #f59e0b; margin-top:0;">
-      <b style="color:#b45309;">⚠️ Local Safe Mode</b><br>
-      <small style="color:var(--text-muted);">${h(tr(req, 'err_db_login'))} (${h(dbLastError)})</small>
-    </div>
-  ` : '';
-  res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_overview'), dbNotice + `
+  res.set('Cache-Control', 'no-store').send(A(req, tr(req, 'a_overview'), `
     <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-left:5px solid ${electionActive ? '#10b981' : '#ef4444'}; margin-top:0;">
       <div>
         <b style="font-size:14.5px;">🗳️ ${h(tr(req, 'elec_status'))}: ${electionActive ? `<span style="color:#10b981">${h(tr(req, 'elec_on_lbl'))}</span>` : `<span style="color:#ef4444">${h(tr(req, 'elec_off_lbl'))}</span>`}</b><br>
@@ -3657,11 +4082,36 @@ app.get('/admin/members/export-xls', guard('members'), async (req, res) => {
 app.get('/admin/members/:id/edit', guard('members'), async (req, res) => {
   const [m] = await q(`SELECT * FROM members WHERE id=$1`, [parseInt(req.params.id, 10) || 0]); if (!m) return res.redirect('/admin/members');
   const s = (k, opts) => opts.map(x => `<option value="${h(x[0])}"${String(m[k]) === String(x[0]) ? ' selected' : ''}>${h(x[1])}</option>`).join('');
-  res.send(A(req, 'Edit Member', `<div class="glass-card" style="max-width:780px;margin:0 auto"><h3>✏️ Edit ${h(m.name)}</h3><form method="POST" action="/admin/members/${m.id}/edit" enctype="multipart/form-data"><div class="form-section" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 12px"><div><label>Name</label><input name="name" required value="${h(m.name)}"></div><div><label>Student ID</label><input name="student_id" required value="${h(m.student_id)}"></div><div><label>Phone</label><input name="phone" required value="${h(m.phone)}"></div><div><label>Campus</label><select name="campus">${s('campus', Object.keys(CAMPUS).map(k => [k, CAMPUS[k].n]))}</select></div><div><label>Department</label><input name="department" value="${h(m.department || '')}"></div><div><label>Year</label><select name="year">${s('year', [1,2,3,4,5,6].map(x => [String(x), 'Year '+x]))}</select></div><div><label>Block</label><input name="block_no" value="${h(m.block_no || '')}"></div><div><label>Room</label><input name="room_no" value="${h(m.room_no || '')}"></div><div><label>Status</label><select name="status">${s('status', [['registered','Registered'],['pending','Pending'],['official','Official'],['rejected','Rejected']])}</select></div><div><label>New Password</label><input name="password" type="password" minlength="6"></div></div><button class="btn">💾 ${h(tr(req, 'save_btn'))}</button> <a class="btn secondary" href="/admin/members">Back</a></form></div>`));
+  res.send(A(req, 'Edit Member', `<div class="glass-card" style="max-width:780px;margin:0 auto">
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px;">
+      ${m.photo_id ? `<img src="/photo/${m.photo_id}" style="width:68px; height:80px; object-fit:cover; border-radius:14px; border:2px solid var(--primary);" alt="">` : ''}
+      <div><h3>✏️ ${h(m.name)}</h3><small style="color:var(--text-muted);">${h(m.member_no)}</small></div>
+    </div>
+    <form method="POST" action="/admin/members/${m.id}/edit" enctype="multipart/form-data">
+      <div class="form-section" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 12px">
+        <div><label>Name</label><input name="name" required value="${h(m.name)}"></div>
+        <div><label>Student ID</label><input name="student_id" required value="${h(m.student_id)}"></div>
+        <div><label>Phone</label><input name="phone" required value="${h(m.phone)}"></div>
+        <div><label>Campus</label><select name="campus">${s('campus', Object.keys(CAMPUS).map(k => [k, CAMPUS[k].n]))}</select></div>
+        <div><label>Department</label><input name="department" value="${h(m.department || '')}"></div>
+        <div><label>Year</label><select name="year">${s('year', [1,2,3,4,5,6].map(x => [String(x), 'Year '+x]))}</select></div>
+        <div><label>Block</label><input name="block_no" value="${h(m.block_no || '')}"></div>
+        <div><label>Room</label><input name="room_no" value="${h(m.room_no || '')}"></div>
+        <div><label>Status</label><select name="status">${s('status', [['registered','Registered'],['pending','Pending'],['official','Official'],['rejected','Rejected']])}</select></div>
+        <div><label>New Password</label><input name="password" type="password" minlength="6"></div>
+        <div><label>${h(tr(req, 'photo'))} (Optional)</label><input name="photo" type="file" accept="image/*"></div>
+      </div>
+      <button class="btn">💾 ${h(tr(req, 'save_btn'))}</button> <a class="btn secondary" href="/admin/members">Back</a>
+    </form>
+  </div>`));
 });
 app.post('/admin/members/:id/edit', guard('members'), files6([{ name: 'photo', maxCount: 1 }]), async (req, res) => {
   const id = parseInt(req.params.id, 10) || 0, b = req.body;
-  await q(`UPDATE members SET name=$1, student_id=$2, phone=$3, campus=$4, department=$5, year=$6, block_no=$7, room_no=$8, status=$9 WHERE id=$10`, [b.name, b.student_id, b.phone, b.campus, b.department, b.year, b.block_no || '', b.room_no || '', b.status, id]);
+  const newPhotoId = await saveFile(((req.files || {}).photo || [])[0]);
+  await q(
+    `UPDATE members SET name=$1, student_id=$2, phone=$3, campus=$4, department=$5, year=$6, block_no=$7, room_no=$8, status=$9, photo_id=COALESCE($10, photo_id) WHERE id=$11`,
+    [b.name, b.student_id, b.phone, b.campus, b.department, b.year, b.block_no || '', b.room_no || '', b.status, newPhotoId, id]
+  );
   if (b.password && String(b.password).length >= 6) await q(`UPDATE members SET password=$1 WHERE id=$2`, [bcrypt.hashSync(String(b.password), 10), id]);
   res.redirect('/admin/members/' + id + '/edit?saved=1');
 });
@@ -3693,7 +4143,7 @@ app.get('/admin/content/:type/:id/edit', guard('content'), async (req, res) => {
   if (!p) return res.redirect('/admin/content/' + tp);
   res.send(A(req, 'Edit Post', `<div class="glass-card">
     <h3>✏️ Edit Post</h3>
-    <form method="POST" action="/admin/content/${tp}/${p.id}/edit">
+    <form method="POST" action="/admin/content/${tp}/${p.id}/edit" enctype="multipart/form-data">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
         <div><label>Title (OM)</label><input name="title_om" value="${h(stripReligious(p.title_om || ''))}"></div>
         <div><label>Title (AM)</label><input name="title_am" value="${h(stripReligious(p.title_am || ''))}"></div>
@@ -3704,16 +4154,32 @@ app.get('/admin/content/:type/:id/edit', guard('content'), async (req, res) => {
         <div><label>Body (AM)</label><textarea name="body_am" rows="5">${h(stripReligious(p.body_am || ''))}</textarea></div>
         <div><label>Body (EN)</label><textarea name="body_en" rows="5">${h(stripReligious(p.body_en || ''))}</textarea></div>
       </div>
-      <p style="margin-top:14px"><button class="btn">💾 Save Changes</button> <a class="btn secondary" href="/admin/content/${tp}">Cancel</a></p>
+      <div class="form-section" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+        <div>
+          <label>Image (Keep existing if empty)</label>
+          ${p.image_id ? `<img src="/photo/${p.image_id}" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-bottom:6px;" alt="">` : ''}
+          <input name="image" type="file" accept="image/*">
+        </div>
+        <div>
+          <label>Attachment File (Keep existing if empty)</label>
+          ${p.file_id ? `<p style="margin-bottom:6px;"><a class="btn secondary" style="padding:5px 10px;font-size:11.5px;" href="/photo/${p.file_id}?dl=1">📎 View Saved File</a></p>` : ''}
+          <input name="file" type="file">
+        </div>
+      </div>
+      <p style="margin-top:14px"><button class="btn">💾 ${h(tr(req, 'save_btn'))}</button> <a class="btn secondary" href="/admin/content/${tp}">Cancel</a></p>
     </form>
   </div>`));
 });
 
-app.post('/admin/content/:type/:id/edit', guard('content'), async (req, res) => {
+app.post('/admin/content/:type/:id/edit', guard('content'), files6([{ name: 'image', maxCount: 1 }, { name: 'file', maxCount: 1 }]), async (req, res) => {
   const tp = req.params.type, id = parseInt(req.params.id, 10) || 0, b = req.body;
   const s = (k, n) => stripReligious(String(b[k] || '').trim()).slice(0, n);
-  await q(`UPDATE posts SET title_om=$1, title_am=$2, title_en=$3, body_om=$4, body_am=$5, body_en=$6 WHERE id=$7`,
-    [s('title_om', 200), s('title_am', 200), s('title_en', 200), s('body_om', 4000), s('body_am', 4000), s('body_en', 4000), id]);
+  const newImg = await saveFile(((req.files || {}).image || [])[0]);
+  const newFl = await saveFile(((req.files || {}).file || [])[0]);
+  await q(
+    `UPDATE posts SET title_om=$1, title_am=$2, title_en=$3, body_om=$4, body_am=$5, body_en=$6, image_id=COALESCE($7, image_id), file_id=COALESCE($8, file_id) WHERE id=$9`,
+    [s('title_om', 200), s('title_am', 200), s('title_en', 200), s('body_om', 4000), s('body_am', 4000), s('body_en', 4000), newImg, newFl, id]
+  );
   res.redirect('/admin/content/' + tp + '?saved=1');
 });
 
@@ -4027,7 +4493,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.0 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.1 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
