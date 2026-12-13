@@ -1,44 +1,75 @@
 require('dotenv').config();
+const fs = require('fs'), path = require('path');
 const express = require('express'), session = require('express-session'), PgStore = require('connect-pg-simple')(session);
 const { Pool } = require('pg'), bcrypt = require('bcryptjs'), multer = require('multer');
 
-// Resilient PostgreSQL Pool + Automatic Fallback Store if DB DNS/Host is unreachable
-const memDB = {
+// ---------- RESILIENT DATABASE + LOCAL JSON FALLBACK ENGINE (v8.4) ----------
+const LOCAL_DB_FILE = path.join(__dirname, 'sikkoo_local_data.json');
+const DEFAULT_MEM_DB = {
   site_settings: [
     { key: 'election_portal_on', val: '1' },
     { key: 'pay_cbe_account', val: '1000123456789 (Siikkoo-Mandoo MWU)' },
     { key: 'pay_telebirr', val: '0916529382' },
     { key: 'pay_other', val: '' }
   ],
-  files: [],
-  members: [],
-  posts: [],
-  event_rsvps: [],
-  polls: [],
-  poll_votes: [],
-  certificates: [],
-  forum_posts: [],
-  forum_replies: [],
-  staff: [],
-  leaders: [],
-  meetings: [],
-  support_requests: [],
-  transactions: [],
-  finance_reports: [],
-  audit_logs: [],
-  password_resets: [],
-  member_payments: [],
-  lost_found: [],
-  mentor_requests: [],
-  attendance_sessions: [],
-  attendance_logs: [],
-  alumni: [],
-  anonymous_suggestions: [],
-  media_hub: [],
-  targeted_broadcasts: []
+  files: [], members: [], posts: [], event_rsvps: [], polls: [], poll_votes: [],
+  certificates: [], forum_posts: [], forum_replies: [], staff: [], leaders: [],
+  meetings: [], support_requests: [], transactions: [], finance_reports: [],
+  audit_logs: [], password_resets: [], member_payments: [], lost_found: [],
+  mentor_requests: [], attendance_sessions: [], attendance_logs: [],
+  alumni: [], anonymous_suggestions: [], media_hub: [], targeted_broadcasts: []
 };
-let dbOffline = false;
+
+let memDB = JSON.parse(JSON.stringify(DEFAULT_MEM_DB));
 let nextMemId = 100;
+let dbOffline = !process.env.DATABASE_URL || !String(process.env.DATABASE_URL).trim();
+let dbLastError = dbOffline ? 'DATABASE_URL is not set' : '';
+
+// Load persisted local fallback data if present
+try {
+  if (fs.existsSync(LOCAL_DB_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(LOCAL_DB_FILE, 'utf8'));
+    if (raw && typeof raw === 'object') {
+      for (const k of Object.keys(DEFAULT_MEM_DB)) {
+        if (Array.isArray(raw[k])) memDB[k] = raw[k];
+      }
+      if (raw.__nextMemId) nextMemId = Number(raw.__nextMemId) || 100;
+    }
+  }
+} catch (e) { console.error('Local fallback load warning:', e.message); }
+
+let saveTimer = null;
+function persistMemDB() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      const snap = { __nextMemId: nextMemId };
+      for (const k of Object.keys(memDB)) {
+        if (k === 'files') {
+          snap.files = memDB.files.map(f => ({
+            id: f.id, mime: f.mime, name: f.name,
+            data_b64: Buffer.isBuffer(f.data) ? f.data.toString('base64') : (f.data_b64 || '')
+          }));
+        } else {
+          snap[k] = memDB[k];
+        }
+      }
+      fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(snap));
+    } catch (e) {}
+  }, 250);
+}
+
+function isConnErr(err) {
+  if (!err) return false;
+  const msg = String(err.message || '') + ' ' + String(err.code || '');
+  return /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|getaddrinfo|ECONNRESET|EPIPE|termination|timeout|no pg_hba|password authentication|does not exist|SSL/i.test(msg);
+}
+
+function markOffline(err) {
+  dbOffline = true;
+  dbLastError = (err && err.message) ? String(err.message).slice(0, 180) : 'Database unreachable';
+}
 
 function memQuery(sql, params) {
   const s = String(sql || '').trim();
@@ -47,46 +78,69 @@ function memQuery(sql, params) {
 
   if (up.startsWith('CREATE ') || up.startsWith('ALTER ') || up.startsWith('DROP ')) return [];
 
+  // SITE_SETTINGS
   if (up.startsWith('INSERT INTO SITE_SETTINGS')) {
-    const k = p[0], v = p[1];
+    let k = p[0], v = p[1];
+    const lit = s.match(/VALUES\s*\(\s*'([^']+)'\s*,\s*('([^']*)'|\$1)\s*\)/i);
+    if (lit) { k = lit[1]; v = lit[2] === '$1' ? p[0] : lit[3]; }
     const existing = memDB.site_settings.find(r => r.key === k);
     if (existing) {
       if (!up.includes('DO NOTHING')) existing.val = v;
     } else {
       memDB.site_settings.push({ key: k, val: v });
     }
+    persistMemDB();
     return [];
   }
-
-  if (up.startsWith('SELECT VAL FROM SITE_SETTINGS')) {
+  if (up.includes('FROM SITE_SETTINGS')) {
     const m = s.match(/key='([^']+)'/i);
     if (m) return memDB.site_settings.filter(r => r.key === m[1]);
-    return memDB.site_settings;
+    return memDB.site_settings.slice();
   }
 
-  if (up.startsWith('SELECT KEY, VAL FROM SITE_SETTINGS')) {
-    return memDB.site_settings;
-  }
-
+  // STAFF
   if (up.startsWith('INSERT INTO STAFF')) {
-    const [username, name, role, campus, password] = p;
+    let username, name, role, campus, password;
+    if (p.length === 2) {
+      username = p[0]; name = 'Central Admin'; role = 'central_admin'; campus = null; password = p[1];
+    } else {
+      [username, name, role, campus, password] = p;
+    }
     const idx = memDB.staff.findIndex(r => String(r.username).toLowerCase() === String(username).toLowerCase());
     const row = { id: idx >= 0 ? memDB.staff[idx].id : (nextMemId++), username, name, role, campus, password, active: 1, created_at: new Date().toISOString() };
-    if (idx >= 0) memDB.staff[idx] = row;
-    else memDB.staff.push(row);
+    if (idx >= 0) memDB.staff[idx] = row; else memDB.staff.push(row);
+    persistMemDB();
     return [row];
   }
-
   if (up.includes('FROM STAFF WHERE LOWER(USERNAME)')) {
     const u = String(p[0] || '').toLowerCase();
     return memDB.staff.filter(r => String(r.username).toLowerCase() === u && r.active === 1);
   }
+  if (up.startsWith('UPDATE STAFF SET ACTIVE=1-ACTIVE')) {
+    const row = memDB.staff.find(r => r.id === Number(p[0]));
+    if (row) { row.active = row.active ? 0 : 1; persistMemDB(); }
+    return [];
+  }
 
+  // FILES
+  if (up.startsWith('INSERT INTO FILES')) {
+    const row = { id: nextMemId++, mime: p[0], data: p[1], name: p[2] || 'file' };
+    memDB.files.push(row);
+    persistMemDB();
+    return [row];
+  }
+  if (up.includes('FROM FILES WHERE ID=$1')) {
+    const row = memDB.files.find(r => r.id === Number(p[0]));
+    if (!row) return [];
+    const dataBuf = Buffer.isBuffer(row.data) ? row.data : (row.data_b64 ? Buffer.from(row.data_b64, 'base64') : Buffer.alloc(0));
+    return [{ mime: row.mime, data: dataBuf, name: row.name }];
+  }
+
+  // MEMBERS
   if (up.startsWith('INSERT INTO MEMBERS')) {
     const [member_no, name, gender, phone, email, campus, college, department, year, block_no, room_no, zone_woreda, telegram_handle, student_id, photo_id, password, status] = p;
     if (memDB.members.some(r => String(r.student_id).toUpperCase() === String(student_id).toUpperCase())) {
-      const err = new Error('duplicate key value violates unique constraint "members_student_id_key"');
-      throw err;
+      throw new Error('duplicate key value violates unique constraint "members_student_id_key"');
     }
     const row = {
       id: nextMemId++, member_no, name, gender, phone, email, campus, college, department,
@@ -94,42 +148,100 @@ function memQuery(sql, params) {
       status: status || 'registered', role: 'student', renewal_date: new Date().toISOString(), created_at: new Date().toISOString()
     };
     memDB.members.push(row);
+    persistMemDB();
     return [row];
   }
-
-  if (up.includes('FROM MEMBERS WHERE UPPER(MEMBER_NO)=UPPER($1) OR UPPER(STUDENT_ID)=UPPER($1)')) {
-    const u = String(p[0] || '').toUpperCase();
-    return memDB.members.filter(r => String(r.member_no || '').toUpperCase() === u || String(r.student_id || '').toUpperCase() === u);
+  if (up.startsWith('UPDATE MEMBERS SET')) {
+    if (up.includes("STATUS='PENDING'")) {
+      const r = memDB.members.find(x => x.member_no === p[0] && x.status === 'registered');
+      if (r) r.status = 'pending';
+    } else if (up.includes('RENEWAL_DATE=NOW()')) {
+      const r = memDB.members.find(x => x.member_no === p[0]);
+      if (r) r.renewal_date = new Date().toISOString();
+    } else if (up.includes('SET PASSWORD=$1 WHERE ID=$2')) {
+      const r = memDB.members.find(x => x.id === Number(p[1]));
+      if (r) r.password = p[0];
+    } else if (up.includes('SET PASSWORD=$1 WHERE MEMBER_NO=$2')) {
+      const r = memDB.members.find(x => x.member_no === p[1]);
+      if (r) r.password = p[0];
+    } else if (up.includes('SET STATUS=$1 WHERE ID=$2')) {
+      const r = memDB.members.find(x => x.id === Number(p[1]));
+      if (r) r.status = p[0];
+    } else if (up.includes('WHERE MEMBER_NO=$9')) {
+      const r = memDB.members.find(x => x.member_no === p[8]);
+      if (r) Object.assign(r, { phone: p[0], email: p[1], telegram_handle: p[2], year: p[3], block_no: p[4], room_no: p[5], zone_woreda: p[6], photo_id: p[7] });
+    } else if (up.includes('WHERE ID=$10')) {
+      const r = memDB.members.find(x => x.id === Number(p[9]));
+      if (r) Object.assign(r, { name: p[0], student_id: p[1], phone: p[2], campus: p[3], department: p[4], year: p[5], block_no: p[6], room_no: p[7], status: p[8] });
+    }
+    persistMemDB();
+    return [];
   }
-
-  if (up.includes('FROM MEMBERS WHERE MEMBER_NO=$1')) {
-    return memDB.members.filter(r => r.member_no === p[0]);
-  }
-
-  if (up.includes('SELECT 1 FROM MEMBERS WHERE UPPER(STUDENT_ID)')) {
-    const sid = String(p[0] || '').toUpperCase();
-    return memDB.members.some(r => String(r.student_id || '').toUpperCase() === sid) ? [{ '?column?': 1 }] : [];
-  }
-
-  if (up.includes('SELECT COUNT(*)::INT AS N FROM MEMBERS')) {
-    return [{ n: memDB.members.filter(r => r.campus === p[0]).length }];
-  }
-
   if (up.includes('FROM MEMBERS')) {
-    return memDB.members.slice().reverse();
+    if (up.includes('GROUP BY CAMPUS')) {
+      const map = {};
+      memDB.members.forEach(m => {
+        if (!map[m.campus]) map[m.campus] = { campus: m.campus, total: 0, official: 0 };
+        map[m.campus].total++;
+        if (m.status === 'official') map[m.campus].official++;
+      });
+      return Object.values(map);
+    }
+    if (up.includes('COUNT(*)::INT N')) {
+      const list = p[0] ? memDB.members.filter(x => x.campus === p[0]) : memDB.members;
+      return [{
+        n: list.length,
+        p: list.filter(x => x.status === 'pending').length,
+        o: list.filter(x => x.status === 'official').length,
+        r: list.filter(x => x.status === 'rejected').length,
+        robe: list.filter(x => x.campus === 'robe').length,
+        goba: list.filter(x => x.campus === 'goba').length,
+        sha: list.filter(x => x.campus === 'shashamane').length
+      }];
+    }
+    if (up.includes('COUNT(*)::INT AS N')) {
+      return [{ n: memDB.members.filter(x => x.campus === p[0]).length }];
+    }
+    if (up.includes('UPPER(MEMBER_NO)=UPPER($1) OR UPPER(STUDENT_ID)=UPPER($1)')) {
+      const u = String(p[0] || '').toUpperCase();
+      return memDB.members.filter(r => String(r.member_no || '').toUpperCase() === u || String(r.student_id || '').toUpperCase() === u);
+    }
+    if (up.includes('UPPER(MEMBER_NO)=UPPER($1)')) {
+      const u = String(p[0] || '').toUpperCase();
+      return memDB.members.filter(r => String(r.member_no || '').toUpperCase() === u);
+    }
+    if (up.includes('UPPER(STUDENT_ID)=UPPER($1) AND LOWER')) {
+      const sid = String(p[0] || '').toUpperCase(), zn = String(p[1] || '').replace(/%/g, '').toLowerCase();
+      return memDB.members.filter(r => String(r.student_id || '').toUpperCase() === sid && String(r.zone_woreda || '').toLowerCase().includes(zn));
+    }
+    if (up.includes('UPPER(STUDENT_ID)=UPPER($1)')) {
+      const sid = String(p[0] || '').toUpperCase();
+      return memDB.members.filter(r => String(r.student_id || '').toUpperCase() === sid);
+    }
+    if (up.includes('WHERE MEMBER_NO=$1')) return memDB.members.filter(r => r.member_no === p[0]);
+    if (up.includes('WHERE ID=$1')) return memDB.members.filter(r => r.id === Number(p[0]));
+    if (up.includes('MEMBER_NO = ANY($1)')) {
+      const set = new Set(Array.isArray(p[0]) ? p[0] : []);
+      return memDB.members.filter(r => set.has(r.member_no));
+    }
+    let list = memDB.members.slice().reverse();
+    if (up.includes('WHERE ')) {
+      p.forEach(val => {
+        const sv = String(val || '');
+        if (sv.startsWith('%') && sv.endsWith('%')) {
+          const term = sv.slice(1, -1).toLowerCase();
+          list = list.filter(m => [m.name, m.member_no, m.student_id, m.phone].some(v => String(v || '').toLowerCase().includes(term)));
+        } else if (['robe', 'goba', 'shashamane'].includes(sv)) {
+          list = list.filter(m => m.campus === sv);
+        } else if (['official', 'pending', 'registered', 'rejected'].includes(sv)) {
+          list = list.filter(m => m.status === sv);
+        }
+      });
+    }
+    return list;
   }
 
-  if (up.startsWith('INSERT INTO FILES')) {
-    const row = { id: nextMemId++, mime: p[0], data: p[1], name: p[2] || 'file' };
-    memDB.files.push(row);
-    return [row];
-  }
-
-  if (up.includes('FROM FILES WHERE ID=$1')) {
-    return memDB.files.filter(r => r.id === Number(p[0]));
-  }
-
-  // Generic table insert/select support for fallback mode
+  // GENERIC INSERT
   const insMatch = s.match(/^INSERT INTO\s+([a-z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)/i);
   if (insMatch) {
     const tbl = insMatch[1].toLowerCase();
@@ -137,46 +249,236 @@ function memQuery(sql, params) {
     if (!memDB[tbl]) memDB[tbl] = [];
     const row = { id: nextMemId++, created_at: new Date().toISOString() };
     cols.forEach((c, i) => { row[c] = p[i]; });
+    if (tbl === 'polls' && !row.status) row.status = 'open';
+    if (tbl === 'support_requests' && !row.status) row.status = 'open';
+    if (tbl === 'member_payments' && !row.status) row.status = 'pending';
+    if (tbl === 'lost_found' && !row.status) row.status = 'open';
+    if (tbl === 'mentor_requests' && !row.status) row.status = 'pending';
+    if (tbl === 'anonymous_suggestions' && !row.status) row.status = 'open';
+    if (tbl === 'finance_reports' && row.approved === undefined) row.approved = 0;
+    if (tbl === 'event_rsvps' && memDB[tbl].some(x => x.post_id === row.post_id && x.member_no === row.member_no)) return [];
+    if (tbl === 'poll_votes' && memDB[tbl].some(x => x.poll_id === row.poll_id && x.member_no === row.member_no && x.choice === row.choice)) return [];
+    if (tbl === 'attendance_logs' && memDB[tbl].some(x => x.session_id === row.session_id && x.member_no === row.member_no)) return [];
     memDB[tbl].push(row);
+    persistMemDB();
     return [row];
   }
 
+  // GENERIC UPDATE
+  const updMatch = s.match(/^UPDATE\s+([a-z0-9_]+)\s+SET\s+([\s\S]+?)\s+WHERE\s+([\s\S]+)$/i);
+  if (updMatch) {
+    const tbl = updMatch[1].toLowerCase();
+    if (!memDB[tbl]) return [];
+    if (tbl === 'polls' && up.includes('CASE WHEN')) {
+      const r = memDB.polls.find(x => x.id === Number(p[0]));
+      if (r) r.status = String(r.status || 'open').toLowerCase() === 'open' ? 'closed' : 'open';
+    } else if (tbl === 'posts' && up.includes('WHERE ID=$7')) {
+      const r = memDB.posts.find(x => x.id === Number(p[6]));
+      if (r) Object.assign(r, { title_om: p[0], title_am: p[1], title_en: p[2], body_om: p[3], body_am: p[4], body_en: p[5] });
+    } else if (tbl === 'finance_reports' && up.includes('SET APPROVED=$1')) {
+      const r = memDB.finance_reports.find(x => x.id === Number(p[1]));
+      if (r) r.approved = p[0];
+    } else if (tbl === 'support_requests' && up.includes('SET REPLY=$1')) {
+      const r = memDB.support_requests.find(x => x.id === Number(p[1]));
+      if (r) { r.reply = p[0]; r.status = 'closed'; }
+    } else if (tbl === 'anonymous_suggestions' && up.includes('SET REPLY=$1')) {
+      const r = memDB.anonymous_suggestions.find(x => x.id === Number(p[1]));
+      if (r) r.reply = p[0];
+    } else if (tbl === 'member_payments' && up.includes('SET STATUS=$1')) {
+      const r = memDB.member_payments.find(x => x.id === Number(p[1]));
+      if (r) r.status = p[0];
+    }
+    persistMemDB();
+    return [];
+  }
+
+  // GENERIC DELETE
+  const delMatch = s.match(/^DELETE FROM\s+([a-z0-9_]+)\s+WHERE\s+ID=\$1/i);
+  if (delMatch) {
+    const tbl = delMatch[1].toLowerCase();
+    if (memDB[tbl]) {
+      memDB[tbl] = memDB[tbl].filter(x => x.id !== Number(p[0]));
+      persistMemDB();
+    }
+    return [];
+  }
+
+  // GENERIC SELECT
   const selMatch = s.match(/FROM\s+([a-z0-9_]+)/i);
   if (selMatch) {
     const tbl = selMatch[1].toLowerCase();
-    const list = (memDB[tbl] || []).slice().reverse();
-    if (up.includes('COUNT(*)::INT')) return [{ c: list.length, n: 0, p: 0, o: 0, r: 0, robe: 0, goba: 0, sha: 0 }];
+    let list = (memDB[tbl] || []).slice().reverse();
+
+    if (tbl === 'transactions' && up.includes('GROUP BY KIND')) {
+      const pre = String(p[0] || '').replace(/%/g, '');
+      const cmp = p[1];
+      const map = {};
+      memDB.transactions.filter(t => String(t.tdate || '').startsWith(pre) && (!cmp || t.campus === cmp)).forEach(t => {
+        map[t.kind] = (map[t.kind] || 0) + Number(t.amount || 0);
+      });
+      return Object.keys(map).map(k => ({ kind: k, a: map[k] }));
+    }
+    if (tbl === 'poll_votes' && up.includes('GROUP BY POLL_ID, CHOICE')) {
+      const map = {};
+      memDB.poll_votes.forEach(v => {
+        const k = v.poll_id + '::' + v.choice;
+        if (!map[k]) map[k] = { poll_id: v.poll_id, choice: v.choice, c: 0 };
+        map[k].c++;
+      });
+      return Object.values(map);
+    }
+    if (tbl === 'event_rsvps' && up.includes('GROUP BY POST_ID')) {
+      const map = {};
+      memDB.event_rsvps.forEach(r => { map[r.post_id] = (map[r.post_id] || 0) + 1; });
+      return Object.keys(map).map(k => ({ post_id: Number(k), c: map[k] }));
+    }
+
+    // Apply common WHERE filters
+    if (up.includes("TYPE='ANNOUNCEMENT'") && up.includes('IS_EMERGENCY=1')) {
+      list = list.filter(x => x.type === 'announcement' && Number(x.is_emergency) === 1 && (!p[0] || x.campus === 'all' || x.campus === p[0]));
+    } else if (up.includes("TYPE='ANNOUNCEMENT'")) {
+      list = list.filter(x => x.type === 'announcement');
+    } else if (up.includes("TYPE='EVENT'")) {
+      list = list.filter(x => x.type === 'event' && (!p[0] || x.campus === 'all' || x.campus === p[0]));
+    } else if (up.includes('WHERE TYPE=$1')) {
+      list = list.filter(x => x.type === p[0] && (!p[1] || x.campus === 'all' || x.campus === p[1]));
+    } else if (up.includes('WHERE ID=$1 AND STATUS=')) {
+      list = list.filter(x => x.id === Number(p[0]) && x.status === 'open');
+    } else if (up.includes('WHERE ID=$1')) {
+      list = list.filter(x => x.id === Number(p[0]));
+    } else if (up.includes('WHERE POST_ID=$1 AND MEMBER_NO=$2')) {
+      list = list.filter(x => x.post_id === Number(p[0]) && x.member_no === p[1]);
+    } else if (up.includes('WHERE POLL_ID=$1 AND MEMBER_NO=$2')) {
+      list = list.filter(x => x.poll_id === Number(p[0]) && x.member_no === p[1]);
+    } else if (up.includes('WHERE POST_ID=$1')) {
+      list = list.filter(x => x.post_id === Number(p[0]));
+    } else if (up.includes('WHERE MEMBER_NO=$1')) {
+      list = list.filter(x => x.member_no === p[0]);
+    } else if (up.includes('WHERE FRESHMAN_NO=$1')) {
+      list = list.filter(x => x.freshman_no === p[0]);
+    } else if (up.includes('UPPER(CERT_CODE)=UPPER($1)')) {
+      list = list.filter(x => String(x.cert_code || '').toUpperCase() === String(p[0] || '').toUpperCase());
+    } else if (up.includes('UPPER(CODE)=UPPER($1)')) {
+      list = list.filter(x => String(x.code || '').toUpperCase() === String(p[0] || '').toUpperCase());
+    } else if (up.includes('WHERE APPROVED=1')) {
+      list = list.filter(x => Number(x.approved) === 1);
+    } else if (up.includes("STATUS='OPEN'") && up.includes("CAMPUS='ALL'")) {
+      list = list.filter(x => x.status === 'open' && (!p[0] || x.campus === 'all' || x.campus === p[0]));
+    } else if (up.includes("CAMPUS='ALL' OR CAMPUS=$1")) {
+      list = list.filter(x => !p[0] || x.campus === 'all' || x.campus === p[0]);
+    } else if (up.includes('WHERE CAMPUS=$1')) {
+      list = list.filter(x => x.campus === p[0]);
+    } else if (up.includes('ILIKE $1')) {
+      const term = String(p[0] || '').replace(/%/g, '').toLowerCase();
+      list = list.filter(x => Object.values(x).some(v => String(v || '').toLowerCase().includes(term)));
+    }
+
+    if (up.includes('COUNT(*)::INT')) return [{ c: list.length }];
     return list;
   }
-
   return [];
 }
 
-const pool = new Pool({
+const pool = (!dbOffline) ? new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
-  connectionTimeoutMillis: 3500
-});
-pool.on('error', err => {
-  console.error('PG Pool error:', err.message);
-  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN/i.test(err.message)) dbOffline = true;
-});
+  connectionTimeoutMillis: 3000
+}) : null;
+
+if (pool) {
+  pool.on('error', err => {
+    console.error('PG Pool error:', err.message);
+    if (isConnErr(err)) markOffline(err);
+  });
+}
 
 const q = async (s, p) => {
-  if (dbOffline) return memQuery(s, p);
+  if (dbOffline || !pool) return memQuery(s, p);
   try {
     const res = await pool.query(s, p || []);
     return res.rows;
   } catch (err) {
-    if (err && /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|getaddrinfo/i.test(err.message)) {
-      dbOffline = true;
-      console.error('Switching to resilient fallback DB mode due to:', err.message);
+    if (isConnErr(err)) {
+      markOffline(err);
+      console.error('Switching to resilient fallback mode:', err.message);
       return memQuery(s, p);
     }
     throw err;
   }
 };
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024 } });
+
+// ---------- HYBRID RESILIENT SESSION STORE (NEVER CRASHES ON DB ENOTFOUND!) ----------
+class HybridSessionStore extends session.Store {
+  constructor(pgPool) {
+    super();
+    this.mem = new Map();
+    this.pgStore = pgPool ? new PgStore({ pool: pgPool, createTableIfMissing: true }) : null;
+    if (this.pgStore) {
+      this.pgStore.on('error', err => {
+        if (isConnErr(err)) markOffline(err);
+      });
+    }
+  }
+  get(sid, cb) {
+    if (dbOffline || !this.pgStore) {
+      return cb(null, this.mem.get(sid) || null);
+    }
+    try {
+      this.pgStore.get(sid, (err, sess) => {
+        if (err) {
+          if (isConnErr(err)) markOffline(err);
+          return cb(null, this.mem.get(sid) || null);
+        }
+        if (sess) this.mem.set(sid, sess);
+        return cb(null, sess || this.mem.get(sid) || null);
+      });
+    } catch (e) {
+      markOffline(e);
+      return cb(null, this.mem.get(sid) || null);
+    }
+  }
+  set(sid, sess, cb) {
+    this.mem.set(sid, sess);
+    if (dbOffline || !this.pgStore) return cb && cb(null);
+    try {
+      this.pgStore.set(sid, sess, err => {
+        if (err && isConnErr(err)) markOffline(err);
+        return cb && cb(null);
+      });
+    } catch (e) {
+      markOffline(e);
+      return cb && cb(null);
+    }
+  }
+  destroy(sid, cb) {
+    this.mem.delete(sid);
+    if (dbOffline || !this.pgStore) return cb && cb(null);
+    try {
+      this.pgStore.destroy(sid, err => {
+        if (err && isConnErr(err)) markOffline(err);
+        return cb && cb(null);
+      });
+    } catch (e) {
+      markOffline(e);
+      return cb && cb(null);
+    }
+  }
+  touch(sid, sess, cb) {
+    this.mem.set(sid, sess);
+    if (dbOffline || !this.pgStore) return cb && cb(null);
+    try {
+      this.pgStore.touch(sid, sess, err => {
+        if (err && isConnErr(err)) markOffline(err);
+        return cb && cb(null);
+      });
+    } catch (e) {
+      markOffline(e);
+      return cb && cb(null);
+    }
+  }
+}
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
 const app = express();
 const origGet = app.get.bind(app);
@@ -188,12 +490,8 @@ app.get = (path, ...handlers) => origGet(path, ...handlers.map(wrapAsync));
 app.post = (path, ...handlers) => origPost(path, ...handlers.map(wrapAsync));
 app.set('trust proxy', 1);
 app.use(express.urlencoded({ extended: true }));
-const pgSessionStore = new PgStore({ pool, createTableIfMissing: true });
-pgSessionStore.on('error', err => {
-  if (err && /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|getaddrinfo/i.test(err.message)) dbOffline = true;
-});
 app.use(session({
-  store: pgSessionStore,
+  store: new HybridSessionStore(pool),
   secret: process.env.SESSION_SECRET || 'sikkoo-mandoo-ultra-secure-key-2026',
   resave: false,
   saveUninitialized: false,
@@ -774,32 +1072,34 @@ function page(req, title, body, opts = {}) {
   else if (isStaff) extNav = `<div class="ext-nav"><a class="ext-btn" href="/admin">⚙️ Admin</a><a class="ext-btn login-btn" href="/logout">${h(tr(req, 'logout'))}</a></div>`;
   else extNav = `<div class="ext-nav"><a class="ext-btn" href="/about">${h(tr(req, 'about'))}</a><a class="ext-btn login-btn" href="/login">${h(tr(req, 'login'))}</a></div>`;
 
+  const qry = req.query || {};
+  const rpath = String(req.path || '');
   let toast = '';
-  if (req.query.ok) toast = `<div class="toast">✅ Action completed successfully!</div>`;
-  else if (req.query.saved) toast = `<div class="toast">💾 Saved successfully!</div>`;
-  else if (req.query.rsvp) toast = `<div class="toast">🎉 RSVP confirmed!</div>`;
-  else if (req.query.voted) toast = `<div class="toast">🗳️ Your vote has been recorded!</div>`;
+  if (qry.ok) toast = `<div class="toast">✅ Action completed successfully!</div>`;
+  else if (qry.saved) toast = `<div class="toast">💾 Saved successfully!</div>`;
+  else if (qry.rsvp) toast = `<div class="toast">🎉 RSVP confirmed!</div>`;
+  else if (qry.voted) toast = `<div class="toast">🗳️ Your vote has been recorded!</div>`;
 
   // Floating Dark Pill Bottom Nav (Matching Reference Screenshot)
   let floatingNav = '';
   if (isMember) {
     floatingNav = `
       <div class="floating-nav-wrap"><nav class="floating-nav">
-        <a href="/student-dashboard" class="${req.path === '/student-dashboard' ? 'active' : ''}"><span class="ico">🏠</span>Home</a>
-        <a href="/portal/announcements" class="${req.path.includes('announcements') ? 'active' : ''}"><span class="ico">📢</span>News</a>
-        ${showPollsNav ? `<a href="/portal/polls" class="${req.path.includes('polls') ? 'active' : ''}"><span class="ico">🗳️</span>Polls</a>` : `<a href="/portal/leadership" class="${req.path.includes('leadership') ? 'active' : ''}"><span class="ico">👥</span>Leaders</a>`}
-        <a href="/portal/events" class="${req.path.includes('events') ? 'active' : ''}"><span class="ico">📅</span>Events</a>
-        <a href="/portal/profile" class="${req.path.includes('profile') ? 'active' : ''}"><span class="ico">🪪</span>My Profile</a>
+        <a href="/student-dashboard" class="${rpath === '/student-dashboard' ? 'active' : ''}"><span class="ico">🏠</span>Home</a>
+        <a href="/portal/announcements" class="${rpath.includes('announcements') ? 'active' : ''}"><span class="ico">📢</span>News</a>
+        ${showPollsNav ? `<a href="/portal/polls" class="${rpath.includes('polls') ? 'active' : ''}"><span class="ico">🗳️</span>Polls</a>` : `<a href="/portal/leadership" class="${rpath.includes('leadership') ? 'active' : ''}"><span class="ico">👥</span>Leaders</a>`}
+        <a href="/portal/events" class="${rpath.includes('events') ? 'active' : ''}"><span class="ico">📅</span>Events</a>
+        <a href="/portal/profile" class="${rpath.includes('profile') ? 'active' : ''}"><span class="ico">🪪</span>My Profile</a>
       </nav></div>
     `;
   } else if (isStaff) {
     floatingNav = `
       <div class="floating-nav-wrap"><nav class="floating-nav">
-        <a href="/admin" class="${req.path === '/admin' ? 'active' : ''}"><span class="ico">📊</span>Home</a>
-        <a href="/admin/members" class="${req.path.includes('/admin/members') ? 'active' : ''}"><span class="ico">👥</span>Members</a>
-        <a href="/admin/content/announcement" class="${req.path.includes('/admin/content') ? 'active' : ''}"><span class="ico">📢</span>Posts</a>
-        <a href="/admin/polls" class="${req.path.includes('/admin/polls') ? 'active' : ''}"><span class="ico">🗳️</span>Polls</a>
-        <a href="/admin/finance" class="${req.path.includes('/admin/finance') ? 'active' : ''}"><span class="ico">💰</span>Finance</a>
+        <a href="/admin" class="${rpath === '/admin' ? 'active' : ''}"><span class="ico">📊</span>Home</a>
+        <a href="/admin/members" class="${rpath.includes('/admin/members') ? 'active' : ''}"><span class="ico">👥</span>Members</a>
+        <a href="/admin/content/announcement" class="${rpath.includes('/admin/content') ? 'active' : ''}"><span class="ico">📢</span>Posts</a>
+        <a href="/admin/polls" class="${rpath.includes('/admin/polls') ? 'active' : ''}"><span class="ico">🗳️</span>Polls</a>
+        <a href="/admin/finance" class="${rpath.includes('/admin/finance') ? 'active' : ''}"><span class="ico">💰</span>Finance</a>
       </nav></div>
     `;
   }
@@ -1263,11 +1563,11 @@ app.post('/sikkoo-mandoo-register', upload.single('photo'), async (req, res) => 
         await q(`INSERT INTO members (member_no, name, gender, phone, email, campus, college, department, year, block_no, room_no, zone_woreda, telegram_handle, student_id, photo_id, password, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
           [no, b.name.trim().slice(0, 80), b.gender === 'F' ? 'F' : 'M', b.phone.trim().slice(0, 30), (b.email || '').slice(0, 80), b.campus, b.college.trim().slice(0, 80), b.department.trim().slice(0, 80), String(b.year || '1'), b.block_no.trim().slice(0, 40), b.room_no.trim().slice(0, 40), b.zone_woreda.trim().slice(0, 100), (b.telegram_handle || '').slice(0, 50), b.student_id.trim().slice(0, 40), pid, hash, b.want ? 'pending' : 'registered']);
         req.session.mid = no; req.session.campus = b.campus;
-        return res.redirect('/student-dashboard?ok=1');
+        return req.session.save(() => res.redirect('/student-dashboard?ok=1'));
       } catch (e) { if (!/duplicate|unique/i.test(e.message)) throw e; }
     }
     res.send(regForm(req, tr(req, 'bad'), b));
-  } catch (e) { res.status(500).send('Registration error'); }
+  } catch (e) { console.error('Reg error:', e && e.message); res.send(regForm(req, tr(req, 'bad'), b)); }
 });
 
 // ---------- ABOUT & CAMPUSES ----------
@@ -1301,6 +1601,8 @@ app.get('/student-dashboard', needMember, async (req, res) => {
   }
 
   const [em] = await q(`SELECT * FROM posts WHERE type='announcement' AND is_emergency=1 AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
+  const allBcasts = await q(`SELECT * FROM targeted_broadcasts ORDER BY id DESC LIMIT 10`);
+  const myBcast = allBcasts.find(b => (b.target_campus === 'all' || b.target_campus === m.campus) && (b.target_year === 'all' || String(b.target_year) === String(m.year)));
   const [nextEv] = await q(`SELECT * FROM posts WHERE type='event' AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
   const [annCnt] = await q(`SELECT COUNT(*)::int c FROM posts WHERE type='announcement'`);
   const [evCnt] = await q(`SELECT COUNT(*)::int c FROM posts WHERE type='event'`);
@@ -1345,7 +1647,8 @@ app.get('/student-dashboard', needMember, async (req, res) => {
   const html = `
     <!-- 4a. Emergency Alert Banner -->
     ${em ? `<a href="/portal/announcements" class="top-pill-banner emergency">🚨 EMERGENCY: ${h(postT(req, em, 'title'))} →</a>`
-         : `<a href="/portal/announcements" class="top-pill-banner">🌳 ${h(tr(req, 'site'))} · Student Digital Hub</a>`}
+         : (myBcast ? `<div class="top-pill-banner">📢 ${h(myBcast.title)}: ${h(String(myBcast.message || '').slice(0, 90))}</div>`
+         : `<a href="/portal/announcements" class="top-pill-banner">🌳 ${h(tr(req, 'site'))} · Student Digital Hub</a>`)}
 
     <!-- 1. Personal Welcome Hero Banner -->
     <div class="welcome-hero">
@@ -2249,7 +2552,7 @@ app.get('/admin/broadcast', guard('content'), async (req, res) => {
       <h3>📢 Send Targeted Broadcast Alert</h3>
       <form method="POST" action="/admin/broadcast">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">
-          <div><label>Target Campus</label>${sel('campus', campusOpts(scopeOf(req), true))}</div>
+          <div><label>Target Campus</label>${sel('target_campus', campusOpts(scopeOf(req), true))}</div>
           <div><label>Target Year Group</label><select name="target_year"><option value="all">All Years</option><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="5">Year 5</option></select></div>
         </div>
         <label>Broadcast Title</label><input name="title" required placeholder="Important Notice...">
@@ -2318,7 +2621,7 @@ const A = (req, title, body) => {
     ['/admin/backup', '💾', 'Backup', 'ባክአፕ', 'backup', 'teal']
   ].filter(x => !x[4] || can(req, x[4]));
 
-  const isOverview = req.path === '/admin' || req.path === '/admin/';
+  const isOverview = rpath === '/admin' || req.path === '/admin/';
   return page(req, title, `
     ${staffRoleBanner(req)}
     ${isOverview ? `<div class="glass-card"><div class="hub-header">🛡️ <span>Admin Control Hub · የአስተዳደር ማዕከል</span></div><div class="hub-grid">${links.map(x => `<a href="${x[0]}" class="hub-tile ${x[5]}"><div class="hub-ico-circle">${x[1]}</div><div class="t-main">${x[2]}</div><div class="t-sub">${x[3]}</div></a>`).join('')}</div></div>`
@@ -2330,7 +2633,7 @@ const A = (req, title, body) => {
   `);
 };
 
-const OKMIME = /^(image\/(jpeg|png|webp)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.[\w.]+|vnd\.ms-[\w.]+))$/;
+const OKMIME = /^(image\/[a-z0-9.+-]+|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.[\w.]+|vnd\.ms-[\w.]+))$/i;
 const up6 = multer({ storage: multer.memoryStorage(), limits: { fileSize: 6 * 1024 * 1024 } });
 const files6 = fields => (req, res, next) => up6.fields(fields)(req, res, err => (err ? res.status(400).send('File exceeds 6 MB') : next()));
 async function saveFile(f) { if (!f || !OKMIME.test(f.mimetype)) return null; return (await q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [f.mimetype, f.buffer, String(f.originalname || 'file').slice(0, 100)]))[0].id; }
@@ -2342,7 +2645,13 @@ app.get('/admin', needStaff, async (req, res) => {
   const sc = scopeOf(req), w = sc ? ' WHERE campus=$1' : '', pr = sc ? [sc] : [];
   const [m] = await q(`SELECT COUNT(*)::int n, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END)::int p, SUM(CASE WHEN status='official' THEN 1 ELSE 0 END)::int o, SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END)::int r, SUM(CASE WHEN campus='robe' THEN 1 ELSE 0 END)::int robe, SUM(CASE WHEN campus='goba' THEN 1 ELSE 0 END)::int goba, SUM(CASE WHEN campus='shashamane' THEN 1 ELSE 0 END)::int sha FROM members${w}`, pr);
   const electionActive = await isElectionOn();
-  res.set('Cache-Control', 'no-store').send(A(req, 'Admin Dashboard', `
+  const dbNotice = dbOffline ? `
+    <div class="glass-card" style="border-left:5px solid #f59e0b; background:#fffbeb; color:#92400e; margin-top:0;">
+      <b>⚠️ Database Running in Local Safe Mode</b><br>
+      <small>PostgreSQL host could not be reached (${h(dbLastError)}). All portal features work right now, but please update <code>DATABASE_URL</code> in Render Environment Variables with an active Neon or Render PostgreSQL URL for permanent cloud storage.</small>
+    </div>
+  ` : '';
+  res.set('Cache-Control', 'no-store').send(A(req, 'Admin Dashboard', dbNotice + `
     <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-left:5px solid ${electionActive ? '#10b981' : '#ef4444'}; margin-top:0;">
       <div>
         <b style="font-size:14.5px;">🗳️ Election Portal Status: ${electionActive ? '<span style="color:#10b981">ON (Students Can Vote)</span>' : '<span style="color:#ef4444">OFF (Hidden from Students)</span>'}</b><br>
@@ -2903,7 +3212,7 @@ app.post('/admin/attendance', guard('meetings'), async (req, res) => {
 app.get('/admin/backup', guard('backup'), async (req, res) => {
   if (!req.query.go) return res.send(A(req, 'Backup', `<div class="glass-card" style="text-align:center;padding:40px"><h3>💾 Database Backup</h3><p style="margin:12px 0">Download full JSON snapshot.</p><a class="btn" href="/admin/backup?go=1">⬇ Download Backup</a></div>`));
   const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU' };
-  for (const t of ['members','posts','polls','poll_votes','certificates','forum_posts','forum_replies','leaders','meetings','support_requests','transactions','finance_reports','staff','audit_logs']) out[t] = await q(`SELECT * FROM ${t}`);
+  for (const t of ['members','posts','polls','poll_votes','certificates','forum_posts','forum_replies','leaders','meetings','support_requests','transactions','finance_reports','staff','audit_logs','member_payments','lost_found','mentor_requests','attendance_sessions','attendance_logs','alumni','anonymous_suggestions','media_hub','targeted_broadcasts','site_settings']) out[t] = await q(`SELECT * FROM ${t}`);
   res.set('Content-Type', 'application/json').set('Content-Disposition', `attachment; filename="sikkoo-mandoo-backup-${new Date().toISOString().slice(0,10)}.json"`).send(JSON.stringify(out, null, 2));
 });
 
@@ -2931,7 +3240,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.3 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v8.4 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
