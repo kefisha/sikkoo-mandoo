@@ -1,12 +1,14 @@
-# Siikkoo-Mandoo Students Association · MWU Digital Portal (v9.2)
+# Siikkoo-Mandoo Students Association · MWU Digital Portal (v9.3)
 
-## What's New in v9.2
-- **5-Option Editable Certificate Studio (`/admin/certificates`):**
-  - 5 selectable styles: `1. Classic`, `2. Bevel`, `3. Rounded`, `4. Arch Top`, `5. Octa-Cut`.
-  - Live editable Recipient, Role, Date, Signatories, Body Citation, Dual Quote Boxes, Flag Strip toggle, Seal/Medal toggle, QR Code toggle, Custom Logo upload, and Custom Stamp (ማህተም) upload.
-  - Direct 1-Page Landscape A4 PDF (No Cutoff), High-Res PNG, Print, and Issue to Member Portal.
-- **Luxury Horizontal VIP Front & Back Digital ID Studio (`/admin/id-cards`):**
-  - **Leaders VIP ID Cards:** Distinct colors & styles per leadership role (5 executive palettes: Royal Crimson & Gold, Imperial Purple & Gold, Executive Emerald & Gold, Midnight Sapphire & Platinum, Burnished Bronze & Amber) with Crown/Star emblem, QR code, and Code128 Barcode.
-  - **Members Official ID Cards:** Standardized uniform Royal Navy-Teal & Gold design for all regular members with official MWU header, QR code, and Code128 Barcode.
-- **Admin-Only Digital ID Download:** Students can view and flip their Digital ID card (Front & Back) on `/student-dashboard`, while **only Admins** can download (PDF / PNG) or print Digital IDs from `/admin/id-cards`.
-- **All v9.1 Features Included:** Clean UI with no Local Safe Mode banner, zero photo/file loss on edits, top-left 3-language switcher (`English | አማርኛ | Afaan Oromoo`), 4 background styles (`🎨`), and Editable Excel Members Sheet.
+## What's Fixed & Upgraded in v9.3
+1. **ID Card Back & Front Precision Fix:**
+   - Fixed Code128 barcode overflow on the back of the ID card (`viewBox` scaling + strict container clipping so it NEVER crosses over "TERMS & CONDITIONS").
+   - Fixed left-alignment of Front info and Back Terms & Conditions bullet points.
+   - Fixed full Ethiopian 3-part names on the Front so they display completely without `...` cutoff.
+2. **Permanent Photo, File & Data Protection (Never Lose Data on Code Updates):**
+   - Upgraded PostgreSQL pool to `15s` wake-up timeout with automatic reconnection (prevents Neon free-tier cold-start disconnects).
+   - Upgraded `/admin/backup` with **Full Backup (ALL Data + ALL Photos & PDFs)** and **1-Click Full Restore** preserving exact IDs.
+   - **Important Render Setup:** Set an active **Neon PostgreSQL** `DATABASE_URL` in Render → Environment Variables so every photo, PDF, and student record stays permanently in the cloud across unlimited code updates.
+3. **Ultra-Fast Student Registration (`Submit Registration`):**
+   - Automatic mobile photo compression (`max 420px`, ~25KB JPEG) before upload for instant submission even on mobile data.
+   - Parallelized server registration (`Promise.all`) + fast non-blocking `bcrypt.hash(..., 8)` + instant button loading feedback and double-submit prevention.

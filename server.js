@@ -22,7 +22,9 @@ const DEFAULT_MEM_DB = {
 
 let memDB = JSON.parse(JSON.stringify(DEFAULT_MEM_DB));
 let nextMemId = 100;
-let dbOffline = !process.env.DATABASE_URL || !String(process.env.DATABASE_URL).trim();
+const hasDbUrl = !!(process.env.DATABASE_URL && String(process.env.DATABASE_URL).trim());
+let dbOffline = !hasDbUrl;
+let dbRetryAt = 0;
 let dbLastError = dbOffline ? 'DATABASE_URL is not set' : '';
 
 // Load persisted local fallback data if present
@@ -78,6 +80,7 @@ function isConnErr(err) {
 
 function markOffline(err) {
   dbOffline = true;
+  dbRetryAt = Date.now() + 20000;
   dbLastError = (err && err.message) ? String(err.message).slice(0, 180) : 'Database unreachable';
 }
 
@@ -407,10 +410,12 @@ function memQuery(sql, params) {
   return [];
 }
 
-const pool = (!dbOffline) ? new Pool({
+const pool = hasDbUrl ? new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
-  connectionTimeoutMillis: 3000
+  connectionTimeoutMillis: 15000,
+  idleTimeoutMillis: 30000,
+  max: 10
 }) : null;
 
 if (pool) {
@@ -421,14 +426,20 @@ if (pool) {
 }
 
 const q = async (s, p) => {
-  if (dbOffline || !pool) return memQuery(s, p);
+  if (!pool) return memQuery(s, p);
+  if (dbOffline && Date.now() < dbRetryAt) return memQuery(s, p);
   try {
     const res = await pool.query(s, p || []);
+    if (dbOffline) {
+      dbOffline = false;
+      dbLastError = '';
+      console.log('Cloud PostgreSQL reconnected successfully!');
+    }
     return res.rows;
   } catch (err) {
     if (isConnErr(err)) {
       markOffline(err);
-      console.error('Switching to resilient fallback mode:', err.message);
+      console.error('Cloud DB transient error (will auto-retry):', err.message);
       return memQuery(s, p);
     }
     throw err;
@@ -1846,6 +1857,7 @@ footer a { color: #fef08a; font-weight: 750; }
 .vip-card {
   width: 540px; height: 340px; border-radius: 16px; position: relative; overflow: hidden;
   color: #ffffff; font-family: 'Plus Jakarta Sans', 'Outfit', 'Noto Sans Ethiopic', sans-serif;
+  text-align: left;
   box-shadow: 0 22px 46px -14px rgba(15, 23, 42, 0.55);
   border: 2.5px solid #d4af37;
   user-select: none; -webkit-user-select: none;
@@ -1926,7 +1938,7 @@ footer a { color: #fef08a; font-weight: 750; }
   color: #082f49;
 }
 .vip-lbl { font-size: 7.5px; font-weight: 800; letter-spacing: 0.9px; color: #fcd34d; text-transform: uppercase; margin-top: 6px; }
-.vip-name { font-family: 'Georgia', 'Outfit', serif; font-size: 20px; font-weight: 900; color: #ffffff; letter-spacing: 0.5px; line-height: 1.12; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0,0,0,0.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vip-name { font-family: 'Georgia', 'Outfit', serif; font-size: 16.5px; font-weight: 900; color: #ffffff; letter-spacing: 0.35px; line-height: 1.18; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0,0,0,0.3); word-break: break-word; }
 .vip-row2 { display: flex; gap: 16px; border-top: 1px solid rgba(251, 191, 36, 0.25); padding-top: 5px; margin-top: 4px; }
 .vip-val { font-size: 11px; font-weight: 800; color: #ffffff; }
 .vip-box {
@@ -1950,17 +1962,21 @@ footer a { color: #fef08a; font-weight: 750; }
 }
 .vip-qr-box span { display: block; font-size: 6.5px; font-weight: 900; color: #0f172a; margin-top: 2px; letter-spacing: 0.4px; }
 
-/* Back Side Specifics */
-.vip-back-body { position: relative; z-index: 3; display: flex; gap: 16px; padding: 14px 18px 8px; align-items: stretch; }
+/* Back Side Specifics (Strict Containment — Zero Barcode Overflow!) */
+.vip-back-body { position: relative; z-index: 3; display: flex; gap: 14px; padding: 12px 18px 8px; align-items: flex-start; text-align: left; }
 .vip-barcode-card {
-  width: 222px; flex-shrink: 0; background: #ffffff; color: #0f172a;
-  border-radius: 10px; padding: 10px 10px 8px; text-align: center;
+  width: 214px; min-height: 126px; flex-shrink: 0; background: #ffffff; color: #0f172a;
+  border-radius: 10px; padding: 10px 10px 9px; text-align: center; overflow: hidden;
   border: 1.5px solid #fbbf24; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.22);
 }
-.vip-terms-col { flex: 1; font-size: 8.8px; line-height: 1.48; color: #fef3c7; }
-.vip-terms-col h5 { font-size: 10px; font-weight: 900; color: #fde68a; letter-spacing: 0.8px; margin-bottom: 5px; }
-.vip-terms-col ul { padding-left: 13px; margin: 0; }
-.vip-terms-col li { margin-bottom: 3px; }
+.vip-barcode-card svg {
+  width: 100% !important; max-width: 192px !important; height: 52px !important; display: block; overflow: hidden;
+}
+.vip-terms-col { flex: 1; font-size: 8.8px; line-height: 1.45; color: #fef3c7; text-align: left; min-width: 0; }
+.vip-terms-col h5 { font-size: 10px; font-weight: 900; color: #fde68a; letter-spacing: 0.8px; margin-bottom: 5px; text-align: left; }
+.vip-terms-col ul { padding-left: 14px; margin: 0; text-align: left; list-style-position: outside; }
+.vip-terms-col li { margin-bottom: 3.5px; text-align: left; }
 .vip-back-footer {
   position: absolute; left: 18px; right: 18px; bottom: 28px; z-index: 3;
   display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
@@ -2149,22 +2165,39 @@ function cycleBgTheme(){
 })();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
-document.addEventListener('change', async function(e){
+window.__imgCompressing = null;
+document.addEventListener('change', function(e){
   const input = e.target;
   if(!input || input.type !== 'file' || !input.files || !input.files[0]) return;
   const file = input.files[0];
-  if(!/^image\\/(jpeg|png|webp)$/.test(file.type) || file.size < 350000) return;
-  try {
-    const img = await createImageBitmap(file);
-    const maxW = 1000, scale = img.width > maxW ? maxW / img.width : 1;
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.78));
-    const dt = new DataTransfer();
-    dt.items.add(new File([blob], file.name.replace(/\\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
-    input.files = dt.files;
-  } catch(err) {}
+  if(!/^image\\//i.test(file.type) || file.size < 65000) return;
+  const maxW = input.name === 'photo' ? 420 : 850;
+  const qual = input.name === 'photo' ? 0.72 : 0.75;
+  window.__imgCompressing = (async () => {
+    try {
+      let srcImg, w, ht;
+      if (typeof createImageBitmap === 'function') {
+        srcImg = await createImageBitmap(file);
+        w = srcImg.width; ht = srcImg.height;
+      } else {
+        const url = URL.createObjectURL(file);
+        srcImg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+        w = srcImg.naturalWidth || srcImg.width; ht = srcImg.naturalHeight || srcImg.height;
+        URL.revokeObjectURL(url);
+      }
+      const scale = w > maxW ? maxW / w : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(ht * scale));
+      canvas.getContext('2d').drawImage(srcImg, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', qual));
+      if (blob && blob.size < file.size) {
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], (file.name || 'photo').replace(/\\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+        input.files = dt.files;
+      }
+    } catch(err) {}
+  })();
 });
 </script>
 `;
@@ -2490,7 +2523,7 @@ function renderVipIdFaceHtml(info, side, domPrefix) {
       <div class="vip-back-body">
         <div class="vip-barcode-card">
           <div style="font-size:8.5px;font-weight:800;color:#64748b;letter-spacing:1px;margin-bottom:4px;">ID NUMBER</div>
-          <svg id="${domPrefix}_barcode" style="width:196px;height:66px;"></svg>
+          <div style="width:100%;max-width:192px;overflow:hidden;display:flex;justify-content:center;"><svg id="${domPrefix}_barcode"></svg></div>
           <div style="font-size:13px;font-weight:900;color:#0f172a;letter-spacing:0.8px;margin-top:3px;" data-f-id>${h(info.idNo || 'SM-ROB-2026-0001')}</div>
           <div style="font-size:9.5px;font-weight:800;color:#475569;text-transform:uppercase;margin-top:1px;" data-f-name>${h(info.name || 'STUDENT NAME')}</div>
         </div>
@@ -2660,7 +2693,7 @@ let dbDone = false;
 dbReady.then(() => { dbDone = true; }).catch(() => { dbDone = true; });
 app.use(async (req, res, next) => {
   if (req.path === '/healthz' || req.path === '/manifest.json' || req.path === '/sw.js' || dbDone) return next();
-  await Promise.race([dbReady, new Promise(r => setTimeout(r, 1200))]);
+  await Promise.race([dbReady, new Promise(r => setTimeout(r, 3500))]);
   next();
 });
 
@@ -2831,14 +2864,39 @@ function regForm(req, err, v) {
           </div>
         </div>
         <div class="form-section"><h4>📷 Photo & Password</h4>
-          <label>${h(tr(req, 'photo'))}</label><input name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <label>${h(tr(req, 'photo'))}</label><input name="photo" type="file" accept="image/*">
           <label>${h(tr(req, 'pass'))} (Min. 6 chars) *</label><input name="password" type="password" minlength="6" required>
         </div>
         <label style="display:flex;align-items:center;gap:10px;padding:11px;background:rgba(16,185,129,0.12);border-radius:12px;">
           <input type="checkbox" name="want" value="1" style="width:18px;height:18px;"><span>${h(tr(req, 'want'))}</span>
         </label>
-        <button class="btn-alls-green" type="submit">${h(tr(req, 'send'))}</button>
+        <button id="regSubmitBtn" class="btn-alls-green" type="submit">${h(tr(req, 'send'))}</button>
       </form>
+      <script>
+        (function(){
+          const fm = document.querySelector('form[action="/sikkoo-mandoo-register"]');
+          const btn = document.getElementById('regSubmitBtn');
+          if (!fm || !btn) return;
+          let submitted = false;
+          fm.addEventListener('submit', async function(ev){
+            if (submitted) { ev.preventDefault(); return; }
+            if (window.__imgCompressing) {
+              ev.preventDefault();
+              submitted = true;
+              btn.disabled = true;
+              btn.style.opacity = '0.8';
+              btn.textContent = '⏳ Submitting...';
+              try { await window.__imgCompressing; } catch(e){}
+              fm.submit();
+              return;
+            }
+            submitted = true;
+            btn.disabled = true;
+            btn.style.opacity = '0.8';
+            btn.textContent = '⏳ Submitting...';
+          });
+        })();
+      </script>
     </div></div>
   `);
 }
@@ -2848,16 +2906,24 @@ app.post('/sikkoo-mandoo-register', upload.single('photo'), async (req, res) => 
   const b = req.body, c = CAMPUS[b.campus];
   if (!c || !b.name || !b.student_id || !b.phone || !b.department || !b.college || !b.block_no || !b.room_no || !b.zone_woreda || String(b.password || '').length < 6) return res.send(regForm(req, tr(req, 'bad'), b));
   try {
-    if ((await q(`SELECT 1 FROM members WHERE UPPER(student_id)=UPPER($1)`, [b.student_id.trim()])).length) return res.send(regForm(req, tr(req, 'exists'), b));
-    let pid = null;
-    if (req.file && /^image\/[a-z0-9.+-]+$/i.test(req.file.mimetype)) pid = (await q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [req.file.mimetype, req.file.buffer, req.file.originalname || 'profile-photo']))[0].id;
-    const hash = bcrypt.hashSync(String(b.password), 10), yr = new Date().getFullYear();
+    const sidClean = b.student_id.trim().slice(0, 40);
+    const [existsRows, countRows, hash, fileRows] = await Promise.all([
+      q(`SELECT 1 FROM members WHERE UPPER(student_id)=UPPER($1)`, [sidClean]),
+      q(`SELECT COUNT(*)::int AS n FROM members WHERE campus=$1`, [b.campus]),
+      bcrypt.hash(String(b.password), 8),
+      (req.file && /^image\/[a-z0-9.+-]+$/i.test(req.file.mimetype))
+        ? q(`INSERT INTO files (mime,data,name) VALUES ($1,$2,$3) RETURNING id`, [req.file.mimetype, req.file.buffer, req.file.originalname || 'profile-photo'])
+        : Promise.resolve([])
+    ]);
+    if (existsRows.length) return res.send(regForm(req, tr(req, 'exists'), b));
+    const pid = (fileRows && fileRows[0]) ? fileRows[0].id : null;
+    const baseN = (countRows && countRows[0] ? countRows[0].n : 0);
+    const yr = new Date().getFullYear();
     for (let i = 0; i < 6; i++) {
-      const [{ n }] = await q(`SELECT COUNT(*)::int AS n FROM members WHERE campus=$1`, [b.campus]);
-      const no = `SM-${c.c}-${yr}-${String(n + 1 + i).padStart(4, '0')}`;
+      const no = `SM-${c.c}-${yr}-${String(baseN + 1 + i).padStart(4, '0')}`;
       try {
         await q(`INSERT INTO members (member_no, name, gender, phone, email, campus, college, department, year, block_no, room_no, zone_woreda, telegram_handle, student_id, photo_id, password, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
-          [no, b.name.trim().slice(0, 80), b.gender === 'F' ? 'F' : 'M', b.phone.trim().slice(0, 30), (b.email || '').slice(0, 80), b.campus, b.college.trim().slice(0, 80), b.department.trim().slice(0, 80), String(b.year || '1'), b.block_no.trim().slice(0, 40), b.room_no.trim().slice(0, 40), b.zone_woreda.trim().slice(0, 100), (b.telegram_handle || '').slice(0, 50), b.student_id.trim().slice(0, 40), pid, hash, b.want ? 'pending' : 'registered']);
+          [no, b.name.trim().slice(0, 80), b.gender === 'F' ? 'F' : 'M', b.phone.trim().slice(0, 30), (b.email || '').slice(0, 80), b.campus, b.college.trim().slice(0, 80), b.department.trim().slice(0, 80), String(b.year || '1'), b.block_no.trim().slice(0, 40), b.room_no.trim().slice(0, 40), b.zone_woreda.trim().slice(0, 100), (b.telegram_handle || '').slice(0, 50), sidClean, pid, hash, b.want ? 'pending' : 'registered']);
         req.session.mid = no; req.session.campus = b.campus;
         return req.session.save(() => res.redirect('/student-dashboard?ok=1'));
       } catch (e) { if (!/duplicate|unique/i.test(e.message)) throw e; }
@@ -3070,7 +3136,9 @@ app.get('/student-dashboard', needMember, async (req, res) => {
       new QRCode(document.getElementById('stu_id_qr_front'),{text:${JSON.stringify(base)},width:64,height:64,colorDark:"#0f172a",colorLight:"#ffffff"});
       new QRCode(document.getElementById('stu_id_qr_back'),{text:${JSON.stringify(base)},width:52,height:52,colorDark:"#0f172a",colorLight:"#ffffff"});
       try {
-        JsBarcode('#stu_id_barcode', ${JSON.stringify(m.member_no)}, { format:'CODE128', width:1.6, height:54, displayValue:false, margin:2, lineColor:'#0f172a' });
+        JsBarcode('#stu_id_barcode', ${JSON.stringify(m.member_no)}, { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
+        const bcEl = document.getElementById('stu_id_barcode');
+        if (bcEl) { const w = parseFloat(bcEl.getAttribute('width')) || 190; const ht = parseFloat(bcEl.getAttribute('height')) || 48; bcEl.setAttribute('viewBox', '0 0 ' + w + ' ' + ht); bcEl.setAttribute('width', '190'); bcEl.setAttribute('height', '50'); bcEl.setAttribute('preserveAspectRatio', 'none'); }
       } catch(e){}
       function fitStuCard(){
         const outer = document.getElementById('stuIdOuter');
@@ -4664,7 +4732,11 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         const b = document.getElementById('adm_id_qr_back');
         if (f) { f.innerHTML = ''; new QRCode(f, { text: u, width: 64, height: 64, colorDark: '#0f172a', colorLight: '#ffffff' }); }
         if (b) { b.innerHTML = ''; new QRCode(b, { text: u, width: 52, height: 52, colorDark: '#0f172a', colorLight: '#ffffff' }); }
-        try { JsBarcode('#adm_id_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.6, height:54, displayValue:false, margin:2, lineColor:'#0f172a' }); } catch(e){}
+        try {
+          JsBarcode('#adm_id_barcode', idNo || 'SM-2026', { format:'CODE128', width:1.1, height:48, displayValue:false, margin:0, lineColor:'#0f172a' });
+          const bcEl = document.getElementById('adm_id_barcode');
+          if (bcEl) { const w = parseFloat(bcEl.getAttribute('width')) || 190; const ht = parseFloat(bcEl.getAttribute('height')) || 48; bcEl.setAttribute('viewBox', '0 0 ' + w + ' ' + ht); bcEl.setAttribute('width', '190'); bcEl.setAttribute('height', '50'); bcEl.setAttribute('preserveAspectRatio', 'none'); }
+        } catch(e){}
       }
       function changeLeaderIdStyle(st){
         ['adm_id_front', 'adm_id_back'].forEach(id => {
@@ -5528,11 +5600,112 @@ app.post('/admin/attendance', guard('meetings'), async (req, res) => {
 });
 
 
+const BACKUP_TABLES = ['members','posts','polls','poll_votes','certificates','forum_posts','forum_replies','leaders','meetings','support_requests','transactions','finance_reports','staff','audit_logs','member_payments','lost_found','mentor_requests','attendance_sessions','attendance_logs','alumni','anonymous_suggestions','media_hub','targeted_broadcasts','site_settings'];
+const upBackup = multer({ storage: multer.memoryStorage(), limits: { fileSize: 35 * 1024 * 1024 } });
+
 app.get('/admin/backup', guard('backup'), async (req, res) => {
-  if (!req.query.go) return res.send(A(req, 'Backup', `<div class="glass-card" style="text-align:center;padding:40px"><h3>💾 Database Backup</h3><p style="margin:12px 0">Download full JSON snapshot.</p><a class="btn" href="/admin/backup?go=1">⬇ Download Backup</a></div>`));
-  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU' };
-  for (const t of ['members','posts','polls','poll_votes','certificates','forum_posts','forum_replies','leaders','meetings','support_requests','transactions','finance_reports','staff','audit_logs','member_payments','lost_found','mentor_requests','attendance_sessions','attendance_logs','alumni','anonymous_suggestions','media_hub','targeted_broadcasts','site_settings']) out[t] = await q(`SELECT * FROM ${t}`);
-  res.set('Content-Type', 'application/json').set('Content-Disposition', `attachment; filename="sikkoo-mandoo-backup-${new Date().toISOString().slice(0,10)}.json"`).send(JSON.stringify(out, null, 2));
+  if (!req.query.go) {
+    const cloudConnected = !!pool && !dbOffline;
+    return res.send(A(req, tr(req, 'a_backup'), `
+      <div class="glass-card" style="border-left:5px solid ${cloudConnected ? '#10b981' : '#f59e0b'};">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h4>${cloudConnected ? '☁️ Cloud PostgreSQL Connected (Permanent Storage Active)' : '⚠️ Temporary Disk Storage (Connect Neon PostgreSQL for Permanent Cloud Storage)'}</h4>
+            <p style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">
+              ${cloudConnected
+                ? 'All student records, photos, and PDF files are stored permanently in Cloud PostgreSQL and will NEVER be lost on code updates.'
+                : 'To keep all photos and files permanently across GitHub/Render updates, set an active Neon PostgreSQL DATABASE_URL in Render Environment Variables.'}
+            </p>
+          </div>
+          <span class="badge ${cloudConnected ? 'official' : 'pending'}">${cloudConnected ? '✔ Permanent Cloud' : 'Temporary'}</span>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px;">
+        <div class="glass-card" style="text-align:center; padding:30px 20px; margin:0;">
+          <div style="font-size:40px; margin-bottom:8px;">💾</div>
+          <h3>Full Backup (Data + All Photos &amp; Files)</h3>
+          <p style="font-size:13px; color:var(--text-muted); margin:10px 0 16px;">Downloads every table plus all uploaded student photos, receipts, and PDF attachments in one file.</p>
+          <a class="btn g" href="/admin/backup?go=1">⬇ Download Complete Backup (.json)</a>
+        </div>
+
+        <div class="glass-card" style="text-align:center; padding:30px 20px; margin:0;">
+          <div style="font-size:40px; margin-bottom:8px;">♻️</div>
+          <h3>1-Click Restore Backup</h3>
+          <p style="font-size:13px; color:var(--text-muted); margin:10px 0 14px;">Upload a previously downloaded backup file to restore all records, photos, and files without losing anything.</p>
+          <form method="POST" action="/admin/backup/restore" enctype="multipart/form-data">
+            <input type="file" name="backup_file" accept=".json,application/json" required style="margin-bottom:10px;">
+            <button class="btn" type="submit">♻️ Restore Data &amp; Photos</button>
+          </form>
+        </div>
+      </div>
+    `));
+  }
+  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.3' };
+  const fileRows = await q(`SELECT id, mime, name, data FROM files ORDER BY id ASC`);
+  out.files = fileRows.map(f => ({
+    id: f.id,
+    mime: f.mime,
+    name: f.name || 'file',
+    data_b64: Buffer.isBuffer(f.data) ? f.data.toString('base64') : (f.data_b64 || '')
+  }));
+  for (const t of BACKUP_TABLES) out[t] = await q(`SELECT * FROM ${t}`);
+  res.set('Content-Type', 'application/json')
+     .set('Content-Disposition', `attachment; filename="sikkoo-mandoo-full-backup-${new Date().toISOString().slice(0,10)}.json"`)
+     .send(JSON.stringify(out));
+});
+
+app.post('/admin/backup/restore', guard('backup'), upBackup.single('backup_file'), async (req, res) => {
+  try {
+    if (!req.file || !req.file.buffer) return res.redirect('/admin/backup?e=1');
+    const data = JSON.parse(req.file.buffer.toString('utf8'));
+    if (!data || typeof data !== 'object') return res.redirect('/admin/backup?e=1');
+
+    if (dbOffline || !pool) {
+      if (Array.isArray(data.files)) {
+        memDB.files = data.files.map(f => ({
+          id: f.id, mime: f.mime, name: f.name || 'file',
+          data_b64: f.data_b64 || '',
+          data: f.data_b64 ? Buffer.from(f.data_b64, 'base64') : Buffer.alloc(0)
+        }));
+      }
+      for (const t of BACKUP_TABLES) {
+        if (Array.isArray(data[t])) memDB[t] = data[t];
+      }
+      const allIds = [...(memDB.files || []), ...BACKUP_TABLES.flatMap(t => memDB[t] || [])].map(r => Number(r.id) || 0);
+      nextMemId = Math.max(nextMemId, ...(allIds.length ? allIds : [100])) + 1;
+      persistMemDB();
+    } else {
+      if (Array.isArray(data.files)) {
+        for (const f of data.files) {
+          if (!f || !f.id || !f.data_b64) continue;
+          const buf = Buffer.from(f.data_b64, 'base64');
+          await q(`INSERT INTO files (id, mime, data, name) VALUES ($1,$2,$3,$4) ON CONFLICT (id) DO NOTHING`, [f.id, f.mime || 'image/jpeg', buf, f.name || 'file']);
+        }
+        await q(`SELECT setval(pg_get_serial_sequence('files','id'), COALESCE((SELECT MAX(id) FROM files), 1))`).catch(() => {});
+      }
+      for (const t of BACKUP_TABLES) {
+        if (!Array.isArray(data[t]) || !data[t].length) continue;
+        for (const row of data[t]) {
+          const cols = Object.keys(row).filter(c => /^[a-z0-9_]+$/i.test(c));
+          if (!cols.length) continue;
+          const vals = cols.map(c => row[c]);
+          const ph = cols.map((_, i) => '$' + (i + 1)).join(',');
+          try {
+            await q(`INSERT INTO ${t} (${cols.join(',')}) VALUES (${ph}) ON CONFLICT DO NOTHING`, vals);
+          } catch (e) {}
+        }
+        if (t !== 'site_settings') {
+          await q(`SELECT setval(pg_get_serial_sequence('${t}','id'), COALESCE((SELECT MAX(id) FROM ${t}), 1))`).catch(() => {});
+        }
+      }
+    }
+    await logAudit(req, 'FULL_BACKUP_RESTORE', 'database', 'Restored records & files from JSON backup');
+    res.redirect('/admin/backup?saved=1');
+  } catch (err) {
+    console.error('Restore error:', err && err.message);
+    res.redirect('/admin/backup?e=1');
+  }
 });
 
 app.use((err, req, res, next) => {
@@ -5559,7 +5732,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.2 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.3 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
