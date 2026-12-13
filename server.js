@@ -22,10 +22,19 @@ const DEFAULT_MEM_DB = {
 
 let memDB = JSON.parse(JSON.stringify(DEFAULT_MEM_DB));
 let nextMemId = 100;
-const hasDbUrl = !!(process.env.DATABASE_URL && String(process.env.DATABASE_URL).trim());
+function cleanDbUrl(raw) {
+  let u = String(raw || '').trim();
+  u = u.replace(/^psql\s+/i, '').trim();
+  if ((u.startsWith("'") && u.endsWith("'")) || (u.startsWith('"') && u.endsWith('"'))) {
+    u = u.slice(1, -1).trim();
+  }
+  return u;
+}
+const CLEAN_DB_URL = cleanDbUrl(process.env.DATABASE_URL);
+const hasDbUrl = /^postgres(ql)?:\/\//i.test(CLEAN_DB_URL);
 let dbOffline = !hasDbUrl;
 let dbRetryAt = 0;
-let dbLastError = dbOffline ? 'DATABASE_URL is not set' : '';
+let dbLastError = dbOffline ? (process.env.DATABASE_URL ? 'Invalid DATABASE_URL format' : 'DATABASE_URL is not set') : '';
 
 // Load persisted local fallback data if present
 try {
@@ -411,9 +420,9 @@ function memQuery(sql, params) {
 }
 
 const pool = hasDbUrl ? new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: CLEAN_DB_URL,
   ssl: { rejectUnauthorized: false },
-  connectionTimeoutMillis: 15000,
+  connectionTimeoutMillis: 20000,
   idleTimeoutMillis: 30000,
   max: 10
 }) : null;
@@ -421,7 +430,6 @@ const pool = hasDbUrl ? new Pool({
 if (pool) {
   pool.on('error', err => {
     console.error('PG Pool error:', err.message);
-    if (isConnErr(err)) markOffline(err);
   });
 }
 
@@ -433,13 +441,11 @@ const q = async (s, p) => {
     if (dbOffline) {
       dbOffline = false;
       dbLastError = '';
-      console.log('Cloud PostgreSQL reconnected successfully!');
     }
     return res.rows;
   } catch (err) {
     if (isConnErr(err)) {
       markOffline(err);
-      console.error('Cloud DB transient error (will auto-retry):', err.message);
       return memQuery(s, p);
     }
     throw err;
@@ -2721,14 +2727,702 @@ const dbReady = (async () => {
 
 let dbDone = false;
 dbReady.then(() => { dbDone = true; }).catch(() => { dbDone = true; });
-app.use(async (req, res, next) => {
+app.use((req, res, next) => {
   if (req.path === '/healthz' || req.path === '/manifest.json' || req.path === '/sw.js' || dbDone) return next();
-  await Promise.race([dbReady, new Promise(r => setTimeout(r, 3500))]);
-  next();
+  Promise.race([dbReady, new Promise(r => setTimeout(r, 1200))]).then(() => next(), () => next());
 });
 
 
 // ---------- UNIVERSAL HTTP/HTTPS EXPORT RELAY (ANDROID WEBVIEW + DESKTOP SAFE) ----------
+
+// ---------- INSTANT SERVER-SIDE A4 ID CARD ENGINE (PDF + WORD .DOC, <1s ON ANDROID!) ----------
+const CODE128_PATTERNS = [
+  "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+  "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+  "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+  "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+  "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+  "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+  "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+  "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+  "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+  "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+  "114131","311141","411131","211412","211214","211232","2331112"
+];
+
+function encodeCode128B(text) {
+  const s = String(text || 'SM-2026');
+  const codes = [104];
+  let cs = 104;
+  for (let i = 0; i < s.length; i++) {
+    let v = s.charCodeAt(i) - 32;
+    if (v < 0 || v > 94) v = 13;
+    codes.push(v);
+    cs += (i + 1) * v;
+  }
+  codes.push(cs % 103);
+  codes.push(106);
+  const runs = [];
+  for (const c of codes) {
+    for (const d of CODE128_PATTERNS[c]) runs.push(Number(d));
+  }
+  return runs;
+}
+
+const QR_VER_L = { 1: [21, 19, 7, 1], 2: [25, 34, 10, 1], 3: [29, 55, 15, 1], 4: [33, 80, 20, 1], 5: [37, 108, 26, 1], 6: [41, 136, 18, 2] };
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+})();
+function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+function rsEncode(data, nsym) {
+  let g = [1];
+  for (let i = 0; i < nsym; i++) {
+    const ng = new Array(g.length + 1).fill(0);
+    for (let j = 0; j < g.length; j++) {
+      ng[j] ^= g[j];
+      ng[j + 1] ^= gfMul(g[j], GF_EXP[i]);
+    }
+    g = ng;
+  }
+  const res = data.concat(new Array(nsym).fill(0));
+  for (let i = 0; i < data.length; i++) {
+    const c = res[i];
+    if (c !== 0) {
+      for (let j = 1; j < g.length; j++) res[i + j] ^= gfMul(g[j], c);
+    }
+  }
+  return res.slice(data.length);
+}
+
+function makeQrMatrix(text) {
+  const rawBuf = Buffer.from(String(text || ''), 'utf8');
+  let ver = 6;
+  for (let v = 1; v <= 6; v++) {
+    if (rawBuf.length + 2 <= QR_VER_L[v][1]) { ver = v; break; }
+  }
+  const [size, dataCap, ecPerBlk, nBlk] = QR_VER_L[ver];
+  const raw = rawBuf.slice(0, dataCap - 2);
+  const bits = [];
+  const pushBits = (val, n) => { for (let b = n - 1; b >= 0; b--) bits.push((val >> b) & 1); };
+  pushBits(4, 4);
+  pushBits(raw.length, 8);
+  for (const byte of raw) pushBits(byte, 8);
+  pushBits(0, Math.min(4, dataCap * 8 - bits.length));
+  while (bits.length % 8 !== 0) bits.push(0);
+  let pi = 0;
+  while (bits.length < dataCap * 8) { pushBits(pi % 2 === 0 ? 0xEC : 0x11, 8); pi++; }
+  const cw = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let v = 0;
+    for (let b = 0; b < 8; b++) v = (v << 1) | bits[i + b];
+    cw.push(v);
+  }
+  const blkLen = Math.floor(dataCap / nBlk);
+  const dBlks = [], eBlks = [];
+  for (let b = 0; b < nBlk; b++) {
+    const blk = cw.slice(b * blkLen, (b + 1) * blkLen);
+    dBlks.push(blk);
+    eBlks.push(rsEncode(blk, ecPerBlk));
+  }
+  const fcw = [];
+  for (let i = 0; i < blkLen; i++) for (let b = 0; b < nBlk; b++) fcw.push(dBlks[b][i]);
+  for (let i = 0; i < ecPerBlk; i++) for (let b = 0; b < nBlk; b++) fcw.push(eBlks[b][i]);
+
+  const mat = Array.from({ length: size }, () => new Array(size).fill(false));
+  const func = Array.from({ length: size }, () => new Array(size).fill(false));
+  const sf = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = v; func[r][c] = true; } };
+  const finder = (r0, c0) => {
+    for (let dr = -1; dr <= 7; dr++) {
+      for (let dc = -1; dc <= 7; dc++) {
+        const inO = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+        const onB = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+        const inI = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+        sf(r0 + dr, c0 + dc, inO && (onB || inI));
+      }
+    }
+  };
+  finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+  if (ver >= 2) {
+    const ac = size - 7;
+    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) sf(ac + dr, ac + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0));
+  }
+  for (let i = 8; i < size - 8; i++) { sf(6, i, i % 2 === 0); sf(i, 6, i % 2 === 0); }
+  sf(size - 8, 8, true);
+  for (let i = 0; i < 9; i++) { if (!func[8][i]) sf(8, i, false); if (!func[i][8]) sf(i, 8, false); }
+  for (let i = 0; i < 8; i++) { if (!func[8][size - 1 - i]) sf(8, size - 1 - i, false); if (!func[size - 1 - i][8]) sf(size - 1 - i, 8, false); }
+
+  const abits = [];
+  for (const byte of fcw) for (let k = 7; k >= 0; k--) abits.push((byte >> k) & 1);
+  let bi = 0, col = size - 1, up = true;
+  while (col > 0) {
+    if (col === 6) col--;
+    for (let step = 0; step < size; step++) {
+      const r = up ? (size - 1 - step) : step;
+      for (const dc of [0, -1]) {
+        const c = col + dc;
+        if (!func[r][c]) {
+          let bit = bi < abits.length ? abits[bi++] : 0;
+          if ((r + c) % 2 === 0) bit ^= 1;
+          mat[r][c] = Boolean(bit);
+        }
+      }
+    }
+    up = !up;
+    col -= 2;
+  }
+  const fmt = 0x77C4;
+  for (let i = 0; i < 6; i++) {
+    const bit = Boolean((fmt >> i) & 1);
+    mat[8][i] = bit;
+    mat[size - 1 - i][8] = bit;
+  }
+  mat[8][7] = Boolean((fmt >> 6) & 1); mat[size - 7][8] = Boolean((fmt >> 6) & 1);
+  mat[8][8] = Boolean((fmt >> 7) & 1); mat[8][size - 8] = Boolean((fmt >> 7) & 1);
+  mat[7][8] = Boolean((fmt >> 8) & 1); mat[8][size - 7] = Boolean((fmt >> 8) & 1);
+  for (let i = 9; i < 15; i++) {
+    const bit = Boolean((fmt >> i) & 1);
+    mat[14 - i][8] = bit;
+    mat[8][size - 15 + i] = bit;
+  }
+  return mat;
+}
+
+function qrToSvg(text, pxSize) {
+  const mat = makeQrMatrix(text);
+  const sz = mat.length;
+  let rects = '';
+  for (let r = 0; r < sz; r++) {
+    for (let c = 0; c < sz; c++) {
+      if (mat[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pxSize}" height="${pxSize}" viewBox="0 0 ${sz} ${sz}" shape-rendering="crispEdges"><rect width="${sz}" height="${sz}" fill="#fff"/><g fill="#0f172a">${rects}</g></svg>`;
+}
+
+function code128ToSvg(text, w, hPx) {
+  const runs = encodeCode128B(text);
+  const tot = runs.reduce((a, b) => a + b, 0);
+  let x = 0, rects = '';
+  for (let i = 0; i < runs.length; i++) {
+    if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${runs[i]}" height="48"/>`;
+    x += runs[i];
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hPx}" viewBox="0 0 ${tot} 48" preserveAspectRatio="none" shape-rendering="crispEdges"><g fill="#0f172a">${rects}</g></svg>`;
+}
+
+function parseJpegInfo(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
+  let i = 2;
+  while (i + 4 < buf.length) {
+    if (buf[i] !== 0xFF) { i++; continue; }
+    const m = buf[i + 1];
+    if (m === 0xD8 || m === 0xD9 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+    const segLen = (buf[i + 2] << 8) | buf[i + 3];
+    if (segLen < 2) break;
+    if (m === 0xC0 || m === 0xC1 || m === 0xC2) {
+      const h = (buf[i + 5] << 8) | buf[i + 6];
+      const w = (buf[i + 7] << 8) | buf[i + 8];
+      const comp = buf[i + 9];
+      if (w > 0 && h > 0 && (comp === 1 || comp === 3)) return { w, h, comp };
+    }
+    i += 2 + segLen;
+  }
+  return null;
+}
+
+function decodePngToPdfImage(buf) {
+  try {
+    if (!Buffer.isBuffer(buf) || buf.length < 24 || buf[0] !== 0x89 || buf[1] !== 0x50) return null;
+    let off = 8, w = 0, h = 0, bd = 0, ct = 0, plte = null;
+    const idatChunks = [];
+    while (off + 8 <= buf.length) {
+      const ln = buf.readUInt32BE(off);
+      const ctype = buf.toString('ascii', off + 4, off + 8);
+      const chunk = buf.slice(off + 8, off + 8 + ln);
+      off += 12 + ln;
+      if (ctype === 'IHDR') {
+        w = chunk.readUInt32BE(0);
+        h = chunk.readUInt32BE(4);
+        bd = chunk[8];
+        ct = chunk[9];
+        if (bd !== 8 || chunk[12] !== 0) return null; // Only 8-bit non-interlaced
+      } else if (ctype === 'PLTE') {
+        plte = chunk;
+      } else if (ctype === 'IDAT') {
+        idatChunks.push(chunk);
+      } else if (ctype === 'IEND') {
+        break;
+      }
+    }
+    const chMap = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+    const ch = chMap[ct];
+    if (!w || !h || !ch) return null;
+    const raw = zlib.inflateSync(Buffer.concat(idatChunks));
+    const stride = w * ch;
+    const prev = Buffer.alloc(stride);
+    const rgb = Buffer.alloc(w * h * 3);
+    let pos = 0, outPos = 0;
+    const paeth = (a, b, c) => {
+      const p = a + b - c;
+      const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      return (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+    };
+    for (let y = 0; y < h; y++) {
+      const flt = raw[pos++];
+      const cur = Buffer.from(raw.slice(pos, pos + stride));
+      pos += stride;
+      if (flt === 1) {
+        for (let i = ch; i < stride; i++) cur[i] = (cur[i] + cur[i - ch]) & 255;
+      } else if (flt === 2) {
+        for (let i = 0; i < stride; i++) cur[i] = (cur[i] + prev[i]) & 255;
+      } else if (flt === 3) {
+        for (let i = 0; i < stride; i++) {
+          const a = i >= ch ? cur[i - ch] : 0;
+          cur[i] = (cur[i] + ((a + prev[i]) >> 1)) & 255;
+        }
+      } else if (flt === 4) {
+        for (let i = 0; i < stride; i++) {
+          const a = i >= ch ? cur[i - ch] : 0;
+          const b = prev[i];
+          const c = i >= ch ? prev[i - ch] : 0;
+          cur[i] = (cur[i] + paeth(a, b, c)) & 255;
+        }
+      }
+      cur.copy(prev);
+      for (let x = 0; x < w; x++) {
+        if (ct === 2) {
+          rgb[outPos++] = cur[x * 3]; rgb[outPos++] = cur[x * 3 + 1]; rgb[outPos++] = cur[x * 3 + 2];
+        } else if (ct === 6) {
+          const r = cur[x * 4], g = cur[x * 4 + 1], b = cur[x * 4 + 2], a = cur[x * 4 + 3];
+          rgb[outPos++] = (r * a + 255 * (255 - a)) >> 8;
+          rgb[outPos++] = (g * a + 255 * (255 - a)) >> 8;
+          rgb[outPos++] = (b * a + 255 * (255 - a)) >> 8;
+        } else if (ct === 0) {
+          const g = cur[x]; rgb[outPos++] = g; rgb[outPos++] = g; rgb[outPos++] = g;
+        } else if (ct === 4) {
+          const g = cur[x * 2], a = cur[x * 2 + 1];
+          const v = (g * a + 255 * (255 - a)) >> 8;
+          rgb[outPos++] = v; rgb[outPos++] = v; rgb[outPos++] = v;
+        } else if (ct === 3 && plte) {
+          const idx = cur[x] * 3;
+          rgb[outPos++] = plte[idx] || 255; rgb[outPos++] = plte[idx + 1] || 255; rgb[outPos++] = plte[idx + 2] || 255;
+        }
+      }
+    }
+    return { w, h, comp: 3, filter: '/FlateDecode', data: zlib.deflateSync(rgb) };
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildImagePdfXObj(buf) {
+  if (!Buffer.isBuffer(buf) || !buf.length) return null;
+  const jpg = parseJpegInfo(buf);
+  if (jpg) return { w: jpg.w, h: jpg.h, comp: jpg.comp, filter: '/DCTDecode', data: buf };
+  return decodePngToPdfImage(buf);
+}
+
+let cachedLogoPdfObj = null;
+function getLogoPdfObj() {
+  if (!cachedLogoPdfObj) cachedLogoPdfObj = buildImagePdfXObj(ODAA_LOGO_BUF);
+  return cachedLogoPdfObj;
+}
+
+function pdfEsc(s) {
+  const clean = String(s == null ? '' : s).replace(/[^\x20-\x7E]/g, ' ');
+  return clean.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+
+const PDF_ID_PALETTES = {
+  crimson_gold:    [[0.46, 0.11, 0.10], [0.35, 0.07, 0.07], [0.96, 0.65, 0.08], [0.98, 0.85, 0.35]],
+  imperial_purple: [[0.24, 0.09, 0.45], [0.16, 0.06, 0.33], [0.96, 0.68, 0.10], [0.98, 0.88, 0.42]],
+  emerald_gold:    [[0.03, 0.35, 0.26], [0.02, 0.24, 0.18], [0.96, 0.68, 0.10], [0.98, 0.88, 0.42]],
+  sapphire_silver: [[0.08, 0.18, 0.44], [0.05, 0.12, 0.32], [0.45, 0.72, 0.96], [0.82, 0.92, 1.00]],
+  bronze_amber:    [[0.36, 0.15, 0.03], [0.24, 0.09, 0.02], [0.95, 0.62, 0.08], [0.98, 0.86, 0.38]],
+  member_uniform:  [[0.06, 0.20, 0.40], [0.05, 0.32, 0.42], [0.14, 0.68, 0.92], [0.55, 0.88, 1.00]]
+};
+
+function generateA4IdSheetPdf(cards, verifyHost, customLogoBuf) {
+  const MM = 72.0 / 25.4;
+  const PAGE_W = 210 * MM, PAGE_H = 297 * MM;
+  const CARD_W = 85.6 * MM, CARD_H = 54.0 * MM;
+  const GAP_X = 6.0 * MM, GAP_Y = 9.0 * MM;
+  const MARGIN_X = (PAGE_W - (CARD_W * 2 + GAP_X)) / 2;
+  const MARGIN_Y = (PAGE_H - (CARD_H * 4 + GAP_Y * 3)) / 2;
+
+  const objs = [];
+  const addObj = buf => { objs.push(buf); return objs.length; };
+
+  addObj(Buffer.from('<< /Type /Catalog /Pages 2 0 R >>')); // 1
+  addObj(Buffer.alloc(0)); // 2: Pages placeholder
+  addObj(Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')); // 3
+  addObj(Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')); // 4
+  addObj(Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>')); // 5
+
+  const logoImg = (customLogoBuf && buildImagePdfXObj(customLogoBuf)) || getLogoPdfObj();
+  let logoObjId = 0;
+  if (logoImg) {
+    const hdr = Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${logoImg.w} /Height ${logoImg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ${logoImg.filter} /Length ${logoImg.data.length} >>\nstream\n`);
+    logoObjId = addObj(Buffer.concat([hdr, logoImg.data, Buffer.from('\nendstream')]));
+  }
+
+  // Embed each unique photo once
+  const photoObjMap = new Map();
+  for (const c of cards) {
+    if (c.photoBuf && !photoObjMap.has(c.photoKey)) {
+      const pImg = buildImagePdfXObj(c.photoBuf);
+      if (pImg) {
+        const cs = pImg.comp === 1 ? '/DeviceGray' : '/DeviceRGB';
+        const hdr = Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${pImg.w} /Height ${pImg.h} /ColorSpace ${cs} /BitsPerComponent 8 /Filter ${pImg.filter} /Length ${pImg.data.length} >>\nstream\n`);
+        photoObjMap.set(c.photoKey, addObj(Buffer.concat([hdr, pImg.data, Buffer.from('\nendstream')])));
+      }
+    }
+  }
+
+  const pageIds = [];
+  for (let start = 0; start < cards.length; start += 4) {
+    const chunk = cards.slice(start, start + 4);
+    const ops = [];
+    const xObjRefs = [];
+    if (logoObjId) xObjRefs.push(`/ImLogo ${logoObjId} 0 R`);
+
+    const rgbFill = c => ops.push(`${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)} rg`);
+    const rgbStroke = c => ops.push(`${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)} RG`);
+    const rectFill = (x, y, w, h, c) => { rgbFill(c); ops.push(`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); };
+    const rectStroke = (x, y, w, h, c, lw = 1.0) => { rgbStroke(c); ops.push(`${lw.toFixed(2)} w ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`); };
+    const drawText = (x, y, txt, font = '/F2', size = 8, c = [1, 1, 1]) => {
+      rgbFill(c);
+      ops.push(`BT ${font} ${size.toFixed(2)} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${pdfEsc(txt)}) Tj ET`);
+    };
+
+    chunk.forEach((card, idx) => {
+      const topY = PAGE_H - MARGIN_Y - idx * (CARD_H + GAP_Y);
+      const y0 = topY - CARD_H;
+      const fx = MARGIN_X;
+      const bx = MARGIN_X + CARD_W + GAP_X;
+      const [bg1, bg2, acc, goldHi] = PDF_ID_PALETTES[card.style] || PDF_ID_PALETTES.member_uniform;
+
+      // ===== FRONT =====
+      rectFill(fx, y0, CARD_W, CARD_H, bg1);
+      rectFill(fx, y0, CARD_W, CARD_H * 0.42, bg2);
+      rectStroke(fx + 0.8, y0 + 0.8, CARD_W - 1.6, CARD_H - 1.6, acc, 1.5);
+      rectStroke(fx + 3.2, y0 + 3.2, CARD_W - 6.4, CARD_H - 6.4, goldHi, 0.6);
+
+      const hdrH = 26.0;
+      const hdrY = y0 + CARD_H - hdrH - 3.2;
+      ops.push(`${acc[0].toFixed(3)} ${acc[1].toFixed(3)} ${acc[2].toFixed(3)} RG 0.5 w ${(fx + 4).toFixed(2)} ${hdrY.toFixed(2)} m ${(fx + CARD_W - 4).toFixed(2)} ${hdrY.toFixed(2)} l S`);
+      rectFill(fx + 7, hdrY + 3, 20, 20, [1, 1, 1]);
+      rectStroke(fx + 7, hdrY + 3, 20, 20, acc, 1.0);
+      if (logoObjId) ops.push(`q 18 0 0 18 ${(fx + 8).toFixed(2)} ${(hdrY + 4).toFixed(2)} cm /ImLogo Do Q`);
+
+      drawText(fx + 31, hdrY + 15.5, 'MADDA WALABU UNIVERSITY', '/F3', 8.2, [1.0, 0.96, 0.82]);
+      drawText(fx + 31, hdrY + 8.5, card.isLeader ? 'SIIKKOO-MANDOO · VIP LEADERSHIP BADGE' : 'SIIKKOO-MANDOO · OFFICIAL MEMBER ID', '/F2', 5.2, goldHi);
+      drawText(fx + 31, hdrY + 3.0, 'OFFICIAL ASSOCIATION IDENTIFICATION', '/F1', 4.2, [0.90, 0.92, 0.96]);
+
+      rectFill(fx + CARD_W - 26, hdrY + 4, 19, 18, [1, 1, 1]);
+      rectStroke(fx + CARD_W - 26, hdrY + 4, 19, 18, acc, 0.9);
+      drawText(fx + CARD_W - 23.5, hdrY + 10.5, 'MWU', '/F2', 5.8, [0.06, 0.09, 0.16]);
+
+      // Photo
+      const px = fx + 8, py = y0 + 34, pwPt = 46, phPt = 54;
+      rectFill(px - 1, py - 1, pwPt + 2, phPt + 2, acc);
+      const pObjId = photoObjMap.get(card.photoKey);
+      if (pObjId) {
+        const imName = `/ImP${idx}`;
+        xObjRefs.push(`${imName} ${pObjId} 0 R`);
+        ops.push(`q ${pwPt.toFixed(2)} 0 0 ${phPt.toFixed(2)} ${px.toFixed(2)} ${py.toFixed(2)} cm ${imName} Do Q`);
+      } else {
+        rectFill(px, py, pwPt, phPt, [0.89, 0.91, 0.94]);
+        drawText(px + 9, py + 24, 'PHOTO', '/F2', 7.0, [0.39, 0.45, 0.55]);
+      }
+
+      rectFill(px - 1, py - 8, pwPt + 2, 7.5, acc);
+      drawText(px + 2.5, py - 6.0, card.isLeader ? 'LEADER VERIFIED' : 'OFFICIAL MEMBER', '/F2', 4.3, [0.12, 0.05, 0.02]);
+
+      rectFill(px - 1, y0 + 7, pwPt + 2, 16, [0.04, 0.06, 0.12]);
+      rectStroke(px - 1, y0 + 7, pwPt + 2, 16, acc, 0.5);
+      drawText(px + 1.5, y0 + 16.5, `Valid From: ${card.validFrom}`, '/F1', 4.3, [0.98, 0.95, 0.85]);
+      drawText(px + 1.5, y0 + 9.5, `Valid To:   ${card.validTo}`, '/F1', 4.3, [0.98, 0.95, 0.85]);
+
+      // Info Column
+      const ix = fx + 60, iw = 132;
+      rectFill(ix, y0 + 78, iw, 12.5, acc);
+      drawText(ix + 6, y0 + 81.8, String(card.roleTitle || '').slice(0, 30), '/F2', 6.0, [0.10, 0.04, 0.02]);
+
+      drawText(ix, y0 + 70.5, 'FULL NAME', '/F2', 4.3, goldHi);
+      drawText(ix, y0 + 61.5, String(card.name || '').toUpperCase().slice(0, 26), '/F3', 8.2, [1, 1, 1]);
+
+      drawText(ix, y0 + 53.0, 'ID NUMBER', '/F2', 4.2, goldHi);
+      drawText(ix, y0 + 45.8, String(card.idNo || ''), '/F2', 5.8, [1, 1, 1]);
+      drawText(ix + 68, y0 + 53.0, 'PHONE', '/F2', 4.2, goldHi);
+      drawText(ix + 68, y0 + 45.8, String(card.phone || ''), '/F2', 5.8, [1, 1, 1]);
+
+      rectFill(ix, y0 + 26, iw, 16, [0.04, 0.06, 0.12]);
+      rectStroke(ix, y0 + 26, iw, 16, acc, 0.5);
+      drawText(ix + 4, y0 + 36.2, 'DEPARTMENT & CAMPUS', '/F2', 4.0, goldHi);
+      drawText(ix + 4, y0 + 29.0, `${card.department} · ${card.campusLabel}`.slice(0, 34), '/F2', 5.6, [1, 1, 1]);
+
+      rectFill(ix, y0 + 7, iw, 16, [0.04, 0.06, 0.12]);
+      rectStroke(ix, y0 + 7, iw, 16, acc, 0.5);
+      drawText(ix + 4, y0 + 17.2, 'UNIVERSITY STUDENT ID / DORM', '/F2', 4.0, goldHi);
+      drawText(ix + 4, y0 + 10.0, `${card.studentId} · ${card.dorm}`.slice(0, 34), '/F2', 5.6, [1, 1, 1]);
+
+      // Right Medal + QR
+      const rx = fx + CARD_W - 43;
+      rectFill(rx + 6, y0 + 62, 22, 22, acc);
+      rectStroke(rx + 6, y0 + 62, 22, 22, [1, 1, 1], 0.9);
+      drawText(rx + 10, y0 + 72, card.isLeader ? 'VIP' : 'MWU', '/F2', 5.8, [0.10, 0.04, 0.02]);
+      drawText(rx + 8.5, y0 + 65.5, 'VERIFIED', '/F2', 3.5, [0.10, 0.04, 0.02]);
+
+      const qrBoxX = rx, qrBoxY = y0 + 7, qrBoxS = 36;
+      rectFill(qrBoxX, qrBoxY, qrBoxS, qrBoxS + 6, [1, 1, 1]);
+      rectStroke(qrBoxX, qrBoxY, qrBoxS, qrBoxS + 6, acc, 0.8);
+      const qmat = makeQrMatrix(verifyHost + encodeURIComponent(card.idNo));
+      const qsz = qmat.length;
+      const cell = (qrBoxS - 4) / qsz;
+      rgbFill([0.06, 0.09, 0.16]);
+      for (let r = 0; r < qsz; r++) {
+        for (let c = 0; c < qsz; c++) {
+          if (qmat[r][c]) {
+            ops.push(`${(qrBoxX + 2 + c * cell).toFixed(2)} ${(qrBoxY + 6 + (qsz - 1 - r) * cell).toFixed(2)} ${cell.toFixed(2)} ${cell.toFixed(2)} re f`);
+          }
+        }
+      }
+      drawText(qrBoxX + 4, qrBoxY + 1.5, 'VERIFY SCAN', '/F2', 4.0, [0.06, 0.09, 0.16]);
+
+      // ===== BACK =====
+      rectFill(bx, y0, CARD_W, CARD_H, bg1);
+      rectFill(bx, y0, CARD_W, CARD_H * 0.42, bg2);
+      rectStroke(bx + 0.8, y0 + 0.8, CARD_W - 1.6, CARD_H - 1.6, acc, 1.5);
+      rectStroke(bx + 3.2, y0 + 3.2, CARD_W - 6.4, CARD_H - 6.4, goldHi, 0.6);
+
+      ops.push(`${acc[0].toFixed(3)} ${acc[1].toFixed(3)} ${acc[2].toFixed(3)} RG 0.5 w ${(bx + 4).toFixed(2)} ${hdrY.toFixed(2)} m ${(bx + CARD_W - 4).toFixed(2)} ${hdrY.toFixed(2)} l S`);
+      rectFill(bx + 7, hdrY + 3, 20, 20, [1, 1, 1]);
+      rectStroke(bx + 7, hdrY + 3, 20, 20, acc, 1.0);
+      if (logoObjId) ops.push(`q 18 0 0 18 ${(bx + 8).toFixed(2)} ${(hdrY + 4).toFixed(2)} cm /ImLogo Do Q`);
+      drawText(bx + 31, hdrY + 15.5, 'MADDA WALABU UNIVERSITY', '/F3', 8.2, [1.0, 0.96, 0.82]);
+      drawText(bx + 31, hdrY + 7.5, `SIIKKOO-MANDOO · ${String(card.roleTitle || '').slice(0, 24)}`, '/F2', 5.2, goldHi);
+      rectFill(bx + CARD_W - 26, hdrY + 4, 19, 18, [1, 1, 1]);
+      rectStroke(bx + CARD_W - 26, hdrY + 4, 19, 18, acc, 0.9);
+      drawText(bx + CARD_W - 23.5, hdrY + 10.5, 'MWU', '/F2', 5.8, [0.06, 0.09, 0.16]);
+
+      // Barcode Box (Strictly Contained)
+      const bcX = bx + 8, bcY = y0 + 36, bcW = 94, bcH = 56;
+      rectFill(bcX, bcY, bcW, bcH, [1, 1, 1]);
+      rectStroke(bcX, bcY, bcW, bcH, acc, 0.9);
+      drawText(bcX + 28, bcY + bcH - 8, 'ID NUMBER', '/F2', 4.6, [0.39, 0.45, 0.55]);
+
+      const runs = encodeCode128B(card.idNo);
+      const totMod = runs.reduce((a, b) => a + b, 0);
+      const modW = (bcW - 10) / totMod;
+      let curBx = bcX + 5;
+      rgbFill([0.06, 0.09, 0.16]);
+      for (let ri = 0; ri < runs.length; ri++) {
+        const wPt = runs[ri] * modW;
+        if (ri % 2 === 0) ops.push(`${curBx.toFixed(2)} ${(bcY + 18).toFixed(2)} ${wPt.toFixed(2)} 27.00 re f`);
+        curBx += wPt;
+      }
+      drawText(bcX + 14, bcY + 10.5, String(card.idNo || ''), '/F2', 6.2, [0.06, 0.09, 0.16]);
+      drawText(bcX + 12, bcY + 4.0, String(card.name || '').toUpperCase().slice(0, 24), '/F2', 4.6, [0.28, 0.33, 0.41]);
+
+      // Terms
+      const tx = bx + 108;
+      drawText(tx, y0 + 84, 'TERMS & CONDITIONS', '/F2', 5.5, goldHi);
+      const terms = [
+        '• Property of Siikkoo-Mandoo Students',
+        '  Association, Madda Walabu University.',
+        '• Non-transferable; must be presented',
+        '  at official assemblies & services.',
+        '• Report lost/stolen card immediately',
+        '  to the Association Office at MWU.',
+        '• If found, return to Siikkoo-Mandoo',
+        '  Students Association, MWU.'
+      ];
+      terms.forEach((tl, ti) => drawText(tx, y0 + 76 - ti * 5.6, tl, '/F1', 4.3, [0.98, 0.95, 0.85]));
+
+      // Signatures + Back QR + Gold Bar
+      ops.push(`${goldHi[0].toFixed(3)} ${goldHi[1].toFixed(3)} ${goldHi[2].toFixed(3)} RG 0.5 w ${(bx + 8).toFixed(2)} ${(y0 + 23).toFixed(2)} m ${(bx + 76).toFixed(2)} ${(y0 + 23).toFixed(2)} l S`);
+      drawText(bx + 10, y0 + 17.5, "Cardholder's signature", '/F1', 4.3, goldHi);
+      ops.push(`${goldHi[0].toFixed(3)} ${goldHi[1].toFixed(3)} ${goldHi[2].toFixed(3)} RG 0.5 w ${(bx + 84).toFixed(2)} ${(y0 + 23).toFixed(2)} m ${(bx + 152).toFixed(2)} ${(y0 + 23).toFixed(2)} l S`);
+      drawText(bx + 86, y0 + 17.5, 'Association President', '/F1', 4.3, goldHi);
+
+      const bqrX = bx + CARD_W - 34, bqrY = y0 + 15, bqrS = 25;
+      rectFill(bqrX, bqrY, bqrS, bqrS, [1, 1, 1]);
+      rectStroke(bqrX, bqrY, bqrS, bqrS, acc, 0.7);
+      const bcell = (bqrS - 3) / qsz;
+      rgbFill([0.06, 0.09, 0.16]);
+      for (let r = 0; r < qsz; r++) {
+        for (let c = 0; c < qsz; c++) {
+          if (qmat[r][c]) {
+            ops.push(`${(bqrX + 1.5 + c * bcell).toFixed(2)} ${(bqrY + 1.5 + (qsz - 1 - r) * bcell).toFixed(2)} ${bcell.toFixed(2)} ${bcell.toFixed(2)} re f`);
+          }
+        }
+      }
+
+      rectFill(bx + 6, y0 + 4.5, CARD_W - 12, 8.5, acc);
+      drawText(bx + 42, y0 + 6.8, `VALID FROM ${card.validFrom}  •  VALID TO ${card.validTo}`, '/F2', 4.6, [0.10, 0.04, 0.02]);
+    });
+
+    const streamComp = zlib.deflateSync(Buffer.from(ops.join('\n'), 'latin1'));
+    const cId = addObj(Buffer.concat([Buffer.from(`<< /Filter /FlateDecode /Length ${streamComp.length} >>\nstream\n`), streamComp, Buffer.from('\nendstream')]));
+    const pId = addObj(Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ${xObjRefs.join(' ')} >> >> /Contents ${cId} 0 R >>`));
+    pageIds.push(pId);
+  }
+
+  objs[1] = Buffer.from(`<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`);
+
+  const chunks = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')];
+  let byteLen = chunks[0].length;
+  const offsets = [0];
+  for (let i = 0; i < objs.length; i++) {
+    offsets.push(byteLen);
+    const hdr = Buffer.from(`${i + 1} 0 obj\n`, 'latin1');
+    const ftr = Buffer.from('\nendobj\n', 'latin1');
+    chunks.push(hdr, objs[i], ftr);
+    byteLen += hdr.length + objs[i].length + ftr.length;
+  }
+  const xrefPos = byteLen;
+  const xrefLines = [`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`];
+  for (let i = 1; i < offsets.length; i++) {
+    xrefLines.push(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  xrefLines.push(`trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+  chunks.push(Buffer.from(xrefLines.join(''), 'latin1'));
+  return Buffer.concat(chunks);
+}
+
+const WORD_ID_COLORS = {
+  crimson_gold:    { bg: '#691916', acc: '#f59e0b', hi: '#fde68a' },
+  imperial_purple: { bg: '#2e1065', acc: '#f59e0b', hi: '#fde68a' },
+  emerald_gold:    { bg: '#064e3b', acc: '#f59e0b', hi: '#fde68a' },
+  sapphire_silver: { bg: '#0f172a', acc: '#38bdf8', hi: '#bae6fd' },
+  bronze_amber:    { bg: '#451a03', acc: '#f59e0b', hi: '#fde68a' },
+  member_uniform:  { bg: '#0b2545', acc: '#38bdf8', hi: '#bae6fd' }
+};
+
+function generateA4IdSheetWord(cards, verifyHost, customLogoDataUri) {
+  const logoUri = customLogoDataUri || ('data:image/png;base64,' + ODAA_LOGO_BUF.toString('base64'));
+  const defaultPhotoUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='108' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e2e8f0'/%3E%3Ctext x='50' y='62' font-size='44' text-anchor='middle'%3E👤%3C/text%3E%3C/svg%3E";
+  let pagesHtml = '';
+
+  for (let i = 0; i < cards.length; i += 4) {
+    const chunk = cards.slice(i, i + 4);
+    const brk = (i + 4 < cards.length) ? 'page-break-after:always;' : '';
+    pagesHtml += `<table style="width:177.2mm;border-collapse:collapse;margin:0 auto;${brk}">`;
+    for (const c of chunk) {
+      const pal = WORD_ID_COLORS[c.style] || WORD_ID_COLORS.member_uniform;
+      const pUri = c.photoDataUri || defaultPhotoUri;
+      const qrFront = 'data:image/svg+xml;base64,' + Buffer.from(qrToSvg(verifyHost + encodeURIComponent(c.idNo), 54)).toString('base64');
+      const qrBack = 'data:image/svg+xml;base64,' + Buffer.from(qrToSvg(verifyHost + encodeURIComponent(c.idNo), 44)).toString('base64');
+      const bcSvg = 'data:image/svg+xml;base64,' + Buffer.from(code128ToSvg(c.idNo, 145, 36)).toString('base64');
+
+      const frontCell = `
+        <table style="width:85.6mm;height:54mm;background:${pal.bg};color:#fff;border:2px solid ${pal.acc};border-collapse:collapse;font-family:Arial,sans-serif;">
+          <tr>
+            <td colspan="3" style="padding:4px 7px;border-bottom:1px solid ${pal.acc};">
+              <table style="width:100%;border-collapse:collapse;"><tr>
+                <td style="width:28px;"><img src="${logoUri}" width="24" height="24" style="background:#fff;border-radius:12px;border:1px solid ${pal.acc};"></td>
+                <td style="color:#fef3c7;font-size:8.5pt;font-weight:bold;line-height:1.15;">MADDA WALABU UNIVERSITY<br><span style="color:${pal.hi};font-size:6pt;">${c.isLeader ? 'SIIKKOO-MANDOO · VIP LEADERSHIP BADGE' : 'SIIKKOO-MANDOO · OFFICIAL MEMBER ID'}</span></td>
+                <td style="width:28px;text-align:center;background:#fff;color:#0f172a;font-size:6.5pt;font-weight:bold;border:1px solid ${pal.acc};">MWU</td>
+              </tr></table>
+            </td>
+          </tr>
+          <tr>
+            <td style="width:24mm;padding:5px;vertical-align:top;text-align:center;">
+              <img src="${pUri}" width="66" height="78" style="border:1.5px solid ${pal.acc};object-fit:cover;"><br>
+              <div style="background:${pal.acc};color:#1f0a05;font-size:5.5pt;font-weight:bold;padding:1.5px 3px;margin-top:2px;">${c.isLeader ? 'LEADER VERIFIED' : 'OFFICIAL MEMBER'}</div>
+              <div style="font-size:5.2pt;color:#fef3c7;margin-top:2px;line-height:1.25;">From: <b>${h(c.validFrom)}</b><br>To: <b>${h(c.validTo)}</b></div>
+            </td>
+            <td style="padding:5px 4px;vertical-align:top;">
+              <div style="background:${pal.acc};color:#1f0a05;font-size:6.5pt;font-weight:bold;text-align:center;padding:2px 4px;margin-bottom:3px;">${h(c.roleTitle)}</div>
+              <div style="font-size:5pt;color:${pal.hi};">FULL NAME</div>
+              <div style="font-size:8.5pt;font-weight:bold;color:#fff;margin-bottom:3px;">${h(c.name)}</div>
+              <div style="font-size:5pt;color:${pal.hi};">ID NUMBER &amp; PHONE</div>
+              <div style="font-size:6.5pt;font-weight:bold;color:#fff;margin-bottom:3px;">${h(c.idNo)} · ${h(c.phone)}</div>
+              <div style="background:rgba(0,0,0,0.28);border:1px solid ${pal.acc};padding:2.5px 4px;font-size:5.8pt;margin-bottom:3px;">
+                <span style="color:${pal.hi};font-size:4.8pt;">DEPARTMENT &amp; CAMPUS</span><br><b>${h(c.department)} · ${h(c.campusLabel)}</b>
+              </div>
+              <div style="background:rgba(0,0,0,0.28);border:1px solid ${pal.acc};padding:2.5px 4px;font-size:5.8pt;">
+                <span style="color:${pal.hi};font-size:4.8pt;">UNIVERSITY STUDENT ID / DORM</span><br><b>${h(c.studentId)} · ${h(c.dorm)}</b>
+              </div>
+            </td>
+            <td style="width:16mm;padding:5px 5px 5px 0;vertical-align:bottom;text-align:center;">
+              <div style="background:#fff;padding:2px;border:1px solid ${pal.acc};"><img src="${qrFront}" width="46" height="46"><div style="font-size:4.5pt;color:#0f172a;font-weight:bold;">VERIFY</div></div>
+            </td>
+          </tr>
+        </table>`;
+
+      const backCell = `
+        <table style="width:85.6mm;height:54mm;background:${pal.bg};color:#fff;border:2px solid ${pal.acc};border-collapse:collapse;font-family:Arial,sans-serif;">
+          <tr>
+            <td colspan="2" style="padding:4px 7px;border-bottom:1px solid ${pal.acc};">
+              <table style="width:100%;border-collapse:collapse;"><tr>
+                <td style="width:28px;"><img src="${logoUri}" width="24" height="24" style="background:#fff;border-radius:12px;border:1px solid ${pal.acc};"></td>
+                <td style="color:#fef3c7;font-size:8.5pt;font-weight:bold;line-height:1.15;">MADDA WALABU UNIVERSITY<br><span style="color:${pal.hi};font-size:6pt;">SIIKKOO-MANDOO · ${h(c.roleTitle)}</span></td>
+                <td style="width:28px;text-align:center;background:#fff;color:#0f172a;font-size:6.5pt;font-weight:bold;border:1px solid ${pal.acc};">MWU</td>
+              </tr></table>
+            </td>
+          </tr>
+          <tr>
+            <td style="width:42mm;padding:6px;vertical-align:top;">
+              <div style="background:#fff;color:#0f172a;border:1px solid ${pal.acc};padding:4px;text-align:center;">
+                <div style="font-size:5.5pt;color:#64748b;font-weight:bold;">ID NUMBER</div>
+                <img src="${bcSvg}" width="136" height="34" style="margin:2px 0;"><br>
+                <div style="font-size:7pt;font-weight:bold;">${h(c.idNo)}</div>
+                <div style="font-size:5.5pt;color:#475569;">${h(c.name)}</div>
+              </div>
+            </td>
+            <td style="padding:6px 6px 6px 2px;vertical-align:top;font-size:5.6pt;color:#fef3c7;line-height:1.35;">
+              <b style="color:${pal.hi};font-size:6.2pt;">TERMS &amp; CONDITIONS</b><br>
+              • Property of Siikkoo-Mandoo Students Association, MWU.<br>
+              • Non-transferable; present at official assemblies.<br>
+              • Report lost/stolen card to Association Office.<br>
+              • If found, return to Siikkoo-Mandoo, MWU.
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:0 7px 3px;">
+              <table style="width:100%;border-collapse:collapse;"><tr>
+                <td style="font-size:5.2pt;color:${pal.hi};vertical-align:bottom;">___________________<br>Cardholder signature</td>
+                <td style="font-size:5.2pt;color:${pal.hi};vertical-align:bottom;">___________________<br>Association President</td>
+                <td style="width:42px;text-align:right;"><img src="${qrBack}" width="36" height="36" style="background:#fff;padding:1.5px;border:1px solid ${pal.acc};"></td>
+              </tr></table>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="background:${pal.acc};color:#1f0a05;font-size:5.5pt;font-weight:bold;text-align:center;padding:2px;">
+              VALID FROM ${h(c.validFrom)} &nbsp;•&nbsp; VALID TO ${h(c.validTo)}
+            </td>
+          </tr>
+        </table>`;
+
+      pagesHtml += `<tr>
+        <td style="width:85.6mm;height:54mm;padding:0 3mm 6mm 0;vertical-align:top;">${frontCell}</td>
+        <td style="width:85.6mm;height:54mm;padding:0 0 6mm 3mm;vertical-align:top;">${backCell}</td>
+      </tr>`;
+    }
+    pagesHtml += '</table>';
+  }
+
+  return Buffer.from(
+    '\uFEFF' +
+    `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">` +
+    `<head><meta charset="utf-8"><style>@page Section1 { size: 210mm 297mm; margin: 14mm 16mm 14mm 16mm; } div.Section1 { page: Section1; } body { margin:0; padding:0; }</style></head>` +
+    `<body><div class="Section1">${pagesHtml}</div></body></html>`,
+    'utf8'
+  );
+}
+
+
 const exportCache = new Map();
 setInterval(() => {
   const now = Date.now();
@@ -3028,16 +3722,25 @@ app.get('/student-dashboard', needMember, async (req, res) => {
     return res.redirect('/login');
   }
 
-  const [em] = await q(`SELECT * FROM posts WHERE type='announcement' AND is_emergency=1 AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
-  const allBcasts = await q(`SELECT * FROM targeted_broadcasts ORDER BY id DESC LIMIT 10`);
+  const [emRows, allBcasts, nextEvRows, annRows, evRows, electionActive, certRows, forumRows, allLeadersForMe] = await Promise.all([
+    q(`SELECT * FROM posts WHERE type='announcement' AND is_emergency=1 AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]),
+    q(`SELECT * FROM targeted_broadcasts ORDER BY id DESC LIMIT 10`),
+    q(`SELECT * FROM posts WHERE type='event' AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]),
+    q(`SELECT COUNT(*)::int c FROM posts WHERE type='announcement'`),
+    q(`SELECT COUNT(*)::int c FROM posts WHERE type='event'`),
+    isElectionOn(),
+    q(`SELECT COUNT(*)::int c FROM certificates WHERE member_no=$1`, [m.member_no]),
+    q(`SELECT COUNT(*)::int c FROM forum_posts`),
+    q(`SELECT * FROM leaders`)
+  ]);
+  const em = emRows[0];
   const myBcast = allBcasts.find(b => (b.target_campus === 'all' || b.target_campus === m.campus) && (b.target_year === 'all' || String(b.target_year) === String(m.year)));
-  const [nextEv] = await q(`SELECT * FROM posts WHERE type='event' AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
-  const annCnt = (await q(`SELECT COUNT(*)::int c FROM posts WHERE type='announcement'`))[0] || { c: 0 };
-  const evCnt = (await q(`SELECT COUNT(*)::int c FROM posts WHERE type='event'`))[0] || { c: 0 };
-  const electionActive = await isElectionOn();
+  const nextEv = nextEvRows[0];
+  const annCnt = annRows[0] || { c: 0 };
+  const evCnt = evRows[0] || { c: 0 };
   const pollCnt = electionActive ? ((await q(`SELECT COUNT(*)::int c FROM polls WHERE status='open' AND (campus='all' OR campus=$1)`, [m.campus]))[0] || { c: 0 }) : { c: 0 };
-  const certCnt = (await q(`SELECT COUNT(*)::int c FROM certificates WHERE member_no=$1`, [m.member_no]))[0] || { c: 0 };
-  const forumCnt = (await q(`SELECT COUNT(*)::int c FROM forum_posts`))[0] || { c: 0 };
+  const certCnt = certRows[0] || { c: 0 };
+  const forumCnt = forumRows[0] || { c: 0 };
 
   let joinedNextEv = false, nextEvRsvps = 0;
   if (nextEv) {
@@ -3048,7 +3751,6 @@ app.get('/student-dashboard', needMember, async (req, res) => {
   const base = 'https://' + req.headers.host + '/verify/' + encodeURIComponent(m.member_no);
   const ethToday = toEthiopianDate(new Date(), L(req));
   const ethRenewal = toEthiopianDate(m.renewal_date || new Date(), L(req));
-  const allLeadersForMe = await q(`SELECT * FROM leaders`);
   const myLeaderRec = allLeadersForMe.find(ld => (ld.member_no && String(ld.member_no).toUpperCase() === String(m.member_no).toUpperCase()) || String(ld.name || '').trim().toLowerCase() === String(m.name || '').trim().toLowerCase());
   const validFromStr = new Date(m.renewal_date || m.created_at || Date.now()).toLocaleDateString('en-GB');
   const validToDt = new Date(m.renewal_date || m.created_at || Date.now()); validToDt.setFullYear(validToDt.getFullYear() + 1);
@@ -3512,9 +4214,7 @@ app.get('/portal/certificates', needMember, async (req, res) => {
       `;
     }).join('') || `<div class="glass-card" style="text-align:center;padding:40px;">${h(tr(req, 'none'))}</div>`}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script>
+            <script>
       document.querySelectorAll('[id^="cqr_"]').forEach(el=>new QRCode(el,{text:el.getAttribute('data-url'),width:54,height:54}));
       function fitMemCerts(){
         document.querySelectorAll('.cert-preview-shell').forEach(sh=>{
@@ -4470,9 +5170,7 @@ app.get('/admin/certificates', guard('certificates'), async (req, res) => {
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script>
+            <script>
       const CERT_VERIFY_BASE = ${JSON.stringify(verifyBase)};
       function renderCertQr(code){
         const el = document.getElementById('certLiveQr');
@@ -4623,10 +5321,8 @@ app.post('/admin/certificates/:id/delete', guard('certificates'), async (req, re
   res.redirect('/admin/certificates?ok=1');
 });
 
-// ========== ADMIN-ONLY DIGITAL ID CARD STUDIO (SINGLE + MULTI-SELECT A4 PDF & WORD EXPORT) ==========
-app.get('/admin/id-cards', guard('members'), async (req, res) => {
-  const sc = scopeOf(req);
-  const mode = req.query.mode === 'leader' ? 'leader' : (req.query.mode === 'member' ? 'member' : 'batch');
+// ========== ADMIN-ONLY DIGITAL ID CARD STUDIO (INSTANT SERVER PDF & WORD EXPORT < 2s!) ==========
+async function buildIdCardsData(req, sc) {
   const leaders = await q(`SELECT * FROM leaders ${sc ? 'WHERE campus=$1' : ''} ORDER BY (level='central') DESC, ord, id`, sc ? [sc] : []);
   const members = await q(`SELECT * FROM members ${sc ? 'WHERE campus=$1' : ''} ORDER BY id ASC LIMIT 2000`, sc ? [sc] : []);
   const mByNo = Object.fromEntries(members.map(m => [m.member_no, m]));
@@ -4637,7 +5333,6 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
   const nextYr = new Date(); nextYr.setFullYear(nextYr.getFullYear() + 1);
   const nextStr = nextYr.toLocaleDateString('en-GB');
 
-  // Build unified directory of all Leaders (distinct VIP styles) + Members (uniform official style) for Multi-Select A4 Sheet
   const leaderMemberNos = new Set();
   const leaderNames = new Set();
   const directoryList = [];
@@ -4647,7 +5342,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
     if (l.member_no) leaderMemberNos.add(String(l.member_no).toUpperCase());
     if (m.member_no) leaderMemberNos.add(String(m.member_no).toUpperCase());
     leaderNames.add(String(l.name || '').toLowerCase().trim());
-    const pId = l.photo_id || m.photo_id;
+    const pId = l.photo_id || m.photo_id || null;
     const roleStr = l.position_en || l.position_om || l.position_am || 'EXECUTIVE LEADER';
     directoryList.push({
       uid: 'L_' + l.id,
@@ -4661,6 +5356,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
       campusLabel: CAMPUS[l.campus] ? CAMPUS[l.campus].c : (CAMPUS[m.campus] ? CAMPUS[m.campus].c : 'MWU'),
       studentId: m.student_id || ('MWU-' + l.id),
       dorm: (l.block_no || m.block_no || '-') + '/' + (l.room_no || m.room_no || '-'),
+      photoId: pId,
       photoUrl: pId ? `/photo/${pId}` : defaultAvatar,
       validFrom: nowStr,
       validTo: nextStr
@@ -4669,6 +5365,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
 
   members.forEach(m => {
     if (leaderMemberNos.has(String(m.member_no || '').toUpperCase()) || leaderNames.has(String(m.name || '').toLowerCase().trim())) return;
+    const pId = m.photo_id || null;
     directoryList.push({
       uid: 'M_' + m.id,
       isLeader: false,
@@ -4681,27 +5378,99 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
       campusLabel: CAMPUS[m.campus] ? CAMPUS[m.campus].c : m.campus,
       studentId: m.student_id || '-',
       dorm: (m.block_no || '-') + '/' + (m.room_no || '-'),
-      photoUrl: m.photo_id ? `/photo/${m.photo_id}` : defaultAvatar,
+      photoId: pId,
+      photoUrl: pId ? `/photo/${pId}` : defaultAvatar,
       validFrom: nowStr,
       validTo: nextStr
     });
   });
 
-  // Single-card active model (for Single Leader / Single Member preview)
+  return { leaders, members, directoryList, defaultAvatar, nowStr, nextStr };
+}
+
+// Instant Server-Side PDF & Word (.doc) Export Route (Works in <1s on Android APK & Desktop!)
+app.post('/admin/id-cards/export', guard('members'), async (req, res) => {
+  try {
+    const sc = scopeOf(req);
+    const b = req.body || {};
+    const fmt = b.format === 'word' ? 'word' : 'pdf';
+    const exportMode = b.export_mode || 'batch';
+    const { directoryList, nowStr, nextStr } = await buildIdCardsData(req, sc);
+    const dirMap = Object.fromEntries(directoryList.map(d => [d.uid, d]));
+
+    let selectedCards = [];
+    if (exportMode === 'single') {
+      const base = dirMap[b.single_uid] || directoryList[0] || {
+        isLeader: false, style: 'member_uniform', roleTitle: 'OFFICIAL MEMBER',
+        name: 'STUDENT', idNo: 'SM-2026-0001', phone: '-', department: '-',
+        campusLabel: 'MWU', studentId: '-', dorm: '-', photoId: null, validFrom: nowStr, validTo: nextStr
+      };
+      selectedCards = [{
+        ...base,
+        style: b.style && LEADER_CARD_STYLES[b.style] ? b.style : base.style,
+        roleTitle: String(b.role_title || base.roleTitle).toUpperCase(),
+        name: String(b.name || base.name),
+        idNo: String(b.id_no || base.idNo),
+        phone: String(b.phone || base.phone),
+        validFrom: String(b.valid_from || base.validFrom),
+        validTo: String(b.valid_to || base.validTo)
+      }];
+    } else {
+      let uids = b.uids || [];
+      if (!Array.isArray(uids)) uids = [uids];
+      selectedCards = uids.map(u => dirMap[String(u)]).filter(Boolean);
+    }
+
+    if (!selectedCards.length) return res.redirect('/admin/id-cards?e=1');
+
+    // Load photo buffers from DB for all selected cards
+    const photoCache = new Map();
+    for (const c of selectedCards) {
+      if (c.photoId && !photoCache.has(c.photoId)) {
+        const [f] = await q(`SELECT mime, data FROM files WHERE id=$1`, [c.photoId]);
+        if (f && f.data) {
+          const buf = Buffer.isBuffer(f.data) ? f.data : Buffer.from(f.data);
+          photoCache.set(c.photoId, { mime: f.mime || 'image/jpeg', buf });
+        }
+      }
+      const pEntry = c.photoId ? photoCache.get(c.photoId) : null;
+      c.photoKey = c.photoId ? `p_${c.photoId}` : 'none';
+      c.photoBuf = pEntry ? pEntry.buf : null;
+      c.photoDataUri = pEntry ? `data:${pEntry.mime};base64,${pEntry.buf.toString('base64')}` : null;
+    }
+
+    const hostUrl = 'https://' + (req.headers.host || 'sikkoo-mandoo.onrender.com') + '/verify/';
+    await logAudit(req, 'EXPORT_ID_CARDS', fmt.toUpperCase(), `Exported ${selectedCards.length} CR80 ID cards`);
+
+    if (fmt === 'word') {
+      const docBuf = generateA4IdSheetWord(selectedCards, hostUrl, null);
+      res.set('Content-Type', 'application/msword');
+      res.set('Content-Disposition', `attachment; filename="MWU_Siikkoo_Mandoo_A4_ID_Cards_${selectedCards.length}.doc"`);
+      return res.send(docBuf);
+    } else {
+      const pdfBuf = generateA4IdSheetPdf(selectedCards, hostUrl, null);
+      res.set('Content-Type', 'application/pdf');
+      res.set('Content-Disposition', `attachment; filename="MWU_Siikkoo_Mandoo_A4_ID_Cards_${selectedCards.length}.pdf"`);
+      return res.send(pdfBuf);
+    }
+  } catch (err) {
+    console.error('ID Export Error:', err && err.stack || err);
+    res.status(500).send('ID Export error: ' + (err && err.message));
+  }
+});
+
+app.get('/admin/id-cards', guard('members'), async (req, res) => {
+  const sc = scopeOf(req);
+  const mode = req.query.mode === 'leader' ? 'leader' : (req.query.mode === 'member' ? 'member' : 'batch');
+  const { leaders, members, directoryList, defaultAvatar, nowStr, nextStr } = await buildIdCardsData(req, sc);
+
   let activeCard = directoryList[0] || {
-    isLeader: mode === 'leader',
+    uid: 'SAMPLE', isLeader: mode === 'leader',
     style: mode === 'leader' ? 'crimson_gold' : 'member_uniform',
     roleTitle: mode === 'leader' ? 'ASSOCIATION PRESIDENT' : 'OFFICIAL MEMBER',
-    name: 'SAMPLE STUDENT',
-    idNo: 'SM-ROB-2026-0001',
-    phone: '+251900000000',
-    department: 'STATISTICS · Y3',
-    campusLabel: 'ROBE',
-    studentId: 'UGRR/00000/15',
-    dorm: 'BB-12/R-70',
-    photoUrl: defaultAvatar,
-    validFrom: nowStr,
-    validTo: nextStr
+    name: 'SAMPLE STUDENT', idNo: 'SM-ROB-2026-0001', phone: '+251900000000',
+    department: 'STATISTICS · Y3', campusLabel: 'ROBE', studentId: 'UGRR/00000/15',
+    dorm: 'BB-12/R-70', photoUrl: defaultAvatar, validFrom: nowStr, validTo: nextStr
   };
 
   if (mode === 'leader') {
@@ -4716,72 +5485,65 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
     <div class="studio-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h3 style="color:#fef3c7; font-size:1.12rem;">🪪 ${h(tr(req, 'id_studio_title'))}</h3>
-        <span class="badge official" style="font-size:11px;">🛡️ Admin Exclusive Issuance</span>
+        <span class="badge official" style="font-size:11px;">⚡ Instant Server PDF &amp; Word (&lt;2s)</span>
       </div>
 
-      <!-- Mode Switcher: Multi-Select A4 Print Sheet (PDF & Word) vs Single Leader vs Single Member -->
       <div class="studio-pills">
         <a href="/admin/id-cards?mode=batch" class="style-pill ${mode === 'batch' ? 'active' : ''}">📋 Multi-Select A4 Sheet (PDF &amp; Word)</a>
         <a href="/admin/id-cards?mode=leader" class="style-pill ${mode === 'leader' ? 'active' : ''}">👑 Single Leader VIP ID</a>
         <a href="/admin/id-cards?mode=member" class="style-pill ${mode === 'member' ? 'active' : ''}">🎓 Single Member ID</a>
       </div>
 
-      <div class="studio-toggles">
-        <label class="studio-upload-btn">🖼️ Custom Logo <input type="file" accept="image/*" style="display:none" onchange="uploadIdLogo(this)"></label>
-        ${mode !== 'batch' ? `<label class="studio-upload-btn">📷 Override Photo <input type="file" accept="image/*" style="display:none" onchange="uploadIdPhoto(this)"></label>` : ''}
-        <span style="font-size:12px; color:#fde68a; font-weight:700;">📏 Standard CR80 ID Size: 85.6mm × 54mm (4 Front+Back IDs per A4 Page)</span>
-      </div>
-
       ${mode === 'batch' ? `
-        <!-- MULTI-SELECT PEOPLE FOR A4 PRINTABLE PDF & WORD (.doc) -->
-        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:14px; margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <span style="font-weight:800; font-size:13.5px; color:#fef3c7;">✅ Select People for A4 Print Sheet (Leaders + Members)</span>
-            <span id="batchCountBadge" class="badge pending" style="font-size:12px; padding:5px 12px;">Selected: 0 (0 A4 Pages)</span>
-          </div>
+        <!-- DIRECT SERVER FORM SUBMISSION: DOWNLOADS IN < 2 SECONDS ON ANDROID APK! -->
+        <form id="batchExportForm" method="POST" action="/admin/id-cards/export">
+          <input type="hidden" name="export_mode" value="batch">
+          <input type="hidden" name="format" id="batchFormatIn" value="pdf">
 
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <input type="text" id="batchSearchIn" onkeyup="filterBatchList()" placeholder="🔍 Search by name, ID, role, campus, or department..." style="flex:1; min-width:200px;">
-            <button type="button" class="style-pill" onclick="filterBatchType('all')">All (${directoryList.length})</button>
-            <button type="button" class="style-pill" onclick="filterBatchType('leader')">👑 Leaders (${directoryList.filter(x => x.isLeader).length})</button>
-            <button type="button" class="style-pill" onclick="filterBatchType('member')">🎓 Members (${directoryList.filter(x => !x.isLeader).length})</button>
-          </div>
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:14px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <span style="font-weight:800; font-size:13.5px; color:#fef3c7;">✅ Select People for A4 Print Sheet (Leaders + Members)</span>
+              <span id="batchCountBadge" class="badge pending" style="font-size:12px; padding:5px 12px;">Selected: 0 (0 A4 Pages)</span>
+            </div>
 
-          <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px;">
-            <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectFirstN(4)">☑️ Select 4 (1 A4 Page)</button>
-            <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectFirstN(8)">☑️ Select 8 (2 A4 Pages)</button>
-            <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectAllVisible()">☑️ Select All Shown</button>
-            <button type="button" class="btn danger" style="padding:6px 12px; font-size:11.5px;" onclick="clearAllBatch()">✖ Clear</button>
-          </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <input type="text" id="batchSearchIn" onkeyup="filterBatchList()" placeholder="🔍 Search by name, ID, role, campus, or department..." style="flex:1; min-width:200px;">
+              <button type="button" class="style-pill" onclick="filterBatchType('all')">All (${directoryList.length})</button>
+              <button type="button" class="style-pill" onclick="filterBatchType('leader')">👑 Leaders (${directoryList.filter(x => x.isLeader).length})</button>
+              <button type="button" class="style-pill" onclick="filterBatchType('member')">🎓 Members (${directoryList.filter(x => !x.isLeader).length})</button>
+            </div>
 
-          <div id="batchPeopleGrid" style="max-height:360px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(255px, 1fr)); gap:9px; padding:4px;">
-            ${directoryList.map((p, idx) => `
-              <label class="batch-person-card" data-type="${p.isLeader ? 'leader' : 'member'}" data-search="${h((p.name + ' ' + p.idNo + ' ' + p.roleTitle + ' ' + p.department + ' ' + p.campusLabel + ' ' + p.studentId).toLowerCase())}" style="display:flex; align-items:center; gap:10px; background:#ffffff; color:#0f172a; padding:9px 11px; border-radius:13px; border:2px solid ${idx < 4 ? '#10b981' : '#cbd5e1'}; cursor:pointer; margin:0;">
-                <input type="checkbox" class="batch-chk" value="${h(p.uid)}" ${idx < 4 ? 'checked' : ''} onchange="onBatchCheckChange(this)" style="width:19px; height:19px; flex-shrink:0; accent-color:#059669;">
-                <img src="${h(p.photoUrl)}" style="width:44px; height:52px; border-radius:8px; object-fit:cover; border:1.5px solid ${p.isLeader ? '#d97706' : '#0284c7'}; flex-shrink:0;" alt="">
-                <div style="font-size:11.5px; line-height:1.35; min-width:0; flex:1;">
-                  <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-                    <span class="badge ${p.isLeader ? 'pending' : 'registered'}" style="font-size:9.5px; padding:2px 7px;">${p.isLeader ? '👑 ' + h(p.roleTitle) : '🎓 Member'}</span>
+            <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px;">
+              <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectFirstN(4)">☑️ Select 4 (1 A4 Page)</button>
+              <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectFirstN(8)">☑️ Select 8 (2 A4 Pages)</button>
+              <button type="button" class="btn secondary" style="padding:6px 12px; font-size:11.5px;" onclick="selectAllVisible()">☑️ Select All Shown</button>
+              <button type="button" class="btn danger" style="padding:6px 12px; font-size:11.5px;" onclick="clearAllBatch()">✖ Clear</button>
+            </div>
+
+            <div id="batchPeopleGrid" style="max-height:360px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(255px, 1fr)); gap:9px; padding:4px;">
+              ${directoryList.map((p, idx) => `
+                <label class="batch-person-card" data-type="${p.isLeader ? 'leader' : 'member'}" data-search="${h((p.name + ' ' + p.idNo + ' ' + p.roleTitle + ' ' + p.department + ' ' + p.campusLabel + ' ' + p.studentId).toLowerCase())}" style="display:flex; align-items:center; gap:10px; background:#ffffff; color:#0f172a; padding:9px 11px; border-radius:13px; border:2px solid ${idx < 4 ? '#10b981' : '#cbd5e1'}; cursor:pointer; margin:0;">
+                  <input type="checkbox" name="uids" class="batch-chk" value="${h(p.uid)}" ${idx < 4 ? 'checked' : ''} onchange="onBatchCheckChange(this)" style="width:19px; height:19px; flex-shrink:0; accent-color:#059669;">
+                  <img src="${h(p.photoUrl)}" style="width:44px; height:52px; border-radius:8px; object-fit:cover; border:1.5px solid ${p.isLeader ? '#d97706' : '#0284c7'}; flex-shrink:0;" alt="">
+                  <div style="font-size:11.5px; line-height:1.35; min-width:0; flex:1;">
+                    <div><span class="badge ${p.isLeader ? 'pending' : 'registered'}" style="font-size:9.5px; padding:2px 7px;">${p.isLeader ? '👑 ' + h(p.roleTitle) : '🎓 Member'}</span></div>
+                    <b style="font-size:12.5px; display:block; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h(p.name)}</b>
+                    <span style="color:#4f46e5; font-weight:700;">${h(p.idNo)}</span> · <span style="color:#64748b;">${h(p.department)}</span>
                   </div>
-                  <b style="font-size:12.5px; display:block; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${h(p.name)}</b>
-                  <span style="color:#4f46e5; font-weight:700;">${h(p.idNo)}</span> · <span style="color:#64748b;">${h(p.department)}</span>
-                </div>
-              </label>
-            `).join('') || '<p style="color:#cbd5e1; padding:14px;">No leaders or members found yet.</p>'}
+                </label>
+              `).join('') || '<p style="color:#cbd5e1; padding:14px;">No leaders or members found yet.</p>'}
+            </div>
           </div>
-        </div>
 
-        <div id="batchProgressBox" style="display:none; background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:12px; font-weight:800; font-size:13px; text-align:center; margin-bottom:10px;"></div>
-
-        <!-- A4 PDF & WORD DOWNLOAD BUTTONS -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
-          <button type="button" onclick="exportBatchA4('pdf')" class="btn g" style="padding:14px 16px; font-size:14.5px;">
-            📄 Download A4 ID Sheet (PDF · 4 IDs/Page)
-          </button>
-          <button type="button" onclick="exportBatchA4('word')" class="btn edit-btn" style="padding:14px 16px; font-size:14.5px;">
-            📘 Download A4 ID Sheet (Word .doc · 4 IDs/Page)
-          </button>
-        </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+            <button type="button" onclick="submitBatchExport('pdf')" class="btn g" style="padding:14px 16px; font-size:14.5px;">
+              📄 Download A4 ID Sheet (PDF · 4 IDs/Page)
+            </button>
+            <button type="button" onclick="submitBatchExport('word')" class="btn edit-btn" style="padding:14px 16px; font-size:14.5px;">
+              📘 Download A4 ID Sheet (Word .doc · 4 IDs/Page)
+            </button>
+          </div>
+        </form>
       ` : `
         ${mode === 'leader' ? `
           <div class="studio-input-grid">
@@ -4813,33 +5575,34 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           </div>
         `}
 
-        <div class="studio-input-grid">
-          <div><label>Role / Title Ribbon</label><input type="text" id="id_role_in" value="${h(activeCard.roleTitle)}" oninput="syncIdLive()"></div>
-          <div><label>Full Name</label><input type="text" id="id_name_in" value="${h(activeCard.name)}" oninput="syncIdLive()"></div>
-          <div><label>ID Number</label><input type="text" id="id_no_in" value="${h(activeCard.idNo)}" oninput="syncIdLive()"></div>
-          <div><label>Phone</label><input type="text" id="id_phone_in" value="${h(activeCard.phone)}" oninput="syncIdLive()"></div>
-          <div><label>Valid From</label><input type="text" id="id_vfrom_in" value="${h(activeCard.validFrom)}" oninput="syncIdLive()"></div>
-          <div><label>Valid To</label><input type="text" id="id_vto_in" value="${h(activeCard.validTo)}" oninput="syncIdLive()"></div>
-        </div>
+        <form id="singleExportForm" method="POST" action="/admin/id-cards/export">
+          <input type="hidden" name="export_mode" value="single">
+          <input type="hidden" name="single_uid" value="${h(activeCard.uid)}">
+          <input type="hidden" name="style" id="singleStyleIn" value="${h(activeCard.style)}">
+          <input type="hidden" name="format" id="singleFormatIn" value="pdf">
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
-          <button type="button" onclick="dlSingleVipId('pdf')" class="btn g" style="padding:13px; font-size:14px;">
-            📄 Download A4 ID Card (PDF)
-          </button>
-          <button type="button" onclick="dlSingleVipId('word')" class="btn edit-btn" style="padding:13px; font-size:14px;">
-            📘 Download A4 ID Card (Word .doc)
-          </button>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" onclick="dlSingleVipId('png_both')" class="btn" style="flex:1; background:linear-gradient(135deg,#f59e0b,#d97706); padding:10px;">🖼️ Both Sides PNG</button>
-          <button type="button" onclick="dlSingleVipId('png_front')" class="btn secondary" style="padding:10px 14px;">📄 Front PNG</button>
-          <button type="button" onclick="dlSingleVipId('png_back')" class="btn secondary" style="padding:10px 14px;">📄 Back PNG</button>
-        </div>
+          <div class="studio-input-grid">
+            <div><label>Role / Title Ribbon</label><input type="text" name="role_title" id="id_role_in" value="${h(activeCard.roleTitle)}" oninput="syncIdLive()"></div>
+            <div><label>Full Name</label><input type="text" name="name" id="id_name_in" value="${h(activeCard.name)}" oninput="syncIdLive()"></div>
+            <div><label>ID Number</label><input type="text" name="id_no" id="id_no_in" value="${h(activeCard.idNo)}" oninput="syncIdLive()"></div>
+            <div><label>Phone</label><input type="text" name="phone" id="id_phone_in" value="${h(activeCard.phone)}" oninput="syncIdLive()"></div>
+            <div><label>Valid From</label><input type="text" name="valid_from" id="id_vfrom_in" value="${h(activeCard.validFrom)}" oninput="syncIdLive()"></div>
+            <div><label>Valid To</label><input type="text" name="valid_to" id="id_vto_in" value="${h(activeCard.validTo)}" oninput="syncIdLive()"></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+            <button type="button" onclick="submitSingleExport('pdf')" class="btn g" style="padding:13px; font-size:14px;">
+              📄 Download A4 ID Card (PDF)
+            </button>
+            <button type="button" onclick="submitSingleExport('word')" class="btn edit-btn" style="padding:13px; font-size:14px;">
+              📘 Download A4 ID Card (Word .doc)
+            </button>
+          </div>
+        </form>
       `}
     </div>
 
     ${mode === 'batch' ? `
-      <!-- Live A4 Sheet Preview (Exact Image B Layout: Front Left + Back Right, 4 per A4 Page) -->
       <div class="glass-card" style="text-align:center;">
         <div class="hub-header">
           <span>📄 A4 PRINT SHEET LIVE PREVIEW (4 IDs PER PAGE · 85.6mm × 54mm)</span>
@@ -4848,7 +5611,6 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         <div id="a4PreviewContainer" style="display:flex; flex-direction:column; align-items:center; gap:14px; overflow-x:auto; padding:6px;"></div>
       </div>
     ` : `
-      <!-- Single Card Live Front & Back Preview -->
       <div class="glass-card" style="text-align:center;">
         <div class="hub-header"><span>FRONT &amp; BACK LIVE PREVIEW</span><span class="badge ${mode === 'leader' ? 'pending' : 'official'}">${mode === 'leader' ? '👑 VIP Leader Badge' : '🎓 Uniform Member Badge'}</span></div>
         <div class="id-stage-wrap" id="adminIdOuter">
@@ -4864,19 +5626,13 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
       </div>
     `}
 
-    <!-- Hidden Offscreen Render Stage for High-DPI Batch Capture -->
-    <div id="batchRenderStage" style="position:fixed; left:-15000px; top:0; width:540px; background:#ffffff; z-index:-1;"></div>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
       const ID_VERIFY_HOST = ${JSON.stringify('https://' + req.headers.host + '/verify/')};
       const ALL_DIRECTORY = ${JSON.stringify(directoryList)};
       const DIR_MAP = Object.fromEntries(ALL_DIRECTORY.map(x => [x.uid, x]));
       const LEADER_STYLES_META = ${JSON.stringify(LEADER_CARD_STYLES)};
-      let CUSTOM_ID_LOGO = '/logo.png';
       let batchFilterType = 'all';
 
       function escHtml(s){
@@ -4894,7 +5650,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           return '<div id="' + prefix + '_front" class="vip-card style-' + styleKey + '">' +
             '<div class="vip-card-inner-frame"></div><div class="vip-card-watermark"></div>' +
             '<div class="vip-hd"><div class="vip-hd-left">' +
-              '<div class="vip-crest" data-id-logo style="padding:2px;"><img crossorigin="anonymous" src="' + escHtml(CUSTOM_ID_LOGO) + '" alt=""></div>' +
+              '<div class="vip-crest" style="padding:2px;"><img src="/logo.png" alt=""></div>' +
               '<div><div class="vip-org-main">MADDA WALABU UNIVERSITY</div>' +
               '<div class="vip-org-sub">' + escHtml(badgeLine) + '</div>' +
               '<div class="vip-org-tiny">OFFICIAL ASSOCIATION IDENTIFICATION</div></div>' +
@@ -4902,7 +5658,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
             '<div class="vip-body">' +
               '<div class="vip-photo-col">' +
                 '<div class="vip-crown">' + meta.crown + '</div>' +
-                '<div class="vip-photo-frame"><img crossorigin="anonymous" src="' + escHtml(info.photoUrl) + '" alt=""></div>' +
+                '<div class="vip-photo-frame"><img src="' + escHtml(info.photoUrl) + '" alt=""></div>' +
                 '<div class="vip-verified-pill">' + escHtml(meta.pill) + '</div>' +
                 '<div class="vip-valid-box"><div>Valid From: <b>' + escHtml(info.validFrom) + '</b></div><div>Valid To: <b>' + escHtml(info.validTo) + '</b></div></div>' +
               '</div>' +
@@ -4926,7 +5682,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         return '<div id="' + prefix + '_back" class="vip-card style-' + styleKey + '">' +
           '<div class="vip-card-inner-frame"></div><div class="vip-card-watermark"></div>' +
           '<div class="vip-hd"><div class="vip-hd-left">' +
-            '<div class="vip-crest" data-id-logo style="padding:2px;"><img crossorigin="anonymous" src="' + escHtml(CUSTOM_ID_LOGO) + '" alt=""></div>' +
+            '<div class="vip-crest" style="padding:2px;"><img src="/logo.png" alt=""></div>' +
             '<div><div class="vip-org-main">MADDA WALABU UNIVERSITY</div>' +
             '<div style="display:flex;align-items:center;gap:8px;margin-top:2px;">' +
               '<span class="vip-org-sub" style="margin:0;">SIIKKOO-MANDOO</span>' +
@@ -4972,49 +5728,6 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         } catch(e){}
       }
 
-      async function captureRenderedPair(info){
-        const stage = document.getElementById('batchRenderStage');
-        stage.innerHTML = buildVipFaceMarkup(info, 'front', 'tmp_id') + buildVipFaceMarkup(info, 'back', 'tmp_id');
-        populateCardCodes('tmp_id', info.idNo);
-        // Wait briefly for images/canvases to settle
-        await new Promise(r => setTimeout(r, 45));
-        ['tmp_id_front', 'tmp_id_back'].forEach(fid => {
-          const box = document.getElementById(fid);
-          if (!box) return;
-          box.querySelectorAll('canvas').forEach(cv => {
-            const im = document.createElement('img');
-            im.src = cv.toDataURL('image/png');
-            im.style.width = cv.width + 'px'; im.style.height = cv.height + 'px'; im.style.display = 'block';
-            cv.parentNode.replaceChild(im, cv);
-          });
-        });
-        const cf = await html2canvas(document.getElementById('tmp_id_front'), { scale: 2.3, useCORS: true, backgroundColor: null, logging: false });
-        const cb = await html2canvas(document.getElementById('tmp_id_back'), { scale: 2.3, useCORS: true, backgroundColor: null, logging: false });
-        stage.innerHTML = '';
-        return { frontImg: cf.toDataURL('image/png'), backImg: cb.toDataURL('image/png') };
-      }
-
-      function uploadIdLogo(input){
-        if (!input.files || !input.files[0]) return;
-        const r = new FileReader();
-        r.onload = e => {
-          CUSTOM_ID_LOGO = e.target.result;
-          document.querySelectorAll('[data-id-logo]').forEach(el => { el.innerHTML = '<img src="' + CUSTOM_ID_LOGO + '" alt="">'; });
-        };
-        r.readAsDataURL(input.files[0]);
-      }
-
-      function uploadIdPhoto(input){
-        if (!input.files || !input.files[0]) return;
-        const r = new FileReader();
-        r.onload = e => {
-          const im = document.querySelector('#adm_id_front .vip-photo-frame img');
-          if (im) im.src = e.target.result;
-        };
-        r.readAsDataURL(input.files[0]);
-      }
-
-      // ===== BATCH MULTI-SELECT A4 FUNCTIONS =====
       function getSelectedPeople(){
         return [...document.querySelectorAll('.batch-chk:checked')].map(c => DIR_MAP[c.value]).filter(Boolean);
       }
@@ -5038,23 +5751,14 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           el.style.display = (typeOk && textOk) ? 'flex' : 'none';
         });
       }
-      function filterBatchType(tp){
-        batchFilterType = tp;
-        filterBatchList();
-      }
+      function filterBatchType(tp){ batchFilterType = tp; filterBatchList(); }
       function selectFirstN(n){
         let picked = 0;
         document.querySelectorAll('.batch-person-card').forEach(el => {
           const chk = el.querySelector('.batch-chk');
           if (!chk) return;
-          if (el.style.display !== 'none' && picked < n) {
-            chk.checked = true;
-            el.style.borderColor = '#10b981';
-            picked++;
-          } else {
-            chk.checked = false;
-            el.style.borderColor = '#cbd5e1';
-          }
+          if (el.style.display !== 'none' && picked < n) { chk.checked = true; el.style.borderColor = '#10b981'; picked++; }
+          else { chk.checked = false; el.style.borderColor = '#cbd5e1'; }
         });
         updateBatchUI();
       }
@@ -5109,61 +5813,20 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
         }
       }
 
-      async function exportBatchA4(fmt){
+      function submitBatchExport(fmt){
         const list = getSelectedPeople();
         if (!list.length) { alert('Please select at least 1 person first!'); return; }
-        const prog = document.getElementById('batchProgressBox');
-        prog.style.display = 'block';
-        const captured = [];
-        for (let i = 0; i < list.length; i++) {
-          prog.textContent = '⏳ Rendering ID Card ' + (i + 1) + ' of ' + list.length + ' (' + list[i].name + ')...';
-          captured.push(await captureRenderedPair(list[i]));
-        }
-        prog.textContent = '📦 Packaging ' + fmt.toUpperCase() + ' file for download...';
-
-        // Standard CR80 ID size on A4 Portrait (210mm x 297mm): 4 Front+Back pairs per A4 page
-        const cardW = 85.6, cardH = 54.0, gapX = 6.0, gapY = 9.0;
-        const marginX = (210 - (cardW * 2 + gapX)) / 2; // 16.4mm
-        const marginY = (297 - (cardH * 4 + gapY * 3)) / 2; // 27mm
-
-        if (fmt === 'pdf') {
-          const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-          captured.forEach((pair, idx) => {
-            const slot = idx % 4;
-            if (idx > 0 && slot === 0) doc.addPage('a4', 'p');
-            const y = marginY + slot * (cardH + gapY);
-            doc.addImage(pair.frontImg, 'PNG', marginX, y, cardW, cardH);
-            doc.addImage(pair.backImg, 'PNG', marginX + cardW + gapX, y, cardW, cardH);
-          });
-          await triggerHttpDownload(doc.output('datauristring'), 'application/pdf', 'MWU_Siikkoo_Mandoo_A4_ID_Cards_' + captured.length + '.pdf');
-        } else {
-          // Generate Print-Ready A4 Microsoft Word (.doc) with exact 85.6mm x 54mm Front & Back IDs (4 per A4 page)
-          let pagesHtml = '';
-          for (let i = 0; i < captured.length; i += 4) {
-            const chunk = captured.slice(i, i + 4);
-            const brk = (i + 4 < captured.length) ? 'page-break-after:always;' : '';
-            pagesHtml += '<table style="width:177.2mm;border-collapse:collapse;margin:0 auto;' + brk + '">';
-            chunk.forEach(pair => {
-              pagesHtml += '<tr>' +
-                '<td style="width:85.6mm;height:54mm;padding:0 3mm 6mm 0;vertical-align:top;"><img src="' + pair.frontImg + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
-                '<td style="width:85.6mm;height:54mm;padding:0 0 6mm 3mm;vertical-align:top;"><img src="' + pair.backImg + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
-              '</tr>';
-            });
-            pagesHtml += '</table>';
-          }
-          const wordHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-            '<head><meta charset="utf-8"><style>@page Section1 { size: 210mm 297mm; margin: 14mm 16mm 14mm 16mm; } div.Section1 { page: Section1; } body { margin:0; padding:0; }</style></head>' +
-            '<body><div class="Section1">' + pagesHtml + '</div></body></html>';
-          const wordB64 = btoa(unescape(encodeURIComponent('\uFEFF' + wordHtml)));
-          await triggerHttpDownload(wordB64, 'application/msword', 'MWU_Siikkoo_Mandoo_A4_ID_Cards_' + captured.length + '.doc');
-        }
-        prog.textContent = '✅ Download started! Check your Downloads folder.';
-        setTimeout(() => { prog.style.display = 'none'; }, 4000);
+        document.getElementById('batchFormatIn').value = fmt;
+        document.getElementById('batchExportForm').submit();
       }
 
-      // ===== SINGLE CARD PREVIEW & DOWNLOAD FUNCTIONS =====
+      function submitSingleExport(fmt){
+        document.getElementById('singleFormatIn').value = fmt;
+        document.getElementById('singleExportForm').submit();
+      }
+
       function changeLeaderIdStyle(st){
+        document.getElementById('singleStyleIn').value = st;
         ['adm_id_front', 'adm_id_back'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.className = 'vip-card style-' + st;
@@ -5195,70 +5858,6 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           scaler.style.transform = 'scale(' + sc + ')';
           outer.style.height = Math.ceil(348 * sc) + 'px';
         });
-      }
-      async function captureSingleVipFace(elId){
-        const orig = document.getElementById(elId);
-        const stage = document.getElementById('batchRenderStage');
-        stage.innerHTML = '';
-        const clone = orig.cloneNode(true);
-        const origCvs = orig.querySelectorAll('canvas');
-        const cloneQrBoxes = clone.querySelectorAll('#adm_id_qr_front, #adm_id_qr_back');
-        origCvs.forEach((cv, idx) => {
-          if (cloneQrBoxes[idx]) {
-            cloneQrBoxes[idx].innerHTML = '';
-            const im = document.createElement('img');
-            im.src = cv.toDataURL('image/png');
-            im.style.width = cv.width + 'px'; im.style.height = cv.height + 'px'; im.style.display = 'block';
-            cloneQrBoxes[idx].appendChild(im);
-          }
-        });
-        stage.appendChild(clone);
-        const canvas = await html2canvas(clone, { scale: 3, useCORS: true, backgroundColor: null, logging: false });
-        stage.innerHTML = '';
-        return canvas;
-      }
-      async function dlSingleVipId(kind){
-        const safeName = (document.getElementById('id_no_in').value || 'ID').replace(/[^a-z0-9_-]+/gi, '_');
-        if (kind === 'png_front') {
-          const cf = await captureSingleVipFace('adm_id_front');
-          return await triggerHttpDownload(cf.toDataURL('image/png'), 'image/png', safeName + '_FRONT.png');
-        }
-        if (kind === 'png_back') {
-          const cb = await captureSingleVipFace('adm_id_back');
-          return await triggerHttpDownload(cb.toDataURL('image/png'), 'image/png', safeName + '_BACK.png');
-        }
-        const cf = await captureSingleVipFace('adm_id_front');
-        const cb = await captureSingleVipFace('adm_id_back');
-        const fUrl = cf.toDataURL('image/png');
-        const bUrl = cb.toDataURL('image/png');
-
-        if (kind === 'pdf') {
-          const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-          doc.addImage(fUrl, 'PNG', 16.4, 20, 85.6, 54.0);
-          doc.addImage(bUrl, 'PNG', 108.0, 20, 85.6, 54.0);
-          return await triggerHttpDownload(doc.output('datauristring'), 'application/pdf', safeName + '_A4_ID_Card.pdf');
-        }
-        if (kind === 'word') {
-          const wordHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-            '<head><meta charset="utf-8"><style>@page Section1 { size: 210mm 297mm; margin: 16mm; } div.Section1 { page: Section1; }</style></head>' +
-            '<body><div class="Section1"><table style="width:177.2mm;border-collapse:collapse;margin:0 auto;"><tr>' +
-            '<td style="width:85.6mm;height:54mm;padding-right:3mm;"><img src="' + fUrl + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
-            '<td style="width:85.6mm;height:54mm;padding-left:3mm;"><img src="' + bUrl + '" width="324" height="204" style="width:85.6mm;height:54mm;display:block;"></td>' +
-            '</tr></table></div></body></html>';
-          const wordB64 = btoa(unescape(encodeURIComponent('\uFEFF' + wordHtml)));
-          return await triggerHttpDownload(wordB64, 'application/msword', safeName + '_A4_ID_Card.doc');
-        }
-        // png_both
-        const pad = 40, gap = 50;
-        const out = document.createElement('canvas');
-        out.width = cf.width + pad * 2;
-        out.height = cf.height + cb.height + pad * 2 + gap;
-        const ctx = out.getContext('2d');
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
-        ctx.drawImage(cf, pad, pad);
-        ctx.drawImage(cb, pad, pad + cf.height + gap);
-        await triggerHttpDownload(out.toDataURL('image/png'), 'image/png', safeName + '_FRONT_AND_BACK.png');
       }
 
       if (${JSON.stringify(mode)} === 'batch') {
@@ -6015,15 +6614,17 @@ const upBackup = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3
 app.get('/admin/backup', guard('backup'), async (req, res) => {
   if (!req.query.go) {
     const cloudConnected = !!pool && !dbOffline;
+    const cloudMembers = (memDB.members && memDB.members.length) || 0;
+    const cloudFiles = (memDB.files && memDB.files.length) || 0;
     return res.send(A(req, tr(req, 'a_backup'), `
       <div class="glass-card" style="border-left:5px solid ${cloudConnected ? '#10b981' : '#f59e0b'};">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h4>${cloudConnected ? '☁️ Cloud PostgreSQL Connected (Permanent Storage Active)' : '⚠️ Temporary Disk Storage (Connect Neon PostgreSQL for Permanent Cloud Storage)'}</h4>
+            <h4>${cloudConnected ? `☁️ Neon PostgreSQL Active (${cloudMembers} Students · ${cloudFiles} Photos/Files Saved Permanently)` : '⚠️ Cloud PostgreSQL Offline (' + h(dbLastError || 'Check DATABASE_URL') + ')'}</h4>
             <p style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">
               ${cloudConnected
-                ? 'All student records, photos, and PDF files are stored permanently in Cloud PostgreSQL and will NEVER be lost on code updates.'
-                : 'To keep all photos and files permanently across GitHub/Render updates, set an active Neon PostgreSQL DATABASE_URL in Render Environment Variables.'}
+                ? 'Your Neon PostgreSQL database is live. Every registered student, photo, and file is saved permanently in Neon and will NOT be deleted when you update GitHub or Render.'
+                : 'Check DATABASE_URL in Render Environment Variables and click Retry.'}
             </p>
           </div>
           <span class="badge ${cloudConnected ? 'official' : 'pending'}">${cloudConnected ? '✔ Permanent Cloud' : 'Temporary'}</span>
@@ -6050,7 +6651,7 @@ app.get('/admin/backup', guard('backup'), async (req, res) => {
       </div>
     `));
   }
-  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.5' };
+  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.7' };
   const fileRows = await q(`SELECT id, mime, name, data FROM files ORDER BY id ASC`);
   out.files = fileRows.map(f => ({
     id: f.id,
@@ -6141,7 +6742,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.5 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v9.7 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
