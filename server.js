@@ -904,10 +904,15 @@ const dbReady = (async () => {
   } catch (e) { console.error('Admin seed warning:', e.message); }
 })();
 
+let dbDone = false;
+dbReady.then(() => { dbDone = true; }).catch(() => { dbDone = true; });
 app.use(async (req, res, next) => {
-  try { await dbReady; } catch (e) {}
+  if (req.path === '/healthz' || req.path === '/manifest.json' || req.path === '/sw.js' || dbDone) return next();
+  await Promise.race([dbReady, new Promise(r => setTimeout(r, 1200))]);
   next();
 });
+
+app.get('/healthz', (req, res) => res.status(200).send('OK'));
 
 app.get('/lang/:l', (req, res) => {
   if (['om', 'am', 'en'].includes(req.params.l)) req.session.lang = req.params.l;
@@ -2730,4 +2735,12 @@ process.on('unhandledRejection', err => console.error('Unhandled Rejection:', er
 process.on('uncaughtException', err => console.error('Uncaught Exception:', err && err.message));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Siikkoo-Mandoo MWU Platform v7.9 running on port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Siikkoo-Mandoo MWU Platform v8.0 running on port ${PORT}`);
+  const extUrl = process.env.RENDER_EXTERNAL_URL;
+  if (extUrl && typeof fetch === 'function') {
+    setInterval(() => {
+      fetch(`${extUrl.replace(/\/+$/, '')}/healthz`).catch(() => {});
+    }, 10 * 60 * 1000);
+  }
+});
