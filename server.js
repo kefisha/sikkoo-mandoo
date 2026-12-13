@@ -4228,7 +4228,9 @@ app.get('/portal/certificates', needMember, async (req, res) => {
       `;
     }).join('') || `<div class="glass-card" style="text-align:center;padding:40px;">${h(tr(req, 'none'))}</div>`}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-            <script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
       document.querySelectorAll('[id^="cqr_"]').forEach(el=>new QRCode(el,{text:el.getAttribute('data-url'),width:54,height:54}));
       function fitMemCerts(){
         document.querySelectorAll('.cert-preview-shell').forEach(sh=>{
@@ -5185,7 +5187,9 @@ app.get('/admin/certificates', guard('certificates'), async (req, res) => {
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-            <script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
       const CERT_VERIFY_BASE = ${JSON.stringify(verifyBase)};
       function renderCertQr(code){
         const el = document.getElementById('certLiveQr');
@@ -5560,10 +5564,10 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
-            <button type="button" onclick="submitBatchExport('pdf')" class="btn g" style="padding:14px 16px; font-size:14.5px;">
+            <button type="submit" name="format" value="pdf" onclick="event.preventDefault(); submitBatchExport('pdf');" class="btn g" style="padding:14px 16px; font-size:14.5px;">
               📄 Download A4 ID Sheet (PDF · 4 IDs/Page)
             </button>
-            <button type="button" onclick="submitBatchExport('word')" class="btn edit-btn" style="padding:14px 16px; font-size:14.5px;">
+            <button type="submit" name="format" value="word" onclick="event.preventDefault(); submitBatchExport('word');" class="btn edit-btn" style="padding:14px 16px; font-size:14.5px;">
               📘 Download A4 ID Sheet (Word .doc · 4 IDs/Page)
             </button>
           </div>
@@ -5615,10 +5619,10 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-            <button type="button" onclick="submitSingleExport('pdf')" class="btn g" style="padding:13px; font-size:14px;">
+            <button type="submit" name="format" value="pdf" onclick="event.preventDefault(); submitSingleExport('pdf');" class="btn g" style="padding:13px; font-size:14px;">
               📄 Download A4 ID Card (PDF)
             </button>
-            <button type="button" onclick="submitSingleExport('word')" class="btn edit-btn" style="padding:13px; font-size:14px;">
+            <button type="submit" name="format" value="word" onclick="event.preventDefault(); submitSingleExport('word');" class="btn edit-btn" style="padding:13px; font-size:14px;">
               📘 Download A4 ID Card (Word .doc)
             </button>
           </div>
@@ -5728,7 +5732,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
             '</ul></div>' +
           '</div>' +
           '<div class="vip-back-footer">' +
-            '<div class="vip-sig">Cardholder\'s signature</div>' +
+            '<div class="vip-sig">Cardholder&#39;s signature</div>' +
             '<div class="vip-sig">Association President</div>' +
             '<div style="display:flex;align-items:center;gap:6px;">' +
               '<div style="font-size:7.5px;font-weight:800;color:#fde68a;text-align:right;line-height:1.25;">SCAN TO<br>VERIFY</div>' +
@@ -5865,12 +5869,7 @@ app.get('/admin/id-cards', guard('members'), async (req, res) => {
           });
           const j = await r.json();
           if (j && j.ok && j.url) {
-            const a = document.createElement('a');
-            a.href = j.url;
-            a.download = '';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            window.location.assign(j.url);
             return;
           }
           if (j && j.error) { alert('Export error: ' + j.error); return; }
@@ -6732,7 +6731,7 @@ app.get('/admin/backup', guard('backup'), async (req, res) => {
       </div>
     `));
   }
-  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '9.9' };
+  const out = { exported_at: new Date().toISOString(), platform: 'Siikkoo-Mandoo MWU', version: '10.0' };
   const fileRows = await q(`SELECT id, mime, name, data FROM files ORDER BY id ASC`);
   out.files = fileRows.map(f => ({
     id: f.id,
@@ -6823,7 +6822,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v9.9 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v10.0 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
