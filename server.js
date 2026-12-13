@@ -412,33 +412,37 @@ class HybridSessionStore extends session.Store {
   constructor(pgPool) {
     super();
     this.mem = new Map();
-    this.pgStore = pgPool ? new PgStore({ pool: pgPool, createTableIfMissing: true }) : null;
+    this.pgStore = pgPool ? new PgStore({ pool: pgPool, createTableIfMissing: true, pruneSessionInterval: false }) : null;
     if (this.pgStore) {
       this.pgStore.on('error', err => {
         if (isConnErr(err)) markOffline(err);
       });
     }
   }
+  _clone(obj) {
+    if (!obj) return null;
+    try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return obj; }
+  }
   get(sid, cb) {
     if (dbOffline || !this.pgStore) {
-      return cb(null, this.mem.get(sid) || null);
+      return cb(null, this._clone(this.mem.get(sid)));
     }
     try {
       this.pgStore.get(sid, (err, sess) => {
         if (err) {
           if (isConnErr(err)) markOffline(err);
-          return cb(null, this.mem.get(sid) || null);
+          return cb(null, this._clone(this.mem.get(sid)));
         }
-        if (sess) this.mem.set(sid, sess);
-        return cb(null, sess || this.mem.get(sid) || null);
+        if (sess) this.mem.set(sid, this._clone(sess));
+        return cb(null, sess || this._clone(this.mem.get(sid)));
       });
     } catch (e) {
       markOffline(e);
-      return cb(null, this.mem.get(sid) || null);
+      return cb(null, this._clone(this.mem.get(sid)));
     }
   }
   set(sid, sess, cb) {
-    this.mem.set(sid, sess);
+    this.mem.set(sid, this._clone(sess));
     if (dbOffline || !this.pgStore) return cb && cb(null);
     try {
       this.pgStore.set(sid, sess, err => {
@@ -464,7 +468,7 @@ class HybridSessionStore extends session.Store {
     }
   }
   touch(sid, sess, cb) {
-    this.mem.set(sid, sess);
+    this.mem.set(sid, this._clone(sess));
     if (dbOffline || !this.pgStore) return cb && cb(null);
     try {
       this.pgStore.touch(sid, sess, err => {
@@ -601,10 +605,10 @@ const PERMS = {
   campus_coordinator: ['members', 'content', 'support', 'meetings'], committee_member: ['support']
 };
 
-const can = (req, x) => { const a = PERMS[req.session.sr]; return a === '*' || (Array.isArray(a) && a.includes(x)); };
-const guard = x => (req, res, next) => (req.session.sr && can(req, x)) ? next() : res.redirect('/login');
-const needMember = (req, res, next) => req.session.mid ? next() : res.redirect('/login');
-const needStaff = (req, res, next) => req.session.sr ? next() : res.redirect('/login');
+const can = (req, x) => { const sr = req && req.session && req.session.sr; const a = PERMS[sr]; return a === '*' || (Array.isArray(a) && a.includes(x)); };
+const guard = x => (req, res, next) => (req && req.session && req.session.sr && can(req, x)) ? next() : res.redirect('/login');
+const needMember = (req, res, next) => (req && req.session && req.session.mid) ? next() : res.redirect('/login');
+const needStaff = (req, res, next) => (req && req.session && req.session.sr) ? next() : res.redirect('/login');
 
 async function logAudit(req, action, target, details) {
   try {
@@ -1398,7 +1402,12 @@ app.get('/lang/:l', (req, res) => {
 
 // ---------- UNIFIED ALLS-STYLE LOGIN ----------
 function renderAllsLogin(req) {
-  const err = req.query.e ? `<div class="err">Invalid ID / Username or Password. Please try again.</div>` : '';
+  let err = '';
+  if (req.query.e === 'db') {
+    err = `<div class="err">⚠️ Cloud PostgreSQL database is offline right now, so older accounts are temporarily unreachable. Please register a new student account below or reconnect <code>DATABASE_URL</code> in Render.</div>`;
+  } else if (req.query.e) {
+    err = `<div class="err">Invalid ID / Username or Password. Please check your Role, ID, and Password and try again.</div>`;
+  }
   return page(req, tr(req, 'login'), `
     <div class="alls-login-wrap">
       <div class="alls-card">
@@ -1455,30 +1464,38 @@ function limited(req, res) {
 
 app.post('/login', async (req, res) => {
   try {
-  const f = limited(req, res); if (!f) return;
-  const body = req.body || {};
-  const roleChoice = String(body.login_role || 'student'), u = String(body.u || '').trim(), pw = String(body.p || '');
-  if (roleChoice !== 'student') {
-    if ((u.toLowerCase() === 'admin' && pw === 'sikomando123') || (process.env.ADMIN_USER && u === process.env.ADMIN_USER && pw === process.env.ADMIN_PASS)) {
+    const f = limited(req, res); if (!f) return;
+    const body = req.body || {};
+    const roleChoice = String(body.login_role || 'student'), u = String(body.u || '').trim(), pw = String(body.p || '');
+    const isAdminCred = (u.toLowerCase() === 'admin' && pw === 'sikomando123') ||
+      (process.env.ADMIN_USER && u.toLowerCase() === String(process.env.ADMIN_USER).toLowerCase() && pw === process.env.ADMIN_PASS);
+
+    if (isAdminCred) {
       req.session.mid = null; req.session.sr = 'central_admin'; req.session.sname = 'Central Admin'; req.session.campus = null;
       await logAudit(req, 'STAFF_LOGIN', 'admin', 'Central Admin signed in');
       return req.session.save(() => res.redirect('/admin'));
     }
-    const [st] = await q(`SELECT * FROM staff WHERE LOWER(username)=LOWER($1) AND active=1`, [u]);
-    if (st && bcrypt.compareSync(pw, st.password)) {
-      req.session.mid = null; req.session.sr = st.role; req.session.sname = st.name; req.session.campus = CENTRAL.includes(st.role) ? null : st.campus;
-      await logAudit(req, 'STAFF_LOGIN', st.username, `Role: ${st.role}`);
-      return req.session.save(() => res.redirect('/admin'));
+
+    if (roleChoice !== 'student') {
+      const [st] = await q(`SELECT * FROM staff WHERE LOWER(username)=LOWER($1) AND active=1`, [u]);
+      if (st && bcrypt.compareSync(pw, st.password)) {
+        req.session.mid = null; req.session.sr = st.role; req.session.sname = st.name; req.session.campus = CENTRAL.includes(st.role) ? null : st.campus;
+        await logAudit(req, 'STAFF_LOGIN', st.username, `Role: ${st.role}`);
+        return req.session.save(() => res.redirect('/admin'));
+      }
+    } else {
+      const [m] = await q(`SELECT * FROM members WHERE UPPER(member_no)=UPPER($1) OR UPPER(student_id)=UPPER($1)`, [u]);
+      if (m && bcrypt.compareSync(pw, m.password)) {
+        req.session.sr = null; req.session.mid = m.member_no; req.session.campus = m.campus;
+        await logAudit(req, 'MEMBER_LOGIN', m.member_no, 'Member login');
+        return req.session.save(() => res.redirect('/student-dashboard'));
+      }
+      if (!m && dbOffline) {
+        return res.redirect('/login?e=db');
+      }
     }
-  } else {
-    const [m] = await q(`SELECT * FROM members WHERE UPPER(member_no)=UPPER($1) OR UPPER(student_id)=UPPER($1)`, [u]);
-    if (m && bcrypt.compareSync(pw, m.password)) {
-      req.session.sr = null; req.session.mid = m.member_no; req.session.campus = m.campus;
-      await logAudit(req, 'MEMBER_LOGIN', m.member_no, 'Member login');
-      return req.session.save(() => res.redirect('/student-dashboard'));
-    }
-  }
-  f.n++; fails.set(req.ip, f); res.redirect('/login?e=1');
+    f.n++; fails.set(req.ip, f);
+    return res.redirect('/login?e=1');
   } catch (err) {
     console.error('Login handler error:', err && err.message);
     if (!res.headersSent) res.redirect('/login?e=1');
@@ -1604,12 +1621,12 @@ app.get('/student-dashboard', needMember, async (req, res) => {
   const allBcasts = await q(`SELECT * FROM targeted_broadcasts ORDER BY id DESC LIMIT 10`);
   const myBcast = allBcasts.find(b => (b.target_campus === 'all' || b.target_campus === m.campus) && (b.target_year === 'all' || String(b.target_year) === String(m.year)));
   const [nextEv] = await q(`SELECT * FROM posts WHERE type='event' AND (campus='all' OR campus=$1) ORDER BY id DESC LIMIT 1`, [m.campus]);
-  const [annCnt] = await q(`SELECT COUNT(*)::int c FROM posts WHERE type='announcement'`);
-  const [evCnt] = await q(`SELECT COUNT(*)::int c FROM posts WHERE type='event'`);
+  const annCnt = (await q(`SELECT COUNT(*)::int c FROM posts WHERE type='announcement'`))[0] || { c: 0 };
+  const evCnt = (await q(`SELECT COUNT(*)::int c FROM posts WHERE type='event'`))[0] || { c: 0 };
   const electionActive = await isElectionOn();
-  const [pollCnt] = electionActive ? await q(`SELECT COUNT(*)::int c FROM polls WHERE status='open' AND (campus='all' OR campus=$1)`, [m.campus]) : [{ c: 0 }];
-  const [certCnt] = await q(`SELECT COUNT(*)::int c FROM certificates WHERE member_no=$1`, [m.member_no]);
-  const [forumCnt] = await q(`SELECT COUNT(*)::int c FROM forum_posts`);
+  const pollCnt = electionActive ? ((await q(`SELECT COUNT(*)::int c FROM polls WHERE status='open' AND (campus='all' OR campus=$1)`, [m.campus]))[0] || { c: 0 }) : { c: 0 };
+  const certCnt = (await q(`SELECT COUNT(*)::int c FROM certificates WHERE member_no=$1`, [m.member_no]))[0] || { c: 0 };
+  const forumCnt = (await q(`SELECT COUNT(*)::int c FROM forum_posts`))[0] || { c: 0 };
 
   let joinedNextEv = false, nextEvRsvps = 0;
   if (nextEv) {
@@ -2621,7 +2638,7 @@ const A = (req, title, body) => {
     ['/admin/backup', '💾', 'Backup', 'ባክአፕ', 'backup', 'teal']
   ].filter(x => !x[4] || can(req, x[4]));
 
-  const isOverview = rpath === '/admin' || req.path === '/admin/';
+  const isOverview = req.path === '/admin' || req.path === '/admin/';
   return page(req, title, `
     ${staffRoleBanner(req)}
     ${isOverview ? `<div class="glass-card"><div class="hub-header">🛡️ <span>Admin Control Hub · የአስተዳደር ማዕከል</span></div><div class="hub-grid">${links.map(x => `<a href="${x[0]}" class="hub-tile ${x[5]}"><div class="hub-ico-circle">${x[1]}</div><div class="t-main">${x[2]}</div><div class="t-sub">${x[3]}</div></a>`).join('')}</div></div>`
@@ -2643,7 +2660,8 @@ const campusOpts = (sc, all) => (sc ? [[sc, CAMPUS[sc].n]] : (all ? [['all', 'Al
 
 app.get('/admin', needStaff, async (req, res) => {
   const sc = scopeOf(req), w = sc ? ' WHERE campus=$1' : '', pr = sc ? [sc] : [];
-  const [m] = await q(`SELECT COUNT(*)::int n, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END)::int p, SUM(CASE WHEN status='official' THEN 1 ELSE 0 END)::int o, SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END)::int r, SUM(CASE WHEN campus='robe' THEN 1 ELSE 0 END)::int robe, SUM(CASE WHEN campus='goba' THEN 1 ELSE 0 END)::int goba, SUM(CASE WHEN campus='shashamane' THEN 1 ELSE 0 END)::int sha FROM members${w}`, pr);
+  const mRows = await q(`SELECT COUNT(*)::int n, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END)::int p, SUM(CASE WHEN status='official' THEN 1 ELSE 0 END)::int o, SUM(CASE WHEN status='rejected' THEN 1 ELSE 0 END)::int r, SUM(CASE WHEN campus='robe' THEN 1 ELSE 0 END)::int robe, SUM(CASE WHEN campus='goba' THEN 1 ELSE 0 END)::int goba, SUM(CASE WHEN campus='shashamane' THEN 1 ELSE 0 END)::int sha FROM members${w}`, pr);
+  const m = mRows[0] || { n: 0, p: 0, o: 0, r: 0, robe: 0, goba: 0, sha: 0 };
   const electionActive = await isElectionOn();
   const dbNotice = dbOffline ? `
     <div class="glass-card" style="border-left:5px solid #f59e0b; background:#fffbeb; color:#92400e; margin-top:0;">
@@ -3240,7 +3258,7 @@ process.on('uncaughtException', err => console.error('Uncaught Exception:', err 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Siikkoo-Mandoo MWU Platform v8.4 running on port ${PORT}`);
+  console.log(`Siikkoo-Mandoo MWU Platform v8.5 running on port ${PORT}`);
   const extUrl = process.env.RENDER_EXTERNAL_URL;
   if (extUrl && typeof fetch === 'function') {
     setInterval(() => {
